@@ -14,5 +14,6 @@ public:
 	virtual void ShutdownModule() override;
 
 protected:
-	void *DLLHandle;
+	void *DisDllHandle;
+	void *HlaDllHandle;
 };

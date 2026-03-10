@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "Factories/Factory.h"
 #include "AssetTypeActions_Base.h"
-#include "DISClassEnumMappings.h"
+#include "DIS/DISClassEnumMappings.h"
 #include "DISEnumerationMappingsFactory.generated.h"
 
 /**

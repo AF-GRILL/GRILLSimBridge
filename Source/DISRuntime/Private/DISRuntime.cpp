@@ -15,8 +15,11 @@ void FDISRuntimeModule::StartupModule()
 	if (GrillDIS)
 	{
 		//Append the location of the OpenDIS6.dll within the plugin folder
-		FString openDISPluginDir = GrillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\OpenDIS6.dll");
-		DLLHandle = FPlatformProcess::GetDllHandle(*openDISPluginDir);
+		FString openDISPluginDir = GrillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\dis\\OpenDIS6.dll");
+		DisDllHandle = FPlatformProcess::GetDllHandle(*openDISPluginDir);
+		//Append the location of the HLA librti1516_2025vc143.dll within the plugin folder
+		FString hlaPluginDir = GrillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\hla\\librti1516_2025vc143.dll");
+		HlaDllHandle = FPlatformProcess::GetDllHandle(*hlaPluginDir);
 	}
 }
 
@@ -26,7 +29,9 @@ void FDISRuntimeModule::ShutdownModule()
 	// we call this function before unloading the module.
 
 	//Free the loaded OpenDIS6 DLL
-	FPlatformProcess::FreeDllHandle(DLLHandle);
+	FPlatformProcess::FreeDllHandle(DisDllHandle);
+	//Free the loaded HLA DLL
+	FPlatformProcess::FreeDllHandle(HlaDllHandle);
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -3,8 +3,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "DISReceiveComponent.h"
-#include "DISSendComponent.h"
+#include "DIS/DISReceiveComponent.h"
+#include "DIS/DISSendComponent.h"
 #include "DISInterface.generated.h"
 
 /**

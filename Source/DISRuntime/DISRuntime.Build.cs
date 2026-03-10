@@ -38,12 +38,24 @@ public class DISRuntime : ModuleRules
 			);
 		
         string BinaryPath = Path.Combine(ThirdPartyPath, "Binaries");
-		string WinPath = Path.Combine(BinaryPath, "Win64");
-        PublicSystemLibraryPaths.Add(WinPath);
-        PublicAdditionalLibraries.Add(Path.Combine(WinPath, "OpenDIS6.lib"));
+		string DisPath = Path.Combine(BinaryPath, "Win64/dis");
+		string HlaPath = Path.Combine(BinaryPath, "Win64/hla");
+		
+        PublicSystemLibraryPaths.Add(DisPath);
+        PublicSystemLibraryPaths.Add(HlaPath);
+		
+        PublicAdditionalLibraries.Add(Path.Combine(DisPath, "OpenDIS6.lib"));
+        PublicAdditionalLibraries.Add(Path.Combine(HlaPath, "librti1516_2025vc143.lib"));
+        //PublicAdditionalLibraries.Add(Path.Combine(HlaPath, "libfedtime1516_2025vc143.lib"));
+		
         PublicIncludePaths.Add(Path.Combine(ThirdPartyPath, "include"));
 		
 		PublicDelayLoadDLLs.Add("OpenDIS6.dll");
-		RuntimeDependencies.Add(Path.Combine(WinPath, "OpenDIS6.dll"));
+		PublicDelayLoadDLLs.Add("librti1516_2025vc143.dll");
+		//PublicDelayLoadDLLs.Add("libfedtime1516_2025vc143.dll");
+		
+		RuntimeDependencies.Add(Path.Combine(DisPath, "OpenDIS6.dll"));
+		RuntimeDependencies.Add(Path.Combine(HlaPath, "librti1516_2025vc143.dll"));
+		//RuntimeDependencies.Add(Path.Combine(HlaPath, "libfedtime1516_2025vc143.dll"));
 	}
 }

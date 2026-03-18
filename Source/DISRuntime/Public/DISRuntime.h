@@ -15,5 +15,6 @@ public:
 
 protected:
 	void *DisDllHandle;
-	void *HlaDllHandle;
+	void *HlaRtiDllHandle;
+	void *HlaFedDllHandle;
 };

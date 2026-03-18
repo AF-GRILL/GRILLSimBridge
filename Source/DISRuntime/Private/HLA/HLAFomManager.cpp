@@ -1,0 +1,340 @@
+// Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
+
+#include "HLA/HLAFomManager.h"
+
+UHLAFomManager::UHLAFomManager()
+{
+	Registry = std::make_unique<UHLATypeRegistry>();
+
+	InitializeBasicDataTypes();
+	InitializeSimpleDataTypes();
+	InitializeEnumDataTypes();
+	InitializeArrayDataTypes();
+}
+
+void UHLAFomManager::InitializeBasicDataTypes()
+{
+	auto add = [&](std::string name, HLAPrimitiveType primitiveType, HLASemantic semantic, int bitSize, bool bigEndian)
+		{
+			HLABasicType newType;
+			newType.Name = name;
+			newType.BitSize = bitSize;
+			newType.BigEndian = bigEndian;
+			newType.PrimitiveType = primitiveType;
+			newType.Semantic = semantic;
+
+			Registry->BasicTypes[name] = newType;
+		};
+
+	add("HLAfloat32BE", HLAPrimitiveType::FLOAT, HLASemantic::NONE, 32, true);
+	add("HLAfloat32LE", HLAPrimitiveType::FLOAT, HLASemantic::NONE, 32, false);
+	add("HLAfloat64BE", HLAPrimitiveType::DOUBLE, HLASemantic::NONE, 64, true);
+	add("HLAfloat64LE", HLAPrimitiveType::DOUBLE, HLASemantic::NONE, 64, false);
+
+	add("HLAinteger16BE", HLAPrimitiveType::INT16, HLASemantic::NONE, 16, true);
+	add("HLAinteger16LE", HLAPrimitiveType::INT16, HLASemantic::NONE, 16, false);
+	add("HLAinteger32BE", HLAPrimitiveType::INT32, HLASemantic::NONE, 32, true);
+	add("HLAinteger32LE", HLAPrimitiveType::INT32, HLASemantic::NONE, 32, false);
+	add("HLAinteger64BE", HLAPrimitiveType::INT64, HLASemantic::NONE, 64, true);
+	add("HLAinteger64LE", HLAPrimitiveType::INT64, HLASemantic::NONE, 64, false);
+
+	add("HLAunsignedInteger8", HLAPrimitiveType::UINT8, HLASemantic::NONE, 8, false);
+	add("HLAunsignedInteger16BE", HLAPrimitiveType::UINT16, HLASemantic::NONE, 16, true);
+	add("HLAunsignedInteger16LE", HLAPrimitiveType::UINT16, HLASemantic::NONE, 16, false);
+	add("HLAunsignedInteger32BE", HLAPrimitiveType::UINT32, HLASemantic::NONE, 32, true);
+	add("HLAunsignedInteger32LE", HLAPrimitiveType::UINT32, HLASemantic::NONE, 32, false);
+	add("HLAunsignedInteger64BE", HLAPrimitiveType::UINT64, HLASemantic::NONE, 64, true);
+	add("HLAunsignedInteger64LE", HLAPrimitiveType::UINT64, HLASemantic::NONE, 64, false);
+
+	add("HLAoctet", HLAPrimitiveType::UINT8, HLASemantic::OCTET, 8, true);
+	add("HLAoctetPairBE", HLAPrimitiveType::UINT16, HLASemantic::OCTET, 16, true);
+	add("HLAoctetPairLE", HLAPrimitiveType::UINT16, HLASemantic::OCTET, 16, false);
+}
+
+void UHLAFomManager::InitializeSimpleDataTypes()
+{
+	auto add = [&](std::string name, std::string representation)
+		{
+			HLASimpleType newType;
+			newType.Name = name; 
+			
+			auto basicData = Registry->BasicTypes.find(representation);
+			if (basicData != Registry->BasicTypes.end())
+			{
+				newType.Representation = basicData->second; //TODO: Look into making this a pointer rather than a copy?
+			}
+			else
+			{
+				//TODO: Handle nothing found. This should never happen here...
+			}
+
+			Registry->SimpleTypes[name] = newType;
+		};
+
+	add("HLAbyte", "HLAoctet");
+	add("HLAASCIIchar", "HLAoctet");
+	add("HLAunicodeChar", "HLAoctetPairBE");
+	add("HLAinteger64Time", "HLAinteger64BE");
+	add("HLAfloat64Time", "HLAfloat64BE");
+}
+
+void UHLAFomManager::InitializeEnumDataTypes()
+{
+	auto add = [&](std::string name, std::string representation, std::unordered_map<int, std::string> enumEntries)
+		{
+			HLAEnumType newType;
+			newType.Name = name;
+
+			auto basicData = Registry->BasicTypes.find(representation);
+			if (basicData != Registry->BasicTypes.end())
+			{
+				newType.Representation = basicData->second; //TODO: Look into making this a pointer rather than a copy?
+			}
+			else
+			{
+				//TODO: Handle nothing found. This should never happen here...
+			}
+
+			newType.EnumEntries = enumEntries;
+
+			Registry->EnumTypes[name] = newType;
+		};
+
+	add("HLAboolean", "HLAinteger32BE", std::unordered_map<int, std::string>{{0, "HLAfalse"}, { 1, "HLAtrue" }});
+}
+
+void UHLAFomManager::InitializeArrayDataTypes()
+{
+	auto add = [&](std::string name, std::string dataType)
+		{
+			HLAArrayType newType;
+			newType.Name = name;
+			newType.DataType = dataType;
+
+			Registry->ArrayTypes[name] = newType;
+		};
+
+	add("HLAASCIIstring", "HLAASCIIchar");
+	add("HLAunicodeString", "HLAunicodeChar");
+	add("HLAopaqueData", "HLAbyte");
+	add("HLAtoken", "HLAbyte");
+}
+
+void UHLAFomManager::LoadFomXmlIntoRegistry(std::string XmlSourcePath)
+{
+	pugi::xml_document doc;
+
+	if (doc.load_file(XmlSourcePath.c_str()))
+	{
+		pugi::xml_node root = doc.child("objectModel");
+
+		ParseFomObjects(root.select_node("objects/objectClass").node(), nullptr);
+		ParseFomDataTypes(root.child("dataTypes"));
+		ParseFomInteractions(root.select_node("interactions/interactionClass").node(), nullptr);
+	}
+}
+
+void UHLAFomManager::ParseFomObjects(pugi::xml_node StartNode, HLAObject* ParentObject)
+{
+	HLAObject newObject;
+	newObject.Name = StartNode.child("name").text().get();
+	newObject.Parent = ParentObject;
+
+	//Parse attributes
+	for (pugi::xml_node attributeNode : StartNode.children("attribute"))
+	{
+		HLAObjectAttribute newAttribute;
+		newAttribute.Name = attributeNode.child("name").text().get();
+		newAttribute.DataType = attributeNode.child("dataType").text().get();
+
+		newObject.Attributes.push_back(newAttribute);
+	}
+
+	Registry->Objects[newObject.Name] = newObject;
+
+	//Recurse into children
+	for (pugi::xml_node childObjectClass : StartNode.children("objectClass"))
+	{
+		ParseFomObjects(childObjectClass, &newObject);
+	}
+}
+
+HLAPrimitiveType UHLAFomManager::ParseBasicDataPrimitiveType(HLABasicType BasicDataNode)
+{
+	std::transform(BasicDataNode.Name.begin(), BasicDataNode.Name.end(), BasicDataNode.Name.begin(), [](unsigned char c) { return std::tolower(c); });
+
+	if (BasicDataNode.Name.find("integer") != std::string::npos)
+	{
+		bool unsignedInt = (BasicDataNode.Name.find("unsigned") != std::string::npos);
+
+		switch (BasicDataNode.BitSize)
+		{
+			case 8: return (unsignedInt) ? HLAPrimitiveType::UINT8 : HLAPrimitiveType::INT8;
+			case 16: return (unsignedInt) ? HLAPrimitiveType::UINT16 : HLAPrimitiveType::INT16;
+			case 32: return (unsignedInt) ? HLAPrimitiveType::UINT32 : HLAPrimitiveType::INT32;
+			case 64: return (unsignedInt) ? HLAPrimitiveType::UINT64 : HLAPrimitiveType::INT64;
+			default: return HLAPrimitiveType::UNKNOWN;
+		}
+	}
+	else if (BasicDataNode.Name.find("float") != std::string::npos)
+	{
+		switch (BasicDataNode.BitSize)
+		{
+		case 32: return HLAPrimitiveType::FLOAT;
+		case 64: return HLAPrimitiveType::DOUBLE;
+		}
+	}
+	else if (BasicDataNode.Name.find("byte") != std::string::npos ||
+		BasicDataNode.Name.find("octet") != std::string::npos ||
+		BasicDataNode.Name.find("ascii") != std::string::npos)
+	{
+		return HLAPrimitiveType::UINT8;
+	}
+	else if (BasicDataNode.Name.find("unicode") != std::string::npos)
+	{
+		return HLAPrimitiveType::UINT16;
+	}
+	else if (BasicDataNode.Name.find("boolean") != std::string::npos)
+	{
+		return HLAPrimitiveType::INT32;
+	}
+
+	return HLAPrimitiveType::UNKNOWN;
+}
+
+void UHLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
+{
+	//basicDataRepresentations
+	for (pugi::xml_node basicRecordNode : StartNode.child("basicDataRepresentations").children())
+	{
+		HLABasicType newType;
+		newType.Name = basicRecordNode.child("name").text().get();
+		newType.BitSize = basicRecordNode.child("size").text().as_int();
+		newType.BigEndian = std::string(basicRecordNode.child("endian").text().get()) == "Big";
+		newType.PrimitiveType = ParseBasicDataPrimitiveType(newType);
+
+		Registry->BasicTypes[newType.Name] = newType;
+	}
+
+	//simpleDataTypes
+	for (pugi::xml_node simpleRecordNode : StartNode.child("simpleDataTypes").children())
+	{
+		HLASimpleType newType;
+		newType.Name = simpleRecordNode.child("name").text().get();
+
+		auto basicData = Registry->BasicTypes.find(simpleRecordNode.child("representation").text().get());
+		if (basicData != Registry->BasicTypes.end())
+		{
+			newType.Representation = basicData->second; //TODO: Look into making this a pointer rather than a copy?
+		}
+		else
+		{
+			//TODO: Handle nothing found. Should never happen unless the XML has a typo...
+		}
+
+		Registry->SimpleTypes[newType.Name] = newType;
+	}
+
+	//enumeratedDataTypes
+	for (pugi::xml_node enumRecordNode : StartNode.child("enumeratedDataTypes").children())
+	{
+		HLAEnumType newType;
+		newType.Name = enumRecordNode.child("name").text().get();
+
+		auto basicData = Registry->BasicTypes.find(enumRecordNode.child("representation").text().get());
+		if (basicData != Registry->BasicTypes.end())
+		{
+			newType.Representation = basicData->second; //TODO: Look into making this a pointer rather than a copy?
+		}
+		else
+		{
+			//TODO: Handle nothing found. Should never happen unless the XML has a typo...
+		}
+
+		//Parse all enum elements
+		for (pugi::xml_node enumEntryNode : enumRecordNode.children("enumerator"))
+		{
+			std::string name = enumEntryNode.child("name").text().get();
+			int value = enumEntryNode.child("value").text().as_int();
+
+			newType.EnumEntries[value] = name;
+		}
+
+		Registry->EnumTypes[newType.Name] = newType;
+	}
+
+	//arrayDataTypes
+	for (pugi::xml_node arrayRecordNode : StartNode.child("arrayDataTypes").children())
+	{
+		HLAArrayType newType;
+		newType.Name = arrayRecordNode.child("name").text().get();
+		newType.DataType = arrayRecordNode.child("dataType").text().get();
+
+		Registry->ArrayTypes[newType.Name] = newType;
+	}
+
+	//fixedRecordDataTypes
+	for (pugi::xml_node fixedRecordNode : StartNode.child("fixedRecordDataTypes").children())
+	{
+		HLAFixedType newType;
+		newType.Name = fixedRecordNode.child("name").text().get();
+
+		//Parse all fields
+		for (pugi::xml_node fieldNode : fixedRecordNode.children("field"))
+		{
+			HLAFixedField newField;
+			newField.Name = fieldNode.child("name").text().get();
+			newField.DataType = fieldNode.child("dataType").text().get();
+
+			newType.Fields.push_back(newField);
+		}
+
+		Registry->FixedTypes[newType.Name] = newType;
+	}
+
+	//variantRecordDataTypes
+	for (pugi::xml_node variantRecordNode : StartNode.child("variantRecordDataTypes").children())
+	{
+		HLAVariantType newType;
+		newType.Name = variantRecordNode.child("name").text().get();
+		newType.DataType = variantRecordNode.child("dataType").text().get();
+
+		//Parse all alternatives
+		for (pugi::xml_node alternativeNode : variantRecordNode.children("alternative"))
+		{
+			HLAVariantAlternative newAlternative;
+			newAlternative.Name = alternativeNode.child("name").text().get();
+			newAlternative.Enumerator = alternativeNode.child("enumerator").text().get();
+			newAlternative.DataType = alternativeNode.child("dataType").text().get();
+
+			newType.Alternatives.push_back(newAlternative);
+		}
+
+		Registry->VariantTypes[newType.Name] = newType;
+	}
+}
+
+void UHLAFomManager::ParseFomInteractions(pugi::xml_node StartNode, HLAInteraction* ParentInteraction)
+{
+	HLAInteraction newInteraction;
+	newInteraction.Name = StartNode.child("name").text().get();
+	newInteraction.Parent = ParentInteraction;
+
+	//Parse attributes
+	for (pugi::xml_node parameterNode : StartNode.children("parameter"))
+	{
+		HLAInteractionParameter newParameter;
+		newParameter.Name = parameterNode.child("name").text().get();
+		newParameter.DataType = parameterNode.child("dataType").text().get();
+
+		newInteraction.Parameters.push_back(newParameter);
+	}
+
+	Registry->Interactions[newInteraction.Name] = newInteraction;
+
+	//Recurse into children
+	for (pugi::xml_node childObjectClass : StartNode.children("interactionClass"))
+	{
+		ParseFomInteractions(childObjectClass, &newInteraction);
+	}
+}

@@ -4,25 +4,22 @@
 
 #include <RTI/NullFederateAmbassador.h>
 
+#include "HLA/HLAFederateSubsystem.h"
 #include "HLA/HLAEnumsAndStructs.h"
 #include "CoreMinimal.h"
-//#include "GRILL_FederateAmbassador.generated.h"
 
 using namespace rti1516_2025;
 
 /**
  *
  */
-//UCLASS()
-class DISRUNTIME_API UGRILL_FederateAmbassador : public NullFederateAmbassador
+class DISRUNTIME_API UHLAFederateAmbassador : public NullFederateAmbassador
 {
-    //GENERATED_BODY()
-
 public:
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Ambassador")
+    UHLAFederateAmbassador(UHLAFederateSubsystem *FedSubsystem);
+
     void connectionLost(std::wstring const& faultDescription) override;
 
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Ambassador")
     void federateResigned(std::wstring const& reasonForResignDescription) override;
 
     //Federation Execution
@@ -75,15 +72,12 @@ public:
     void multipleObjectInstanceNameReservationFailed(std::set<std::wstring> const& objectInstanceNames) override;
 
 	//Discover Object
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Ambassador")
     void discoverObjectInstance(ObjectInstanceHandle const& objectInstance, ObjectClassHandle const& objectClass, std::wstring const& objectInstanceName, FederateHandle const& producingFederate) override;
 
 	//Reflect Attributes
     void provideAttributeValueUpdate(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes, VariableLengthData const& userSuppliedTag) override;
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Ambassador")
     void reflectAttributeValues(ObjectInstanceHandle const& objectInstance, AttributeHandleValueMap const& attributeValues, VariableLengthData const& userSuppliedTag, TransportationTypeHandle const& transportationType,
         FederateHandle const& producingFederate, RegionHandleSet const* optionalSentRegions) override;
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Ambassador")
     void reflectAttributeValues(ObjectInstanceHandle const& objectInstance, AttributeHandleValueMap const& attributeValues, VariableLengthData const& userSuppliedTag, TransportationTypeHandle const& transportationType,
         FederateHandle const& producingFederate, RegionHandleSet const* optionalSentRegions, LogicalTime const& time, OrderType sentOrderType, OrderType receivedOrderType, MessageRetractionHandle const* optionalRetraction) override
     {
@@ -93,20 +87,16 @@ public:
     };
 
 	//Receive Interaction
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Ambassador")
     void receiveInteraction(InteractionClassHandle const& interactionClass, ParameterHandleValueMap const& parameterValues, VariableLengthData const& userSuppliedTag, TransportationTypeHandle const& transportationType,
         FederateHandle const& producingFederate, const RegionHandleSet* optionalSentRegions) override;
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Ambassador")
     void receiveInteraction(InteractionClassHandle const& interactionClass, ParameterHandleValueMap const& parameterValues, VariableLengthData const& userSuppliedTag, TransportationTypeHandle const& transportationType,
         FederateHandle const& producingFederate, RegionHandleSet const* optionalSentRegions, LogicalTime const& time, OrderType sentOrderType, OrderType receivedOrderType, MessageRetractionHandle const* optionalRetraction) override
     {
         receiveInteraction(interactionClass, parameterValues, userSuppliedTag, transportationType, producingFederate,
             optionalSentRegions);
     };
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Ambassador")
     void receiveDirectedInteraction(InteractionClassHandle const& interactionClass, ObjectInstanceHandle const& objectInstance, ParameterHandleValueMap const& parameterValues, VariableLengthData const& userSuppliedTag,
         TransportationTypeHandle const& transportationType, FederateHandle const& producingFederate) override;
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Ambassador")
     void receiveDirectedInteraction(InteractionClassHandle const& interactionClass, ObjectInstanceHandle const& objectInstance, ParameterHandleValueMap const& parameterValues, VariableLengthData const& userSuppliedTag,
         TransportationTypeHandle const& transportationType, FederateHandle const& producingFederate, LogicalTime const& time, OrderType sentOrderType, OrderType receivedOrderType, MessageRetractionHandle const* optionalRetraction) override
     {
@@ -115,9 +105,7 @@ public:
     };
 
 	//Remove Object
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Ambassador")
     void removeObjectInstance(ObjectInstanceHandle const& objectInstance, VariableLengthData const& userSuppliedTag, FederateHandle const& producingFederate) override;
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Ambassador")
     void removeObjectInstance(ObjectInstanceHandle const& objectInstance, VariableLengthData const& userSuppliedTag, FederateHandle const& producingFederate, LogicalTime const& time,
         OrderType sentOrderType, OrderType receivedOrderType, MessageRetractionHandle const* optionalRetraction) override
     {
@@ -162,7 +150,6 @@ public:
     void timeRegulationEnabled(LogicalTime const& time) override;
     void timeConstrainedEnabled(LogicalTime const& time) override;
     void flushQueueGrant(LogicalTime const& time, LogicalTime const& optimisticTime) override;
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Ambassador")
     void timeAdvanceGrant(LogicalTime const& time) override;
     void requestRetraction(MessageRetractionHandle const& retraction) override;
 
@@ -176,5 +163,5 @@ public:
 	bool isReadyToRun = false;
 
 private:
-
+    UHLAFederateSubsystem* FederateSubsystem;
 };

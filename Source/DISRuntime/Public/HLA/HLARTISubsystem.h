@@ -8,16 +8,16 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "HLA/GRILL_FederateAmbassador.h"
+#include "HLA/HLAFederateAmbassador.h"
 #include "HLA/HLAEnumsAndStructs.h"
-#include "GRILL_RTIambassador.generated.h"
+#include "HLARTISubsystem.generated.h"
 
-DECLARE_LOG_CATEGORY_EXTERN(LogRtiAmbassador, Log, All);
+DECLARE_LOG_CATEGORY_EXTERN(LogRTISubsystem, Log, All);
 
 using namespace rti1516_2025;
 
 UCLASS(meta = (BlueprintSpawnableComponent))
-class DISRUNTIME_API UGRILL_RTIambassador : public UGameInstanceSubsystem
+class DISRUNTIME_API UHLARTISubsystem : public UGameInstanceSubsystem
 {
 	GENERATED_BODY()
 
@@ -29,16 +29,15 @@ public:
 
     UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
     void ConnectRTI();
-
-    //void ConnectRTI(UGRILL_FederateAmbassador FederateAmbassador, ECallbackModel CallbackModel);
-    //void ConnectRTI(UGRILL_FederateAmbassador FederateAmbassador, ECallbackModel CallbackModel, RtiConfiguration const& Configuration);
-    //void ConnectRTI(UGRILL_FederateAmbassador FederateAmbassador, ECallbackModel CallbackModel, Credentials const& Credentials);
-	//void ConnectRTI(UGRILL_FederateAmbassador FederateAmbassador, ECallbackModel CallbackModel, RtiConfiguration const& Configuration, Credentials const& Credentials);
+    void ConnectRTI(ECallbackModel CallbackModel);
+    void ConnectRTI(ECallbackModel CallbackModel, RtiConfiguration const& Configuration);
+    void ConnectRTI(ECallbackModel CallbackModel, Credentials const& Credentials);
+	void ConnectRTI(ECallbackModel CallbackModel, RtiConfiguration const& Configuration, Credentials const& Credentials);
 
     UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void DisconnectRTI();
 
-	//void CreateFederationExecution(FString FederationName, FString FomModule, FString LogicalTimeImplementationName);
+	void CreateFederationExecution(FString FederationName, FString FomModule, FString LogicalTimeImplementationName);
     UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void CreateOrJoinFederationExecution(FString FederationName, FString FederateType, FString FederateName, TArray<FString> AdditionalFomModules, FString LogicalTimeImplementationName);
 	void CreateFederationExecutionWithMIM(FString FederationName, TArray<FString> FomModules, FString MimModule, FString LogicalTimeImplementationName = "");
@@ -48,14 +47,12 @@ public:
 	void ListFederationExecutionMembers(FString FederationName);
     UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void JoinFederationExecution(FString FederateType, FString FederationName, TArray<FString> AdditionalFomModules);
-	//void JoinFederationExecution(FString FederateName, FString FederateType, FString FederationName, TArray<FString> AdditionalFomModules);
+	void JoinFederationExecution(FString FederateName, FString FederateType, FString FederationName, TArray<FString> AdditionalFomModules);
     UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void ResignFederationExecution();
-	//void ResignFederationExecution(EResignAction EResignAction);
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
+	void ResignFederationExecution(EResignAction EResignAction);
     void RegisterFederationSynchronizationPoint(FString SynchronizationPointLabel, VariableLengthData const& UserSuppliedTag);
 	void RegisterFederationSynchronizationPoint(FString SynchronizationPointLabel, VariableLengthData const& UserSuppliedTag, FederateHandleSet const& SynchronizationSet);
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void SynchronizationPointAchieved(FString SynchronizationPointLabel, bool Successfully);
     void RequestFederationSave(FString Label);
 	void RequestFederationSave(FString Label, LogicalTime const& Time);
@@ -99,46 +96,18 @@ public:
     void ReleaseObjectInstanceName(FString ObjectInstanceName);
     void ReserveMultipleObjectInstanceNames(TArray<FString> ObjectInstanceNames);
     void ReleaseMultipleObjectInstanceNames(TArray<FString> ObjectInstanceNames);
-
-    
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
-    void RegisterObjectInstance(FString const& ObjectClassName);
-    //ObjectInstanceHandle RegisterObjectInstance(ObjectClassHandle const& ObjectClass);
-    //ObjectInstanceHandle RegisterObjectInstance(ObjectClassHandle const& ObjectClass, FString ObjectInstanceName);
-
-
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
-    void UpdateAttributeValues();
-    //void UpdateAttributeValues(ObjectInstanceHandle const& ObjectInstance, AttributeHandleValueMap const& AttributeValues, VariableLengthData const& UserSuppliedTag);
-    //MessageRetractionHandle UpdateAttributeValues(ObjectInstanceHandle const& ObjectInstance, AttributeHandleValueMap const& AttributeValues, VariableLengthData const& UserSuppliedTag, LogicalTime const& Time);
-    
-    
-    
+    ObjectInstanceHandle RegisterObjectInstance(FString ObjectClassName);
+    /*ObjectInstanceHandle RegisterObjectInstance(ObjectClassHandle const& ObjectClass);
+    ObjectInstanceHandle RegisterObjectInstance(ObjectClassHandle const& ObjectClass, FString ObjectInstanceName);*/
+    void UpdateAttributeValues(ObjectInstanceHandle const& ObjectInstance, AttributeHandleValueMap const& AttributeValues, VariableLengthData const& UserSuppliedTag);
+    MessageRetractionHandle UpdateAttributeValues(ObjectInstanceHandle const& ObjectInstance, AttributeHandleValueMap const& AttributeValues, VariableLengthData const& UserSuppliedTag, LogicalTime const& Time);
     void SendInteraction(InteractionClassHandle const& InteractionClass, ParameterHandleValueMap const& ParameterValues, VariableLengthData const& UserSuppliedTag);
-    
-    
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
     MessageRetractionHandle SendInteraction(InteractionClassHandle const& InteractionClass, ParameterHandleValueMap const& ParameterValues, VariableLengthData const& UserSuppliedTag, LogicalTime const& Time);
-
-
-
     void SendDirectedInteraction(InteractionClassHandle const& InteractionClass, ObjectInstanceHandle const& ObjectInstance, ParameterHandleValueMap const& ParameterValues, VariableLengthData const& UserSuppliedTag);
-    
-    
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
     MessageRetractionHandle SendDirectedInteraction(InteractionClassHandle const& InteractionClass, ObjectInstanceHandle const& ObjectInstance, ParameterHandleValueMap const& ParameterValues,
         VariableLengthData const& UserSuppliedTag, LogicalTime const& Time);
-
-
-
     void DeleteObjectInstance(ObjectInstanceHandle const& ObjectInstance, VariableLengthData const& UserSuppliedTag);
-    
-    
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
     MessageRetractionHandle DeleteObjectInstance(ObjectInstanceHandle const& ObjectInstance, VariableLengthData const& UserSuppliedTag, LogicalTime  const& Time);
-
-
-
     void LocalDeleteObjectInstance(ObjectInstanceHandle const& ObjectInstance);
     void RequestAttributeValueUpdate(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, VariableLengthData const& UserSuppliedTag);
     void RequestAttributeValueUpdate(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes, VariableLengthData const& UserSuppliedTag);
@@ -173,7 +142,6 @@ public:
     void DisableTimeRegulation();
     void EnableTimeConstrained();
     void DisableTimeConstrained();
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
     void TimeAdvanceRequest(LogicalTime const& Time);
     void TimeAdvanceRequestAvailable(LogicalTime const& Time);
     void NextMessageRequest(LogicalTime const& Time);
@@ -275,7 +243,7 @@ public:
     void DisableCallbacks();
 
     ///////////////////////////
-    // API-specific services //
+    // API Specific Services //
     ///////////////////////////
 
     std::unique_ptr<LogicalTimeFactory> GetTimeFactory();
@@ -289,7 +257,14 @@ public:
     MessageRetractionHandle DecodeMessageRetractionHandle(VariableLengthData const& EncodedValue);
     RegionHandle DecodeRegionHandle(VariableLengthData const& EncodedValue);
 
+    ///////////////////
+    // TMap Services //
+    ///////////////////
+
+    ObjectClassHandle FindOrAddObjectClassHandle(FString ObjectClassName);
+
 public:
-	std::unique_ptr<RTIambassador> rtiAmbassador;
-    bool rtiConnected = false;
+	std::unique_ptr<RTIambassador> RtiAmbassador;
+    TMap<FString, ObjectClassHandle> ObjectClassHandlesMap;
+    bool RtiConnected = false;
 };

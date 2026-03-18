@@ -18,8 +18,11 @@ void FDISRuntimeModule::StartupModule()
 		FString openDISPluginDir = GrillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\dis\\OpenDIS6.dll");
 		DisDllHandle = FPlatformProcess::GetDllHandle(*openDISPluginDir);
 		//Append the location of the HLA librti1516_2025vc143.dll within the plugin folder
-		FString hlaPluginDir = GrillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\hla\\librti1516_2025vc143.dll");
-		HlaDllHandle = FPlatformProcess::GetDllHandle(*hlaPluginDir);
+		FString hlaRtiPluginDir = GrillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\hla\\librti1516_2025vc143.dll");
+		HlaRtiDllHandle = FPlatformProcess::GetDllHandle(*hlaRtiPluginDir);
+		//Append the location of the HLA libfedtime1516_2025vc143.dll within the plugin folder
+		FString hlaFedPluginDir = GrillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\hla\\libfedtime1516_2025vc143.dll");
+		HlaFedDllHandle = FPlatformProcess::GetDllHandle(*hlaFedPluginDir);
 	}
 }
 
@@ -30,8 +33,10 @@ void FDISRuntimeModule::ShutdownModule()
 
 	//Free the loaded OpenDIS6 DLL
 	FPlatformProcess::FreeDllHandle(DisDllHandle);
-	//Free the loaded HLA DLL
-	FPlatformProcess::FreeDllHandle(HlaDllHandle);
+	//Free the loaded HLA RTI DLL
+	FPlatformProcess::FreeDllHandle(HlaRtiDllHandle);
+	//Free the loaded HLA Fed DLL
+	FPlatformProcess::FreeDllHandle(HlaFedDllHandle);
 }
 
 #undef LOCTEXT_NAMESPACE

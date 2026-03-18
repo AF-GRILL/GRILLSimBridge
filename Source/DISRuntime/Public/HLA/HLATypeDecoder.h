@@ -1,0 +1,20 @@
+// Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "HLA/HLATypeRegistry.h"
+#include <memory>
+
+/**
+ * 
+ */
+class DISRUNTIME_API UHLATypeDecoder
+{
+public:
+	UHLATypeDecoder(UHLATypeRegistry& TypeRegistry) : Registry(TypeRegistry) {};
+	~UHLATypeDecoder();
+
+private:
+	UHLATypeRegistry& Registry;
+};

@@ -1,0 +1,29 @@
+// Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "HLAReceiveComponent.h"
+#include "HLASendComponent.h"
+#include "HLAInterface.generated.h"
+
+/**
+ * 
+ */
+UINTERFACE(BlueprintType)
+class DISRUNTIME_API UHLAInterface : public UInterface
+{
+	GENERATED_BODY()
+};
+
+class DISRUNTIME_API IHLAInterface
+{
+	GENERATED_BODY()
+
+public:
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "GRILL DIS|HLA Interface")
+		UHLAReceiveComponent* GetActorHLAReceiveComponent();
+
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "GRILL DIS|HLA Interface")
+		UHLASendComponent* GetActorHLASendComponent();
+};

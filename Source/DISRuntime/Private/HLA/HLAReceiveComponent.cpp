@@ -13,7 +13,6 @@ UHLAReceiveComponent::UHLAReceiveComponent()
 	PrimaryComponentTick.bCanEverTick = true;
 }
 
-
 // Called when the game starts
 void UHLAReceiveComponent::BeginPlay()
 {
@@ -23,10 +22,10 @@ void UHLAReceiveComponent::BeginPlay()
 
 	try
 	{
-		HlaObjectInstanceHandle = std::make_unique<rti1516_2025::ObjectInstanceHandle>(RtiSubsystem->GetObjectInstanceHandle(RtiObjectClassName));
+		//HlaObjectInstanceHandle = std::make_unique<rti1516_2025::ObjectInstanceHandle>(RtiSubsystem->GetObjectInstanceHandle(RtiObjectClassName));
 		Initialized = true;
 	}
-	catch (const rti1516_2025::Exception& ex)
+	catch (const Exception& ex)
 	{
 		UE_LOG(LogHLAReceiveComponent, Error, TEXT("HLA Receive Component initialization failed due to: %s!"), *FString(ex.what().c_str()));
 	}
@@ -43,3 +42,7 @@ void UHLAReceiveComponent::IntializeHandles()
 {
 }
 
+void UHLAReceiveComponent::HandleAttributeUpdate(AttributeHandle AttributeToUpdate, VariableLengthData UpdatedValue)
+{
+	//TODO: Figure out how to handle attribute updates here. Attribute handles are initialized in Receive Component, but would need to know the specific handle in order to know how to decode properly... Keep dynamic...
+}

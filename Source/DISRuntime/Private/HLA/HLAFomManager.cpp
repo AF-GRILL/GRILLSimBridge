@@ -2,6 +2,8 @@
 
 #include "HLA/HLAFomManager.h"
 
+DEFINE_LOG_CATEGORY(LogFomManager);
+
 UHLAFomManager::UHLAFomManager()
 {
 	Registry = std::make_unique<UHLATypeRegistry>();
@@ -61,11 +63,7 @@ void UHLAFomManager::InitializeSimpleDataTypes()
 			auto basicData = Registry->BasicTypes.find(representation);
 			if (basicData != Registry->BasicTypes.end())
 			{
-				newType.Representation = basicData->second; //TODO: Look into making this a pointer rather than a copy?
-			}
-			else
-			{
-				//TODO: Handle nothing found. This should never happen here...
+				newType.Representation = basicData->second;
 			}
 
 			Registry->SimpleTypes[name] = newType;
@@ -88,11 +86,7 @@ void UHLAFomManager::InitializeEnumDataTypes()
 			auto basicData = Registry->BasicTypes.find(representation);
 			if (basicData != Registry->BasicTypes.end())
 			{
-				newType.Representation = basicData->second; //TODO: Look into making this a pointer rather than a copy?
-			}
-			else
-			{
-				//TODO: Handle nothing found. This should never happen here...
+				newType.Representation = basicData->second;
 			}
 
 			newType.EnumEntries = enumEntries;
@@ -222,14 +216,15 @@ void UHLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 		HLASimpleType newType;
 		newType.Name = simpleRecordNode.child("name").text().get();
 
-		auto basicData = Registry->BasicTypes.find(simpleRecordNode.child("representation").text().get());
+		std::string representation = simpleRecordNode.child("representation").text().get();
+		auto basicData = Registry->BasicTypes.find(representation);
 		if (basicData != Registry->BasicTypes.end())
 		{
-			newType.Representation = basicData->second; //TODO: Look into making this a pointer rather than a copy?
+			newType.Representation = basicData->second;
 		}
 		else
 		{
-			//TODO: Handle nothing found. Should never happen unless the XML has a typo...
+			UE_LOG(LogFomManager, Error, TEXT("Could not find Basic Type %s for Simple Record %s in given FOM XML."), *FString(representation.c_str()), *FString(newType.Name.c_str()));
 		}
 
 		Registry->SimpleTypes[newType.Name] = newType;
@@ -241,14 +236,15 @@ void UHLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 		HLAEnumType newType;
 		newType.Name = enumRecordNode.child("name").text().get();
 
-		auto basicData = Registry->BasicTypes.find(enumRecordNode.child("representation").text().get());
+		std::string representation = enumRecordNode.child("representation").text().get();
+		auto basicData = Registry->BasicTypes.find(representation);
 		if (basicData != Registry->BasicTypes.end())
 		{
-			newType.Representation = basicData->second; //TODO: Look into making this a pointer rather than a copy?
+			newType.Representation = basicData->second;
 		}
 		else
 		{
-			//TODO: Handle nothing found. Should never happen unless the XML has a typo...
+			UE_LOG(LogFomManager, Error, TEXT("Could not find Basic Type %s for Enum Record %s in given FOM XML."), *FString(representation.c_str()), *FString(newType.Name.c_str()));
 		}
 
 		//Parse all enum elements

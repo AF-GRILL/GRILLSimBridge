@@ -3,10 +3,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "DIS/DISReceiveComponent.h"
-#include "DIS/DISSendComponent.h"
-#include "HLA/HLAReceiveComponent.h"
-#include "HLA/HLASendComponent.h"
+#include "DISReceiveComponent.h"
+#include "DISSendComponent.h"
 #include "DISInterface.generated.h"
 
 /**
@@ -28,10 +26,4 @@ public:
 
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "GRILL DIS|DIS Interface")
 		UDISSendComponent* GetActorDISSendComponent();
-
-	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "GRILL DIS|DIS Interface")
-		UHLAReceiveComponent* GetActorHLAReceiveComponent();
-
-	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "GRILL DIS|DIS Interface")
-		UHLASendComponent* GetActorHLASendComponent();
 };

@@ -135,8 +135,10 @@ void UHLAFederateAmbassador::provideAttributeValueUpdate(ObjectInstanceHandle co
 
 void UHLAFederateAmbassador::reflectAttributeValues(ObjectInstanceHandle const& objectInstance, AttributeHandleValueMap const& attributeValues, VariableLengthData const& userSuppliedTag, TransportationTypeHandle const& transportationType, FederateHandle const& producingFederate, RegionHandleSet const* optionalSentRegions)
 {
-	//Queue update in subsystem
-	FederateSubsystem->HandleAttributeUpdate();
+	for (const auto& pair : attributeValues)
+	{
+		FederateSubsystem->HandleAttributeUpdate(objectInstance, pair.first, pair.second);
+	}
 }
 
 void UHLAFederateAmbassador::receiveInteraction(InteractionClassHandle const& interactionClass, ParameterHandleValueMap const& parameterValues, VariableLengthData const& userSuppliedTag, TransportationTypeHandle const& transportationType, FederateHandle const& producingFederate, const RegionHandleSet* optionalSentRegions)

@@ -7,7 +7,7 @@
 #include <unordered_map>
 
 #include "CoreMinimal.h"
-#include "HLA/HLATypeRegistryDefs.h"
+#include "HLATypeRegistryDefs.h"
 
 /**
  * 

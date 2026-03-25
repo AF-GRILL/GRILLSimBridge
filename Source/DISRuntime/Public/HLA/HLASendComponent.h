@@ -6,7 +6,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
-#include "HLA/HLARTISubsystem.h"
+#include "HLARTISubsystem.h"
 #include "HLASendComponent.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLASendComponent, Log, All);

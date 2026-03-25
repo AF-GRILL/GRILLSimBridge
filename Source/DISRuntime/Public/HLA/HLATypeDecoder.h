@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "HLA/HLATypeRegistry.h"
+#include "HLATypeRegistry.h"
 #include <memory>
 
 /**

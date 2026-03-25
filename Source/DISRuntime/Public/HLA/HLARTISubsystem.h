@@ -8,8 +8,8 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "HLA/HLAFederateAmbassador.h"
-#include "HLA/HLAEnumsAndStructs.h"
+#include "HLAFederateAmbassador.h"
+#include "HLAEnumsAndStructs.h"
 #include "HLARTISubsystem.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRTISubsystem, Log, All);

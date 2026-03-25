@@ -11,7 +11,7 @@
 #include "DISSendComponent.generated.h"
 
 //Forward declarations
-class ADISGameManager;
+class ADistributedGameManager;
 class AGeoReferencingSystem;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogDISSendComponent, Log, All);
@@ -138,7 +138,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|DIS Send Component|DIS Info")
 		FEntityType EntityType;
 	/**
-	 * The Entity ID of the associated entity. Each Entity ID should be unique to an entity in the sim. The Site ID and Application ID will be retrieved from the DISGameManager.
+	 * The Entity ID of the associated entity. Each Entity ID should be unique to an entity in the sim. The Site ID and Application ID will be retrieved from the DistributedGameManager.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|DIS Send Component|DIS Info")
 		int32 EntityID;
@@ -230,6 +230,6 @@ private:
 	FVector LastCalculatedAngularVelocity;
 
 	AGeoReferencingSystem* GeoReferencingSystem;
-	ADISGameManager* DISGameManager;
+	ADistributedGameManager* DistributedGameManager;
 	UUDPSubsystem* UDPSubsystem;
 };

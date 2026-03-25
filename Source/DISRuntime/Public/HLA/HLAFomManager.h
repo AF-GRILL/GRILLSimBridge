@@ -3,9 +3,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "HLA/HLATypeRegistry.h"
+#include "HLATypeRegistry.h"
 #include "pugixml/pugixml.hpp"
 #include <memory>
+
+DECLARE_LOG_CATEGORY_EXTERN(LogFomManager, Log, All);
 
 /**
  * 

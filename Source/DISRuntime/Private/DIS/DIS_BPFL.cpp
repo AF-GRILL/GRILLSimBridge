@@ -2,7 +2,7 @@
 
 
 #include "DIS/DIS_BPFL.h"
-#include "DIS/DISGameManager.h"
+#include "DistributedGameManager.h"
 
 DEFINE_LOG_CATEGORY(LogDIS_BPFL);
 

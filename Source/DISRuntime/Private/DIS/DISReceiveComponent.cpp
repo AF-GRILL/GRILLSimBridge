@@ -3,7 +3,7 @@
 #include "DIS/DISReceiveComponent.h"
 
 #include "DIS/DeadReckoning_BPFL.h"
-#include "DIS/DISGameManager.h"
+#include "DistributedGameManager.h"
 #include "CollisionQueryParams.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/HitResult.h"
@@ -25,11 +25,11 @@ void UDISReceiveComponent::InitializeComponent()
 {
 	Super::InitializeComponent();
 
-	ADISGameManager* DISGameManager = ADISGameManager::GetDISGameManager(Cast<UObject>(GetWorld()));
+	UDISEntityManager* DisEntityManager = GetWorld()->GetSubsystem<UDISEntityManager>();
 
-	if (IsValid(DISGameManager))
+	if (IsValid(DisEntityManager))
 	{
-		auto const* FoundInitConditions = DISGameManager->InitialEntityConditions.Find(GetOwner());
+		auto const* FoundInitConditions = DisEntityManager->InitialEntityConditions.Find(GetOwner());
 		if (FoundInitConditions)
 		{
 			FInitialDISConditions initDISConditions = *FoundInitConditions;
@@ -41,7 +41,7 @@ void UDISReceiveComponent::InitializeComponent()
 			EntityForceID = initDISConditions.EntityStatePDU.ForceID;
 			EntityMarking = initDISConditions.EntityStatePDU.Marking;
 
-			DISGameManager->InitialEntityConditions.Remove(GetOwner());
+			DisEntityManager->InitialEntityConditions.Remove(GetOwner());
 		}
 	}
 }

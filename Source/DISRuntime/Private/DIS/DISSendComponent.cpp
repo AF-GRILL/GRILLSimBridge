@@ -3,7 +3,7 @@
 
 #include "DIS/DISSendComponent.h"
 
-#include "DIS/DISGameManager.h"
+#include "DistributedGameManager.h"
 #include "DIS/DeadReckoning_BPFL.h"
 #include "DIS/PDUConversions_BPFL.h"
 #include "Engine/GameInstance.h"
@@ -26,7 +26,7 @@ void UDISSendComponent::BeginPlay()
 	Super::BeginPlay();
 
 	GeoReferencingSystem = AGeoReferencingSystem::GetGeoReferencingSystem(Cast<UObject>(GetWorld()));
-	DISGameManager = ADISGameManager::GetDISGameManager(Cast<UObject>(GetWorld()));
+	DistributedGameManager = ADistributedGameManager::GetDistributedGameManager(Cast<UObject>(GetWorld()));
 
 	//Get the UDP Subsystem and bind to receiving UDP Bytes
 	UDPSubsystem = UGameplayStatics::GetGameInstance(GetWorld())->GetSubsystem<UUDPSubsystem>();
@@ -72,14 +72,14 @@ void UDISSendComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	finalESPDU.Marking = EntityMarking;
 	finalESPDU.EntityAppearance.IsDeactivated = true;
 
-	if (IsValid(DISGameManager))
+	if (IsValid(DistributedGameManager))
 	{
-		finalESPDU.EntityID = FEntityID(DISGameManager->SiteID, DISGameManager->ApplicationID, EntityID);
-		finalESPDU.ExerciseID = DISGameManager->ExerciseID;
+		finalESPDU.EntityID = FEntityID(DistributedGameManager->SiteID, DistributedGameManager->ApplicationID, EntityID);
+		finalESPDU.ExerciseID = DistributedGameManager->ExerciseID;
 	}
 	else
 	{
-		UE_LOG(LogDISSendComponent, Warning, TEXT("Invalid DISGameManager. Please make sure one is in the world."));
+		UE_LOG(LogDISSendComponent, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
 	}
 
 	EmitAppropriatePDU(finalESPDU);
@@ -147,14 +147,14 @@ FEntityStatePDU UDISSendComponent::FormEntityStatePDU()
 
 	newEntityStatePDU.DeadReckoningParameters.DeadReckoningAlgorithm = DeadReckoningAlgorithm;
 
-	if (IsValid(DISGameManager))
+	if (IsValid(DistributedGameManager))
 	{
-		newEntityStatePDU.EntityID = FEntityID(DISGameManager->SiteID, DISGameManager->ApplicationID, EntityID);
-		newEntityStatePDU.ExerciseID = DISGameManager->ExerciseID;
+		newEntityStatePDU.EntityID = FEntityID(DistributedGameManager->SiteID, DistributedGameManager->ApplicationID, EntityID);
+		newEntityStatePDU.ExerciseID = DistributedGameManager->ExerciseID;
 	}
 	else
 	{
-		UE_LOG(LogDISSendComponent, Warning, TEXT("Invalid DISGameManager. Please make sure one is in the world."));
+		UE_LOG(LogDISSendComponent, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
 	}
 
 	//Set all geospatial values

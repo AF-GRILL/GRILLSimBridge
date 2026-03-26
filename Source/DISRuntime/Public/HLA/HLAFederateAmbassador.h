@@ -4,11 +4,13 @@
 
 #include <RTI/NullFederateAmbassador.h>
 
-#include "HLA/HLAFederateSubsystem.h"
 #include "HLA/HLAEnumsAndStructs.h"
 #include "CoreMinimal.h"
 
 using namespace rti1516_2025;
+
+//Forward declarations
+class UHLAFederateSubsystem;
 
 /**
  *

@@ -4,7 +4,6 @@
 
 #include "CoreMinimal.h"
 #include "UObject/NoExportTypes.h"
-#include "HLAInterface.h"
 #include "HLAObjectHandleMappings.generated.h"
 
 USTRUCT()

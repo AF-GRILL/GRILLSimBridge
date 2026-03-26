@@ -3,8 +3,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "HLATypeRegistry.h"
 #include <memory>
+
+//Forward declarations
+class UHLATypeRegistry;
 
 /**
  * 

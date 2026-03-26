@@ -6,8 +6,12 @@
 
 DEFINE_LOG_CATEGORY(LogRTISubsystem);
 
+using namespace rti1516_2025;
+
 void UHLARTISubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
+	Super::Initialize(Collection);
+
 	RTIambassadorFactory factory;
 	RtiAmbassador = std::move(factory.createRTIambassador());
 
@@ -16,8 +20,6 @@ void UHLARTISubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		//RtiAmbassador did not get created
 		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created!"));
 	}
-
-	Super::Initialize(Collection);
 }
 
 void UHLARTISubsystem::Deinitialize()

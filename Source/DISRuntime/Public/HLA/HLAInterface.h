@@ -3,9 +3,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "HLAReceiveComponent.h"
-#include "HLASendComponent.h"
 #include "HLAInterface.generated.h"
+
+//Forward declarations
+class UHLAReceiveComponent;
+class UHLASendComponent;
 
 /**
  * 

@@ -3,9 +3,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "DISReceiveComponent.h"
-#include "DISSendComponent.h"
 #include "DISInterface.generated.h"
+
+//Forward declarations
+class UDISReceiveComponent;
+class UDISSendComponent;
 
 /**
  * 

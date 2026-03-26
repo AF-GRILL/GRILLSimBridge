@@ -3,9 +3,12 @@
 #include "DistributedGameManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "DIS/DIS_BPFL.h"
+#include "DIS/DISEntityManager.h"
+#include "DIS/DISClassEnumMappings.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "HLA/HLAFederateSubsystem.h"
+#include "HLA/HLAObjectHandleMappings.h"
 
 DEFINE_LOG_CATEGORY(LogDistributedGameManager);
 
@@ -25,11 +28,11 @@ ADistributedGameManager* ADistributedGameManager::GetDistributedGameManager(UObj
 		int NbActors = Actors.Num();
 		if (NbActors == 0)
 		{
-			UE_LOG(LogDistributedGameManager, Error, TEXT("DistributedGameManager actor not found. Please add one to your world to configure your DIS Game Manager."));
+			UE_LOG(LogDistributedGameManager, Error, TEXT("DistributedGameManager actor not found. Please add one to your world to configure your Distributed Game Manager."));
 		}
 		else if (NbActors > 1)
 		{
-			UE_LOG(LogDistributedGameManager, Error, TEXT("Multiple DistributedGameManager actors found. Only one actor should be used to configure your DIS Game Manager."));
+			UE_LOG(LogDistributedGameManager, Error, TEXT("Multiple DistributedGameManager actors found. Only one actor should be used to configure your Distributed Game Manager."));
 		}
 		else
 		{
@@ -67,24 +70,14 @@ void ADistributedGameManager::BeginPlay()
 
 	DisEntityManager = GetWorld()->GetSubsystem<UDISEntityManager>();
 	DisEntityManager->Setup(this);
-
+	//TODO: Was looking into better ways to store Exercise, Site, Application ID to avoid subsystems relying on game manager. Was trying to remove so many cicular dependencies and forward declarations... Was setting up HLA subsystems here...
 	if (HLAObjectHandles)
 	{
-		UHLARTISubsystem* rtiSubsystem = GetGameInstance()->GetSubsystem<UHLARTISubsystem>();
-		UHLAFederateSubsystem* fedSubsystem = GetGameInstance()->GetSubsystem<UHLAFederateSubsystem>();
-		for (const FHLAObjectActorStruct& HLAMapping : HLAObjectHandles->HLAObjectActorArray)
-		{
-			try
-			{
-				//TODO: None of this should be performed until the RTI is connected to...
-				rti1516_2025::ObjectClassHandle objectHandle = rtiSubsystem->GetObjectClassHandle(HLAMapping.RtiObjectClassName);
-				fedSubsystem->AddObjectHandleActorMapping(objectHandle, HLAMapping.HLAObject);
-			}
-			catch (const rti1516_2025::Exception& ex) 
-			{
-				UE_LOG(LogRTISubsystem, Error, TEXT("HLA Object Class Handle not initialized due to: %s"), *FString(ex.what().c_str()));
-			}
-		}
+		GetWorld()->GetSubsystem<UHLAFederateSubsystem>()->Setup(HLAObjectHandles->HLAObjectActorArray);
+	}
+	else
+	{
+		UE_LOG(LogDistributedGameManager, Error, TEXT("No HLA Object Handle Mapping has been set within the Distributed Game Manager actor!"));
 	}
 }
 

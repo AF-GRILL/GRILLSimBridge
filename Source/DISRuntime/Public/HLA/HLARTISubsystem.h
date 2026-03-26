@@ -8,13 +8,10 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "HLAFederateAmbassador.h"
 #include "HLAEnumsAndStructs.h"
 #include "HLARTISubsystem.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRTISubsystem, Log, All);
-
-using namespace rti1516_2025;
 
 UCLASS(meta = (BlueprintSpawnableComponent))
 class DISRUNTIME_API UHLARTISubsystem : public UGameInstanceSubsystem
@@ -30,9 +27,9 @@ public:
     UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
     void ConnectRTI();
     void ConnectRTI(ECallbackModel CallbackModel);
-    void ConnectRTI(ECallbackModel CallbackModel, RtiConfiguration const& Configuration);
-    void ConnectRTI(ECallbackModel CallbackModel, Credentials const& Credentials);
-	void ConnectRTI(ECallbackModel CallbackModel, RtiConfiguration const& Configuration, Credentials const& Credentials);
+    void ConnectRTI(ECallbackModel CallbackModel, rti1516_2025::RtiConfiguration const& Configuration);
+    void ConnectRTI(ECallbackModel CallbackModel, rti1516_2025::Credentials const& Credentials);
+	void ConnectRTI(ECallbackModel CallbackModel, rti1516_2025::RtiConfiguration const& Configuration, rti1516_2025::Credentials const& Credentials);
 
     UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void DisconnectRTI();
@@ -51,11 +48,11 @@ public:
     UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void ResignFederationExecution();
 	void ResignFederationExecution(EResignAction EResignAction);
-    void RegisterFederationSynchronizationPoint(FString SynchronizationPointLabel, VariableLengthData const& UserSuppliedTag);
-	void RegisterFederationSynchronizationPoint(FString SynchronizationPointLabel, VariableLengthData const& UserSuppliedTag, FederateHandleSet const& SynchronizationSet);
+    void RegisterFederationSynchronizationPoint(FString SynchronizationPointLabel, rti1516_2025::VariableLengthData const& UserSuppliedTag);
+	void RegisterFederationSynchronizationPoint(FString SynchronizationPointLabel, rti1516_2025::VariableLengthData const& UserSuppliedTag, rti1516_2025::FederateHandleSet const& SynchronizationSet);
 	void SynchronizationPointAchieved(FString SynchronizationPointLabel, bool Successfully);
     void RequestFederationSave(FString Label);
-	void RequestFederationSave(FString Label, LogicalTime const& Time);
+	void RequestFederationSave(FString Label, rti1516_2025::LogicalTime const& Time);
 	void FederateSaveBegun();
 	void FederateSaveComplete();
 	void FederateSaveNotComplete();
@@ -71,22 +68,22 @@ public:
 	// Declaration Management Services //
 	/////////////////////////////////////
 
-    void PublishObjectClassAttributes(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes);
-    void UnpublishObjectClass(ObjectClassHandle const& ObjectClass);
-    void UnpublishObjectClassAttributes(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes);
-    void PublishInteractionClass(InteractionClassHandle const& InteractionClass);
-    void UnpublishInteractionClass(InteractionClassHandle const& InteractionClass);
-    void PublishObjectClassDirectedInteractions(ObjectClassHandle const& ObjectClass, InteractionClassHandleSet const& InteractionClasses);
-    void UnpublishObjectClassDirectedInteractions(ObjectClassHandle const& ObjectClass);
-    void UnpublishObjectClassDirectedInteractions(ObjectClassHandle const& ObjectClass, InteractionClassHandleSet const& InteractionClasses);
-    void SubscribeObjectClassAttributes(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes, bool Active = true, FString UpdateRateDesignator = "");
-    void UnsubscribeObjectClass(ObjectClassHandle const& ObjectClass);
-    void UnsubscribeObjectClassAttributes(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes);
-    void SubscribeInteractionClass(InteractionClassHandle const& InteractionClass, bool Active = true);
-    void UnsubscribeInteractionClass(InteractionClassHandle const& InteractionClass);
-    void SubscribeObjectClassDirectedInteractions(ObjectClassHandle const& ObjectClass, InteractionClassHandleSet const& InteractionClasses, bool Universally = false);
-    void UnsubscribeObjectClassDirectedInteractions(ObjectClassHandle const& ObjectClass);
-    void UnsubscribeObjectClassDirectedInteractions(ObjectClassHandle const& ObjectClass, InteractionClassHandleSet const& InteractionClasses);
+    void PublishObjectClassAttributes(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandleSet const& Attributes);
+    void UnpublishObjectClass(rti1516_2025::ObjectClassHandle const& ObjectClass);
+    void UnpublishObjectClassAttributes(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandleSet const& Attributes);
+    void PublishInteractionClass(rti1516_2025::InteractionClassHandle const& InteractionClass);
+    void UnpublishInteractionClass(rti1516_2025::InteractionClassHandle const& InteractionClass);
+    void PublishObjectClassDirectedInteractions(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::InteractionClassHandleSet const& InteractionClasses);
+    void UnpublishObjectClassDirectedInteractions(rti1516_2025::ObjectClassHandle const& ObjectClass);
+    void UnpublishObjectClassDirectedInteractions(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::InteractionClassHandleSet const& InteractionClasses);
+    void SubscribeObjectClassAttributes(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandleSet const& Attributes, bool Active = true, FString UpdateRateDesignator = "");
+    void UnsubscribeObjectClass(rti1516_2025::ObjectClassHandle const& ObjectClass);
+    void UnsubscribeObjectClassAttributes(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandleSet const& Attributes);
+    void SubscribeInteractionClass(rti1516_2025::InteractionClassHandle const& InteractionClass, bool Active = true);
+    void UnsubscribeInteractionClass(rti1516_2025::InteractionClassHandle const& InteractionClass);
+    void SubscribeObjectClassDirectedInteractions(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::InteractionClassHandleSet const& InteractionClasses, bool Universally = false);
+    void UnsubscribeObjectClassDirectedInteractions(rti1516_2025::ObjectClassHandle const& ObjectClass);
+    void UnsubscribeObjectClassDirectedInteractions(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::InteractionClassHandleSet const& InteractionClasses);
 
     ////////////////////////////////
     // Object Management Services //
@@ -96,124 +93,125 @@ public:
     void ReleaseObjectInstanceName(FString ObjectInstanceName);
     void ReserveMultipleObjectInstanceNames(TArray<FString> ObjectInstanceNames);
     void ReleaseMultipleObjectInstanceNames(TArray<FString> ObjectInstanceNames);
-    ObjectInstanceHandle RegisterObjectInstance(FString ObjectClassName);
-    /*ObjectInstanceHandle RegisterObjectInstance(ObjectClassHandle const& ObjectClass);
-    ObjectInstanceHandle RegisterObjectInstance(ObjectClassHandle const& ObjectClass, FString ObjectInstanceName);*/
-    void UpdateAttributeValues(ObjectInstanceHandle const& ObjectInstance, AttributeHandleValueMap const& AttributeValues, VariableLengthData const& UserSuppliedTag);
-    MessageRetractionHandle UpdateAttributeValues(ObjectInstanceHandle const& ObjectInstance, AttributeHandleValueMap const& AttributeValues, VariableLengthData const& UserSuppliedTag, LogicalTime const& Time);
-    void SendInteraction(InteractionClassHandle const& InteractionClass, ParameterHandleValueMap const& ParameterValues, VariableLengthData const& UserSuppliedTag);
-    MessageRetractionHandle SendInteraction(InteractionClassHandle const& InteractionClass, ParameterHandleValueMap const& ParameterValues, VariableLengthData const& UserSuppliedTag, LogicalTime const& Time);
-    void SendDirectedInteraction(InteractionClassHandle const& InteractionClass, ObjectInstanceHandle const& ObjectInstance, ParameterHandleValueMap const& ParameterValues, VariableLengthData const& UserSuppliedTag);
-    MessageRetractionHandle SendDirectedInteraction(InteractionClassHandle const& InteractionClass, ObjectInstanceHandle const& ObjectInstance, ParameterHandleValueMap const& ParameterValues,
-        VariableLengthData const& UserSuppliedTag, LogicalTime const& Time);
-    void DeleteObjectInstance(ObjectInstanceHandle const& ObjectInstance, VariableLengthData const& UserSuppliedTag);
-    MessageRetractionHandle DeleteObjectInstance(ObjectInstanceHandle const& ObjectInstance, VariableLengthData const& UserSuppliedTag, LogicalTime  const& Time);
-    void LocalDeleteObjectInstance(ObjectInstanceHandle const& ObjectInstance);
-    void RequestAttributeValueUpdate(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, VariableLengthData const& UserSuppliedTag);
-    void RequestAttributeValueUpdate(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes, VariableLengthData const& UserSuppliedTag);
-    void RequestAttributeTransportationTypeChange(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, TransportationTypeHandle const& TransportationType);
-    void ChangeDefaultAttributeTransportationType(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes, TransportationTypeHandle const& TransportationType);
-    void QueryAttributeTransportationType(ObjectInstanceHandle const& ObjectInstance, AttributeHandle const& Attribute);
-    void RequestInteractionTransportationTypeChange(InteractionClassHandle const& InteractionClass, TransportationTypeHandle const& TransportationType);
-    void QueryInteractionTransportationType(FederateHandle const& Federate, InteractionClassHandle const& InteractionClass);
+    rti1516_2025::ObjectInstanceHandle RegisterObjectInstance(FString ObjectClassName);
+    /*ObjectInstanceHandle RegisterObjectInstance(rti1516_2025::ObjectClassHandle const& ObjectClass);
+    ObjectInstanceHandle RegisterObjectInstance(rti1516_2025::ObjectClassHandle const& ObjectClass, FString ObjectInstanceName);*/
+    void UpdateAttributeValues(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleValueMap const& AttributeValues, rti1516_2025::VariableLengthData const& UserSuppliedTag);
+    rti1516_2025::MessageRetractionHandle UpdateAttributeValues(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleValueMap const& AttributeValues, rti1516_2025::VariableLengthData const& UserSuppliedTag, rti1516_2025::LogicalTime const& Time);
+    void SendInteraction(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::ParameterHandleValueMap const& ParameterValues, rti1516_2025::VariableLengthData const& UserSuppliedTag);
+    rti1516_2025::MessageRetractionHandle SendInteraction(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::ParameterHandleValueMap const& ParameterValues, rti1516_2025::VariableLengthData const& UserSuppliedTag, rti1516_2025::LogicalTime const& Time);
+    void SendDirectedInteraction(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::ParameterHandleValueMap const& ParameterValues, rti1516_2025::VariableLengthData const& UserSuppliedTag);
+    rti1516_2025::MessageRetractionHandle SendDirectedInteraction(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::ParameterHandleValueMap const& ParameterValues,
+        rti1516_2025::VariableLengthData const& UserSuppliedTag, rti1516_2025::LogicalTime const& Time);
+    void DeleteObjectInstance(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::VariableLengthData const& UserSuppliedTag);
+    rti1516_2025::MessageRetractionHandle DeleteObjectInstance(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::VariableLengthData const& UserSuppliedTag, rti1516_2025::LogicalTime  const& Time);
+    void LocalDeleteObjectInstance(rti1516_2025::ObjectInstanceHandle const& ObjectInstance);
+    void RequestAttributeValueUpdate(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSet const& Attributes, rti1516_2025::VariableLengthData const& UserSuppliedTag);
+    void RequestAttributeValueUpdate(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandleSet const& Attributes, rti1516_2025::VariableLengthData const& UserSuppliedTag);
+    void RequestAttributeTransportationTypeChange(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSet const& Attributes, rti1516_2025::TransportationTypeHandle const& TransportationType);
+    void ChangeDefaultAttributeTransportationType(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandleSet const& Attributes, rti1516_2025::TransportationTypeHandle const& TransportationType);
+    void QueryAttributeTransportationType(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandle const& Attribute);
+    void RequestInteractionTransportationTypeChange(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::TransportationTypeHandle const& TransportationType);
+    void QueryInteractionTransportationType(rti1516_2025::FederateHandle const& Federate, rti1516_2025::InteractionClassHandle const& InteractionClass);
 
 
     ///////////////////////////////////
     // Ownership Management Services //
     ///////////////////////////////////
 
-    void UnconditionalAttributeOwnershipDivestiture(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, VariableLengthData const& UserSuppliedTag);
-    void NegotiatedAttributeOwnershipDivestiture(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, VariableLengthData const& UserSuppliedTag);
-    void ConfirmDivestiture(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& confirmedAttributes, VariableLengthData const& UserSuppliedTag);
-    void AttributeOwnershipAcquisition(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& desiredAttributes, VariableLengthData const& UserSuppliedTag);
-    void AttributeOwnershipAcquisitionIfAvailable(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& desiredAttributes, VariableLengthData const& UserSuppliedTag);
-    void AttributeOwnershipReleaseDenied(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, VariableLengthData const& UserSuppliedTag);
-    void AttributeOwnershipDivestitureIfWanted(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, VariableLengthData const& UserSuppliedTag, AttributeHandleSet& divestedAttributes);
-    void CancelNegotiatedAttributeOwnershipDivestiture(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes);
-    void CancelAttributeOwnershipAcquisition(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes);
-    void QueryAttributeOwnership(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes);
-    bool IsAttributeOwnedByFederate(ObjectInstanceHandle const& ObjectInstance, AttributeHandle const& Attribute);
+    void UnconditionalAttributeOwnershipDivestiture(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSet const& Attributes, rti1516_2025::VariableLengthData const& UserSuppliedTag);
+    void NegotiatedAttributeOwnershipDivestiture(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSet const& Attributes, rti1516_2025::VariableLengthData const& UserSuppliedTag);
+    void ConfirmDivestiture(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSet const& confirmedAttributes, rti1516_2025::VariableLengthData const& UserSuppliedTag);
+    void AttributeOwnershipAcquisition(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSet const& desiredAttributes, rti1516_2025::VariableLengthData const& UserSuppliedTag);
+    void AttributeOwnershipAcquisitionIfAvailable(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSet const& desiredAttributes, rti1516_2025::VariableLengthData const& UserSuppliedTag);
+    void AttributeOwnershipReleaseDenied(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSet const& Attributes, rti1516_2025::VariableLengthData const& UserSuppliedTag);
+    void AttributeOwnershipDivestitureIfWanted(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSet const& Attributes, rti1516_2025::VariableLengthData const& UserSuppliedTag, rti1516_2025::AttributeHandleSet& divestedAttributes);
+    void CancelNegotiatedAttributeOwnershipDivestiture(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSet const& Attributes);
+    void CancelAttributeOwnershipAcquisition(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSet const& Attributes);
+    void QueryAttributeOwnership(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSet const& Attributes);
+    bool IsAttributeOwnedByFederate(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandle const& Attribute);
 
     //////////////////////////////
     // Time Management Services //
     //////////////////////////////
 
-    void EnableTimeRegulation(LogicalTimeInterval const& Lookahead);
+    void EnableTimeRegulation(rti1516_2025::LogicalTimeInterval const& Lookahead);
     void DisableTimeRegulation();
     void EnableTimeConstrained();
     void DisableTimeConstrained();
-    void TimeAdvanceRequest(LogicalTime const& Time);
-    void TimeAdvanceRequestAvailable(LogicalTime const& Time);
-    void NextMessageRequest(LogicalTime const& Time);
-    void NextMessageRequestAvailable(LogicalTime const& Time);
-    void FlushQueueRequest(LogicalTime const& Time);
+    void TimeAdvanceRequest(rti1516_2025::LogicalTime const& Time);
+    void TimeAdvanceRequestAvailable(rti1516_2025::LogicalTime const& Time);
+    void NextMessageRequest(rti1516_2025::LogicalTime const& Time);
+    void NextMessageRequestAvailable(rti1516_2025::LogicalTime const& Time);
+    void FlushQueueRequest(rti1516_2025::LogicalTime const& Time);
     void EnableAsynchronousDelivery();
     void DisableAsynchronousDelivery();
-    bool QueryGALT(LogicalTime& Time);
-    void QueryLogicalTime(LogicalTime& Time);
-    bool QueryLITS(LogicalTime& Time);
-    void ModifyLookahead(LogicalTimeInterval const& Lookahead);
-    void QueryLookahead(LogicalTimeInterval& interval);
-    void Retract(MessageRetractionHandle const& retraction);
-    void ChangeAttributeOrderType(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, EOrderType OrderType);
-    void ChangeDefaultAttributeOrderType(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes, EOrderType OrderType);
-    void ChangeInteractionOrderType(InteractionClassHandle const& InteractionClass, EOrderType OrderType);
+    bool QueryGALT(rti1516_2025::LogicalTime& Time);
+    void QueryLogicalTime(rti1516_2025::LogicalTime& Time);
+    bool QueryLITS(rti1516_2025::LogicalTime& Time);
+    void ModifyLookahead(rti1516_2025::LogicalTimeInterval const& Lookahead);
+    void QueryLookahead(rti1516_2025::LogicalTimeInterval& interval);
+    void Retract(rti1516_2025::MessageRetractionHandle const& retraction);
+    void ChangeAttributeOrderType(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSet const& Attributes, EOrderType OrderType);
+    void ChangeDefaultAttributeOrderType(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandleSet const& Attributes, EOrderType OrderType);
+    void ChangeInteractionOrderType(rti1516_2025::InteractionClassHandle const& InteractionClass, EOrderType OrderType);
 
     //////////////////////////////////
     // Data Distribution Management //
     //////////////////////////////////
 
-    RegionHandle CreateRegion(DimensionHandleSet const& Dimensions);
-    void CommitRegionModifications(RegionHandleSet const& Regions);
-    void DeleteRegion(RegionHandle const& Region);
-    ObjectInstanceHandle RegisterObjectInstanceWithRegions(ObjectClassHandle const& ObjectClass, AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions);
-    ObjectInstanceHandle RegisterObjectInstanceWithRegions(ObjectClassHandle const& ObjectClass, AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions, FString ObjectInstanceName);
-    void AssociateRegionsForUpdates(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions);
-    void UnassociateRegionsForUpdates(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions);
-    void SubscribeObjectClassAttributesWithRegions(ObjectClassHandle const& ObjectClass, AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions, bool Active = true, FString UpdateRateDesignator = "");
-    void UnsubscribeObjectClassAttributesWithRegions(ObjectClassHandle const& ObjectClass, AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions);
-    void SubscribeInteractionClassWithRegions(InteractionClassHandle const& InteractionClass, RegionHandleSet const& Regions, bool Active = true);
-    void UnsubscribeInteractionClassWithRegions(InteractionClassHandle const& InteractionClass, RegionHandleSet const& Regions);
-    void sendInteractionWithRegions(InteractionClassHandle const& InteractionClass, ParameterHandleValueMap const& ParameterValues, RegionHandleSet const& Regions, VariableLengthData const& UserSuppliedTag);
-    MessageRetractionHandle SendInteractionWithRegions(InteractionClassHandle const& InteractionClass, ParameterHandleValueMap const& ParameterValues, RegionHandleSet const& Regions, VariableLengthData const& UserSuppliedTag, LogicalTime const& Time);
-    void RequestAttributeValueUpdateWithRegions(ObjectClassHandle const& ObjectClass, AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions, VariableLengthData const& UserSuppliedTag);
+    rti1516_2025::RegionHandle CreateRegion(rti1516_2025::DimensionHandleSet const& Dimensions);
+    void CommitRegionModifications(rti1516_2025::RegionHandleSet const& Regions);
+    void DeleteRegion(rti1516_2025::RegionHandle const& Region);
+    rti1516_2025::ObjectInstanceHandle RegisterObjectInstanceWithRegions(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions);
+    rti1516_2025::ObjectInstanceHandle RegisterObjectInstanceWithRegions(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions, FString ObjectInstanceName);
+    void AssociateRegionsForUpdates(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions);
+    void UnassociateRegionsForUpdates(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions);
+    void SubscribeObjectClassAttributesWithRegions(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions, bool Active = true, FString UpdateRateDesignator = "");
+    void UnsubscribeObjectClassAttributesWithRegions(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions);
+    void SubscribeInteractionClassWithRegions(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::RegionHandleSet const& Regions, bool Active = true);
+    void UnsubscribeInteractionClassWithRegions(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::RegionHandleSet const& Regions);
+    void sendInteractionWithRegions(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::ParameterHandleValueMap const& ParameterValues, rti1516_2025::RegionHandleSet const& Regions, rti1516_2025::VariableLengthData const& UserSuppliedTag);
+    rti1516_2025::MessageRetractionHandle SendInteractionWithRegions(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::ParameterHandleValueMap const& ParameterValues, rti1516_2025::RegionHandleSet const& Regions, 
+        rti1516_2025::VariableLengthData const& UserSuppliedTag, rti1516_2025::LogicalTime const& Time);
+    void RequestAttributeValueUpdateWithRegions(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions, rti1516_2025::VariableLengthData const& UserSuppliedTag);
 
     //////////////////////////
     // RTI Support Services //
     //////////////////////////
 
-    FederateHandle GetFederateHandle(FString FederateName);
-    FString GetFederateName(FederateHandle const& Federate);
-    ObjectClassHandle GetObjectClassHandle(FString ObjectClassName);
-    FString GetObjectClassName(ObjectClassHandle const& ObjectClass);
-    ObjectClassHandle GetKnownObjectClassHandle(ObjectInstanceHandle const& ObjectInstance);
-    ObjectInstanceHandle GetObjectInstanceHandle(FString ObjectInstanceName);
-    FString GetObjectInstanceName(ObjectInstanceHandle const& ObjectInstance);
-    AttributeHandle GetAttributeHandle(ObjectClassHandle const& ObjectClass, FString AttributeName);
-    FString GetAttributeName(ObjectClassHandle const& ObjectClass, AttributeHandle const& Attribute);
+    rti1516_2025::FederateHandle GetFederateHandle(FString FederateName);
+    FString GetFederateName(rti1516_2025::FederateHandle const& Federate);
+    rti1516_2025::ObjectClassHandle GetObjectClassHandle(FString ObjectClassName);
+    FString GetObjectClassName(rti1516_2025::ObjectClassHandle const& ObjectClass);
+    rti1516_2025::ObjectClassHandle GetKnownObjectClassHandle(rti1516_2025::ObjectInstanceHandle const& ObjectInstance);
+    rti1516_2025::ObjectInstanceHandle GetObjectInstanceHandle(FString ObjectInstanceName);
+    FString GetObjectInstanceName(rti1516_2025::ObjectInstanceHandle const& ObjectInstance);
+    rti1516_2025::AttributeHandle GetAttributeHandle(rti1516_2025::ObjectClassHandle const& ObjectClass, FString AttributeName);
+    FString GetAttributeName(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandle const& Attribute);
     double GetUpdateRateValue(FString UpdateRateDesignator);
-    double GetUpdateRateValueForAttribute(ObjectInstanceHandle const& ObjectInstance, AttributeHandle const& Attribute);
-    InteractionClassHandle GetInteractionClassHandle(FString InteractionClassName);
-    FString GetInteractionClassName(InteractionClassHandle const& InteractionClass);
-    ParameterHandle GetParameterHandle(InteractionClassHandle const& InteractionClass, FString ParameterName);
-    FString GetParameterName(InteractionClassHandle const& InteractionClass, ParameterHandle const& Parameter);
+    double GetUpdateRateValueForAttribute(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandle const& Attribute);
+    rti1516_2025::InteractionClassHandle GetInteractionClassHandle(FString InteractionClassName);
+    FString GetInteractionClassName(rti1516_2025::InteractionClassHandle const& InteractionClass);
+    rti1516_2025::ParameterHandle GetParameterHandle(rti1516_2025::InteractionClassHandle const& InteractionClass, FString ParameterName);
+    FString GetParameterName(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::ParameterHandle const& Parameter);
     EOrderType GetOrderType(FString OrderTypeName);
     FString GetOrderName(EOrderType OrderType);
-    TransportationTypeHandle GetTransportationTypeHandle(FString TransportationTypeName);
-    FString GetTransportationTypeName(TransportationTypeHandle const& TransportationType);
-    DimensionHandleSet GetAvailableDimensionsForObjectClass(ObjectClassHandle const& ObjectClass);
-    DimensionHandleSet GetAvailableDimensionsForInteractionClass(InteractionClassHandle const& InteractionClass);
-    DimensionHandle GetDimensionHandle(FString DimensionName);
-    FString GetDimensionName(DimensionHandle const& Dimension);
-    unsigned long GetDimensionUpperBound(DimensionHandle const& Dimension);
-    DimensionHandleSet GetDimensionHandleSet(RegionHandle const& Region);
-    RangeBounds GetRangeBounds(RegionHandle const& Region, DimensionHandle const& Dimension);
-    void SetRangeBounds(RegionHandle const& Region, DimensionHandle const& Dimension, RangeBounds const& RangeBounds);
+    rti1516_2025::TransportationTypeHandle GetTransportationTypeHandle(FString TransportationTypeName);
+    FString GetTransportationTypeName(rti1516_2025::TransportationTypeHandle const& TransportationType);
+    rti1516_2025::DimensionHandleSet GetAvailableDimensionsForObjectClass(rti1516_2025::ObjectClassHandle const& ObjectClass);
+    rti1516_2025::DimensionHandleSet GetAvailableDimensionsForInteractionClass(rti1516_2025::InteractionClassHandle const& InteractionClass);
+    rti1516_2025::DimensionHandle GetDimensionHandle(FString DimensionName);
+    FString GetDimensionName(rti1516_2025::DimensionHandle const& Dimension);
+    unsigned long GetDimensionUpperBound(rti1516_2025::DimensionHandle const& Dimension);
+    rti1516_2025::DimensionHandleSet GetDimensionHandleSet(rti1516_2025::RegionHandle const& Region);
+    rti1516_2025::RangeBounds GetRangeBounds(rti1516_2025::RegionHandle const& Region, rti1516_2025::DimensionHandle const& Dimension);
+    void SetRangeBounds(rti1516_2025::RegionHandle const& Region, rti1516_2025::DimensionHandle const& Dimension, rti1516_2025::RangeBounds const& RangeBounds);
     unsigned long NormalizeServiceGroup(EServiceGroup ServiceGroup);
-    unsigned long NormalizeFederateHandle(FederateHandle const& Federate);
-    unsigned long NormalizeObjectClassHandle(ObjectClassHandle const& ObjectClass);
-    unsigned long NormalizeInteractionClassHandle(InteractionClassHandle const& InteractionClass);
-    unsigned long NormalizeObjectInstanceHandle(ObjectInstanceHandle const& ObjectInstance);
+    unsigned long NormalizeFederateHandle(rti1516_2025::FederateHandle const& Federate);
+    unsigned long NormalizeObjectClassHandle(rti1516_2025::ObjectClassHandle const& ObjectClass);
+    unsigned long NormalizeInteractionClassHandle(rti1516_2025::InteractionClassHandle const& InteractionClass);
+    unsigned long NormalizeObjectInstanceHandle(rti1516_2025::ObjectInstanceHandle const& ObjectInstance);
     bool GetObjectClassRelevanceAdvisorySwitch();
     void SetObjectClassRelevanceAdvisorySwitch(bool SwitchValue);
     bool GetAttributeRelevanceAdvisorySwitch();
@@ -246,25 +244,25 @@ public:
     // API Specific Services //
     ///////////////////////////
 
-    std::unique_ptr<LogicalTimeFactory> GetTimeFactory();
-    FederateHandle DecodeFederateHandle(VariableLengthData const& EncodedValue);
-    ObjectClassHandle DecodeObjectClassHandle(VariableLengthData const& EncodedValue);
-    InteractionClassHandle DecodeInteractionClassHandle(VariableLengthData const& EncodedValue);
-    ObjectInstanceHandle DecodeObjectInstanceHandle(VariableLengthData const& EncodedValue);
-    AttributeHandle DecodeAttributeHandle(VariableLengthData const& EncodedValue);
-    ParameterHandle DecodeParameterHandle(VariableLengthData const& EncodedValue);
-    DimensionHandle DecodeDimensionHandle(VariableLengthData const& EncodedValue);
-    MessageRetractionHandle DecodeMessageRetractionHandle(VariableLengthData const& EncodedValue);
-    RegionHandle DecodeRegionHandle(VariableLengthData const& EncodedValue);
+    std::unique_ptr<rti1516_2025::LogicalTimeFactory> GetTimeFactory();
+    rti1516_2025::FederateHandle DecodeFederateHandle(rti1516_2025::VariableLengthData const& EncodedValue);
+    rti1516_2025::ObjectClassHandle DecodeObjectClassHandle(rti1516_2025::VariableLengthData const& EncodedValue);
+    rti1516_2025::InteractionClassHandle DecodeInteractionClassHandle(rti1516_2025::VariableLengthData const& EncodedValue);
+    rti1516_2025::ObjectInstanceHandle DecodeObjectInstanceHandle(rti1516_2025::VariableLengthData const& EncodedValue);
+    rti1516_2025::AttributeHandle DecodeAttributeHandle(rti1516_2025::VariableLengthData const& EncodedValue);
+    rti1516_2025::ParameterHandle DecodeParameterHandle(rti1516_2025::VariableLengthData const& EncodedValue);
+    rti1516_2025::DimensionHandle DecodeDimensionHandle(rti1516_2025::VariableLengthData const& EncodedValue);
+    rti1516_2025::MessageRetractionHandle DecodeMessageRetractionHandle(rti1516_2025::VariableLengthData const& EncodedValue);
+    rti1516_2025::RegionHandle DecodeRegionHandle(rti1516_2025::VariableLengthData const& EncodedValue);
 
     ///////////////////
     // TMap Services //
     ///////////////////
 
-    ObjectClassHandle FindOrAddObjectClassHandle(FString ObjectClassName);
+    rti1516_2025::ObjectClassHandle FindOrAddObjectClassHandle(FString ObjectClassName);
 
 public:
-	std::unique_ptr<RTIambassador> RtiAmbassador;
-    TMap<FString, ObjectClassHandle> ObjectClassHandlesMap;
+	std::unique_ptr<rti1516_2025::RTIambassador> RtiAmbassador;
+    TMap<FString, rti1516_2025::ObjectClassHandle> ObjectClassHandlesMap;
     bool RtiConnected = false;
 };

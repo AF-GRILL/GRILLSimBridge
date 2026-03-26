@@ -3,16 +3,15 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "TimerManager.h"
 #include "EnumsAndStructs/DISEnumsAndStructs.h"
-#include "PDUMasterInclude.h"
-#include "UDPSubsystem.h"
+#include "PDUs/EntityInfoFamily/GRILL_EntityStatePDU.h"
 #include "Components/ActorComponent.h"
 #include "DISSendComponent.generated.h"
 
 //Forward declarations
 class ADistributedGameManager;
 class AGeoReferencingSystem;
+class UUDPSubsystem;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogDISSendComponent, Log, All);
 

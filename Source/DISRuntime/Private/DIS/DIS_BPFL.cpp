@@ -2,6 +2,7 @@
 
 
 #include "DIS/DIS_BPFL.h"
+#include "GeoReferencingSystem.h"
 #include "DistributedGameManager.h"
 
 DEFINE_LOG_CATEGORY(LogDIS_BPFL);

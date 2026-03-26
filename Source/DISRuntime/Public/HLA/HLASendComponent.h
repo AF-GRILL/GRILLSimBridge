@@ -2,14 +2,18 @@
 
 #pragma once
 
-#include <RTI/Typedefs.h>
-
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
-#include "HLARTISubsystem.h"
 #include "HLASendComponent.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLASendComponent, Log, All);
+
+//Forward declarations
+class UHLARTISubsystem;
+namespace rti1516_2025
+{
+	class ObjectInstanceHandle;
+}
 
 /**
  * The HLASendComponent handles basic sending HLA functionality.
@@ -30,7 +34,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings")
 	FString RtiObjectClassName;
 
-	std::unique_ptr<rti1516_2025::ObjectInstanceHandle> HlaObjectInstanceHandle;
+	rti1516_2025::ObjectInstanceHandle* HlaObjectInstanceHandle;
 
 protected:
 	virtual void BeginPlay() override;

@@ -6,8 +6,10 @@
 #include "Components/ActorComponent.h"
 #include "EnumsAndStructs/DISEnumsAndStructs.h"
 #include "PDUMasterInclude.h"
-#include "GeoReferencingSystem.h"
 #include "DISReceiveComponent.generated.h"
+
+//Forward declarations
+class AGeoReferencingSystem;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogDISReceiveComponent, Log, All);
 

@@ -11,8 +11,6 @@
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAReceiveComponent, Log, All);
 
-using namespace rti1516_2025;
-
 /**
  * The HLAReceiveComponent handles basic receiving HLA functionality.
  * It should be attached to actors where receiving HLA is desired.
@@ -26,7 +24,7 @@ public:
 	// Sets default values for this component's properties
 	UHLAReceiveComponent();
 
-	void HandleAttributeUpdate(AttributeHandle AttributeToUpdate, VariableLengthData UpdatedValue);
+	void HandleAttributeUpdate(rti1516_2025::AttributeHandle AttributeToUpdate, rti1516_2025::VariableLengthData UpdatedValue);
 
 	/**
 	 * The name of the class of this component's actor in the RTI.
@@ -34,7 +32,7 @@ public:
 	/*UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Receive Component|HLA Settings")
 	FString RtiObjectClassName;
 
-	std::unique_ptr<rti1516_2025::ObjectInstanceHandle> HlaObjectInstanceHandle;*/
+	rti1516_2025::ObjectInstanceHandle* HlaObjectInstanceHandle;*/
 
 protected:
 	virtual void BeginPlay() override;

@@ -6,10 +6,12 @@
 #include <glm/gtx/quaternion.hpp>
 #include "CoreMinimal.h"
 #include "EnumsAndStructs/DISEnumsAndStructs.h"
-#include "PDUMasterInclude.h"
+#include "PDUs/EntityInfoFamily/GRILL_EntityStatePDU.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
-#include "GeoReferencingSystem.h"
 #include "DIS_BPFL.generated.h"
+
+//Forward declarations
+class AGeoReferencingSystem;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogDIS_BPFL, Log, All);
 

@@ -2,6 +2,8 @@
 
 
 #include "DIS/DeadReckoning_BPFL.h"
+#include "DIS/DIS_BPFL.h"
+#include "GeographicCoordinates.h"
 #include "Algo/Reverse.h"
 
 const double UDeadReckoning_BPFL::MIN_ROTATION_RATE = 0.2 * glm::pi<double>() / 180;  // minimum significant rate = 1deg/5sec

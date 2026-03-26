@@ -7,6 +7,8 @@
 
 DEFINE_LOG_CATEGORY(LogHLAReceiveComponent);
 
+using namespace rti1516_2025;
+
 // Sets default values for this component's properties
 UHLAReceiveComponent::UHLAReceiveComponent()
 {

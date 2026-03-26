@@ -5,22 +5,22 @@
 #include <RTI/TypeDefs.h>
 
 #include "CoreMinimal.h"
-#include "HLAFomManager.h"
-#include "HLATypeDecoder.h"
+#include "HLAObjectHandleMappings.h"
 #include "HLAFederateSubsystem.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogFederateSubsystem, Log, All);
 
-using namespace rti1516_2025;
-
 //Forward declarations
 class UHLAFederateAmbassador;
+class UHLARTISubsystem;
+class UHLAFomManager;
+class UHLATypeDecoder;
 
 /**
  *
  */
 UCLASS(meta = (BlueprintSpawnableComponent))
-class DISRUNTIME_API UHLAFederateSubsystem : public UGameInstanceSubsystem
+class DISRUNTIME_API UHLAFederateSubsystem : public UWorldSubsystem
 {
 	GENERATED_BODY()
 
@@ -28,17 +28,20 @@ public:
 	// Begin USubsystem
 	void Initialize(FSubsystemCollectionBase& Collection) override;
 	void Deinitialize() override;
-	void AddObjectHandleActorMapping(ObjectClassHandle RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor);
+	void OnWorldBeginPlay(UWorld& InWorld) override;
 	// End USubsystem
 
-	void HandleAttributeUpdate(ObjectInstanceHandle ObjectToUpdate, AttributeHandle AttributeToUpdate, VariableLengthData UpdatedValue);
+	void Setup(TArray<FHLAObjectActorStruct> HLAObjectActorArray);
+	void AddObjectHandleActorMapping(FString RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor);
+	void HandleAttributeUpdate(rti1516_2025::ObjectInstanceHandle ObjectToUpdate, rti1516_2025::AttributeHandle AttributeToUpdate, rti1516_2025::VariableLengthData UpdatedValue);
 
 	UHLAFederateAmbassador* FederateAmbassador = nullptr;
-	TMap<ObjectClassHandle*, TSoftClassPtr<AActor>> ObjectHandleClassMap;
-	TMap<ObjectInstanceHandle*, AActor*> ObjectInstanceActorMap;
+	TMap<rti1516_2025::ObjectClassHandle*, TSoftClassPtr<AActor>> ObjectHandleClassMap;
+	TMap<rti1516_2025::ObjectInstanceHandle*, AActor*> ObjectInstanceActorMap;
 	bool FederateConnected = false;
 
 private:
+	UHLARTISubsystem* RtiSubsystem;
 	UHLAFomManager* FomManager = nullptr;
 	UHLATypeDecoder* Decoder = nullptr;
 };

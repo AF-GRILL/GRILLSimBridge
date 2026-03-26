@@ -5,7 +5,6 @@
 #include "CoreMinimal.h"
 #include "UObject/NoExportTypes.h"
 #include "EnumsAndStructs/DISEnumsAndStructs.h"
-#include "DISInterface.h"
 #include "DISClassEnumMappings.generated.h"
 
 USTRUCT()

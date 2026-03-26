@@ -7,6 +7,7 @@
 #include "HLA/HLARTISubsystem.h"
 #include "HLA/HLAFomManager.h"
 #include "HLA/HLATypeDecoder.h"
+#include "DistributedGameManager.h"
 
 DEFINE_LOG_CATEGORY(LogFederateSubsystem);
 
@@ -38,6 +39,23 @@ void UHLAFederateSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Super::OnWorldBeginPlay(InWorld);
 
 	RtiSubsystem = GetWorld()->GetGameInstance()->GetSubsystem<UHLARTISubsystem>();
+
+	ADistributedGameManager* DistributedGameManager = ADistributedGameManager::GetDistributedGameManager(Cast<UObject>(&InWorld));
+	if (DistributedGameManager)
+	{
+		if (DistributedGameManager->HLAObjectHandles)
+		{
+			Setup(DistributedGameManager->HLAObjectHandles->HLAObjectActorArray);
+		}
+		else
+		{
+			UE_LOG(LogFederateSubsystem, Error, TEXT("No HLA Object Handle Mapping has been set within the Distributed Game Manager actor!"));
+		}
+	}
+	else
+	{
+		UE_LOG(LogFederateSubsystem, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
+	}
 }
 
 void UHLAFederateSubsystem::Setup(TArray<FHLAObjectActorStruct> HLAObjectActorArray)
@@ -51,7 +69,7 @@ void UHLAFederateSubsystem::Setup(TArray<FHLAObjectActorStruct> HLAObjectActorAr
 		}
 		catch (const Exception& ex)
 		{
-			UE_LOG(LogRTISubsystem, Error, TEXT("HLA Object Class Handle not initialized due to: %s"), *FString(ex.what().c_str()));
+			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle not initialized due to: %s"), *FString(ex.what().c_str()));
 		}
 	}
 }

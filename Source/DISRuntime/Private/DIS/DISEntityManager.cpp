@@ -4,7 +4,6 @@
 #include "DIS/DIS_BPFL.h"
 #include "DIS/PDUProcessor.h"
 #include "DIS/DISReceiveComponent.h"
-#include "DIS/DISClassEnumMappings.h"
 #include "DIS/DISInterface.h"
 #include "Kismet/GameplayStatics.h"
 #include "DistributedGameManager.h"
@@ -22,10 +21,11 @@ void UDISEntityManager::Deinitialize()
 	Super::Deinitialize();
 }
 
-void UDISEntityManager::Setup(TWeakObjectPtr<ADistributedGameManager> DistributedManager)
+void UDISEntityManager::OnWorldBeginPlay(UWorld& InWorld)
 {
-	WorldRef = GetWorld();
-	DistributedGameManager = DistributedManager;
+	Super::OnWorldBeginPlay(InWorld);
+
+	WorldRef = &InWorld;
 
 	UPDUProcessor* pduProcessor = WorldRef->GetGameInstance()->GetSubsystem<UPDUProcessor>();
 
@@ -42,51 +42,73 @@ void UDISEntityManager::Setup(TWeakObjectPtr<ADistributedGameManager> Distribute
 
 	GeoReferencingSystem = AGeoReferencingSystem::GetGeoReferencingSystem(Cast<UObject>(WorldRef));
 
-	bool validGameManager = DistributedGameManager.IsValid();
-	if (validGameManager && DistributedGameManager->DISClassEnum)
+	ADistributedGameManager* DistributedGameManager = ADistributedGameManager::GetDistributedGameManager(Cast<UObject>(&InWorld));
+	if (DistributedGameManager)
 	{
-		//Initialize DISClassMappings from the loaded settings
-		for (const FDISClassEnumStruct& DISMapping : DistributedGameManager->DISClassEnum->DISClassEnumArray)
+		DistributedGameManager->OnDISSettingsUpdated.AddDynamic(this, &UDISEntityManager::HandleDISSettingsUpdated);
+
+		ExerciseID = DistributedGameManager->GetExerciseID();
+		SiteID = DistributedGameManager->GetSiteID();
+		ApplicationID = DistributedGameManager->GetApplicationID();
+
+		if (DistributedGameManager->DISClassEnum)
 		{
-			for (const FEntityType& EntityType : DISMapping.AssociatedDISEnumerations)
-			{
-				//Store wildcards and non-wildcards separately				
-				if (EntityType.HasWildcards())
-				{
-					//Check to see if there is an associated actor for the wildcard already
-					TSoftClassPtr<AActor>* existingWildcardReference = WildcardMappings.Find(EntityType);
-
-					if (existingWildcardReference != nullptr && *existingWildcardReference != nullptr)
-					{
-						UE_LOG(LogDISEntityManager, Warning, TEXT("A wildcard mapping already exists for %s and is currently linked to %s. This wildcard will now point to: %s"), *EntityType.ToString(), *existingWildcardReference->GetAssetName(), *DISMapping.DISEntity.GetAssetName());
-					}
-
-					WildcardMappings.Add(EntityType, DISMapping.DISEntity);
-				}
-				else
-				{
-					//Check to see if there is an associated actor for the entity type already
-					TSoftClassPtr<AActor>* associatedSoftClassReference = DISClassMappings.Find(EntityType);
-
-					if (associatedSoftClassReference != nullptr && *associatedSoftClassReference != nullptr)
-					{
-						UE_LOG(LogDISEntityManager, Warning, TEXT("A DIS Enumeration mapping already exists for %s and is linked to %s. This enumeration will now point to: %s"), *EntityType.ToString(), *associatedSoftClassReference->GetAssetName(), *DISMapping.DISEntity.GetAssetName());
-					}
-
-					DISClassMappings.Add(EntityType, DISMapping.DISEntity);
-				}
-			}
+			Setup(DistributedGameManager->DISClassEnum->DISClassEnumArray);
 		}
-	}
-	else if (!validGameManager)
-	{
-		UE_LOG(LogDISEntityManager, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
+		else
+		{
+			UE_LOG(LogDISEntityManager, Error, TEXT("No DIS Class Enum Mapping has been set within the Distributed Game Manager actor!"));
+		}
 	}
 	else
 	{
-		UE_LOG(LogDISEntityManager, Error, TEXT("No DIS Class Enum Mapping has been set within the Distributed Game Manager actor!"));
+		UE_LOG(LogDISEntityManager, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
 	}
+}
 
+void UDISEntityManager::Setup(TArray<FDISClassEnumStruct> DISClassEnumArray)
+{
+	//Initialize DISClassMappings from the loaded settings
+	for (const FDISClassEnumStruct& DISMapping : DISClassEnumArray)
+	{
+		for (const FEntityType& EntityType : DISMapping.AssociatedDISEnumerations)
+		{
+			//Store wildcards and non-wildcards separately				
+			if (EntityType.HasWildcards())
+			{
+				//Check to see if there is an associated actor for the wildcard already
+				TSoftClassPtr<AActor>* existingWildcardReference = WildcardMappings.Find(EntityType);
+
+				if (existingWildcardReference != nullptr && *existingWildcardReference != nullptr)
+				{
+					UE_LOG(LogDISEntityManager, Warning, TEXT("A wildcard mapping already exists for %s and is currently linked to %s. This wildcard will now point to: %s"), 
+						*EntityType.ToString(), *existingWildcardReference->GetAssetName(), *DISMapping.DISEntity.GetAssetName());
+				}
+
+				WildcardMappings.Add(EntityType, DISMapping.DISEntity);
+			}
+			else
+			{
+				//Check to see if there is an associated actor for the entity type already
+				TSoftClassPtr<AActor>* associatedSoftClassReference = DISClassMappings.Find(EntityType);
+
+				if (associatedSoftClassReference != nullptr && *associatedSoftClassReference != nullptr)
+				{
+					UE_LOG(LogDISEntityManager, Warning, TEXT("A DIS Enumeration mapping already exists for %s and is linked to %s. This enumeration will now point to: %s"), 
+						*EntityType.ToString(), *associatedSoftClassReference->GetAssetName(), *DISMapping.DISEntity.GetAssetName());
+				}
+
+				DISClassMappings.Add(EntityType, DISMapping.DISEntity);
+			}
+		}
+	}
+}
+
+void UDISEntityManager::HandleDISSettingsUpdated(int32 NewExerciseID, int32 NewSiteID, int32 NewApplicationID)
+{
+	ExerciseID = NewExerciseID;
+	SiteID = NewSiteID;
+	ApplicationID = NewApplicationID;
 }
 
 void UDISEntityManager::Tick(float DeltaTime)
@@ -133,9 +155,7 @@ void UDISEntityManager::HandleOnDISEntityDestroyed(AActor* DestroyedActor)
 
 void UDISEntityManager::HandleEntityStatePDU(FEntityStatePDU EntityStatePDUIn)
 {
-	bool validGameManager = DistributedGameManager.IsValid();
-
-	if (validGameManager && EntityStatePDUIn.ExerciseID == DistributedGameManager->ExerciseID)
+	if (EntityStatePDUIn.ExerciseID == ExerciseID)
 	{
 		//Find associated actor in the DISActorMappings map -- If actor does not exist spawn one
 		auto associatedActor = DISActorMappings.Find(EntityStatePDUIn.EntityID);
@@ -161,17 +181,11 @@ void UDISEntityManager::HandleEntityStatePDU(FEntityStatePDU EntityStatePDUIn)
 			SpawnNewEntityFromEntityState(EntityStatePDUIn);
 		}
 	}
-	else if (!validGameManager)
-	{
-		UE_LOG(LogDISEntityManager, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
-	}
 }
 
 void UDISEntityManager::HandleEntityStateUpdatePDU(FEntityStateUpdatePDU EntityStateUpdatePDUIn)
 {
-	bool validGameManager = DistributedGameManager.IsValid();
-
-	if (validGameManager && EntityStateUpdatePDUIn.ExerciseID == DistributedGameManager->ExerciseID)
+	if (EntityStateUpdatePDUIn.ExerciseID == ExerciseID)
 	{
 		// NOTE: Entity State Update PDUs do not contain an Entity Type, so we cannot spawn an entity from one
 
@@ -183,17 +197,11 @@ void UDISEntityManager::HandleEntityStateUpdatePDU(FEntityStateUpdatePDU EntityS
 			DISComponent->HandleEntityStateUpdatePDU(EntityStateUpdatePDUIn);
 		}
 	}
-	else if (!validGameManager)
-	{
-		UE_LOG(LogDISEntityManager, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
-	}
 }
 
 void UDISEntityManager::HandleFirePDU(FFirePDU FirePDUIn)
 {
-	bool validGameManager = DistributedGameManager.IsValid();
-
-	if (validGameManager && FirePDUIn.ExerciseID == DistributedGameManager->ExerciseID)
+	if (FirePDUIn.ExerciseID == ExerciseID)
 	{
 		//Get associated DISComponent and relay information
 		UDISReceiveComponent* DISComponent = GetAssociatedDISComponent(FirePDUIn.FiringEntityID);
@@ -203,17 +211,11 @@ void UDISEntityManager::HandleFirePDU(FFirePDU FirePDUIn)
 			DISComponent->HandleFirePDU(FirePDUIn);
 		}
 	}
-	else if (!validGameManager)
-	{
-		UE_LOG(LogDISEntityManager, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
-	}
 }
 
 void UDISEntityManager::HandleDetonationPDU(FDetonationPDU DetonationPDUIn)
 {
-	bool validGameManager = DistributedGameManager.IsValid();
-
-	if (validGameManager && DetonationPDUIn.ExerciseID == DistributedGameManager->ExerciseID)
+	if (DetonationPDUIn.ExerciseID == ExerciseID)
 	{
 		if (DetonationPDUIn.MunitionEntityID == FEntityID())
 		{
@@ -231,20 +233,14 @@ void UDISEntityManager::HandleDetonationPDU(FDetonationPDU DetonationPDUIn)
 			}
 		}
 	}
-	else if (!validGameManager)
-	{
-		UE_LOG(LogDISEntityManager, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
-	}
 }
 
 void UDISEntityManager::HandleRemoveEntityPDU(FRemoveEntityPDU RemoveEntityPDUIn)
 {
-	bool validGameManager = DistributedGameManager.IsValid();
-
 	//Verify that we are the appropriate sim to handle the RemoveEntityPDU
-	if (validGameManager && RemoveEntityPDUIn.ExerciseID == DistributedGameManager->ExerciseID
-		&& RemoveEntityPDUIn.ReceivingEntityID.Site == DistributedGameManager->SiteID
-		&& RemoveEntityPDUIn.ReceivingEntityID.Application == DistributedGameManager->ApplicationID)
+	if (RemoveEntityPDUIn.ExerciseID == ExerciseID
+		&& RemoveEntityPDUIn.ReceivingEntityID.Site == SiteID
+		&& RemoveEntityPDUIn.ReceivingEntityID.Application == ApplicationID)
 	{
 		//Get associated DISComponent and relay information
 		UDISReceiveComponent* DISComponent = GetAssociatedDISComponent(RemoveEntityPDUIn.ReceivingEntityID);
@@ -254,20 +250,12 @@ void UDISEntityManager::HandleRemoveEntityPDU(FRemoveEntityPDU RemoveEntityPDUIn
 			DISComponent->HandleRemoveEntityPDU(RemoveEntityPDUIn);
 		}
 	}
-	else if (!validGameManager)
-	{
-		UE_LOG(LogDISEntityManager, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
-	}
 }
 
 void UDISEntityManager::HandleStopFreezePDU(FStopFreezePDU StopFreezePDUIn)
 {
-	bool validGameManager = DistributedGameManager.IsValid();
-
 	//Verify that we are the appropriate sim to handle the StopFreezePDU
-	if (validGameManager && StopFreezePDUIn.ExerciseID == DistributedGameManager->ExerciseID
-		&& StopFreezePDUIn.ReceivingEntityID.Site == DistributedGameManager->SiteID
-		&& StopFreezePDUIn.ReceivingEntityID.Application == DistributedGameManager->ApplicationID)
+	if (StopFreezePDUIn.ExerciseID == ExerciseID && StopFreezePDUIn.ReceivingEntityID.Site == SiteID && StopFreezePDUIn.ReceivingEntityID.Application == ApplicationID)
 	{
 		//Get associated DISComponent and relay information
 		UDISReceiveComponent* DISComponent = GetAssociatedDISComponent(StopFreezePDUIn.ReceivingEntityID);
@@ -277,20 +265,12 @@ void UDISEntityManager::HandleStopFreezePDU(FStopFreezePDU StopFreezePDUIn)
 			DISComponent->HandleStopFreezePDU(StopFreezePDUIn);
 		}
 	}
-	else if (!validGameManager)
-	{
-		UE_LOG(LogDISEntityManager, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
-	}
 }
 
 void UDISEntityManager::HandleStartResumePDU(FStartResumePDU StartResumePDUIn)
 {
-	bool validGameManager = DistributedGameManager.IsValid();
-
 	//Verify that we are the appropriate sim to handle the StartResumePDU
-	if (validGameManager && StartResumePDUIn.ExerciseID == DistributedGameManager->ExerciseID
-		&& StartResumePDUIn.ReceivingEntityID.Site == DistributedGameManager->SiteID
-		&& StartResumePDUIn.ReceivingEntityID.Application == DistributedGameManager->ApplicationID)
+	if (StartResumePDUIn.ExerciseID == ExerciseID && StartResumePDUIn.ReceivingEntityID.Site == SiteID && StartResumePDUIn.ReceivingEntityID.Application == ApplicationID)
 	{
 		//Get associated DISComponent and relay information
 		UDISReceiveComponent* DISComponent = GetAssociatedDISComponent(StartResumePDUIn.ReceivingEntityID);
@@ -300,18 +280,12 @@ void UDISEntityManager::HandleStartResumePDU(FStartResumePDU StartResumePDUIn)
 			DISComponent->HandleStartResumePDU(StartResumePDUIn);
 		}
 	}
-	else if (!validGameManager)
-	{
-		UE_LOG(LogDISEntityManager, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
-	}
 }
 
 void UDISEntityManager::HandleElectromagneticEmissionsPDU(FElectromagneticEmissionsPDU ElectromagneticEmissionsPDUIn)
 {
-	bool validGameManager = DistributedGameManager.IsValid();
-
 	//Verify that we are the appropriate sim to handle the ElectromagneticEmissionsPDUIn
-	if (validGameManager && ElectromagneticEmissionsPDUIn.ExerciseID == DistributedGameManager->ExerciseID)
+	if (ElectromagneticEmissionsPDUIn.ExerciseID == ExerciseID)
 	{
 		//Get associated DISComponent and relay information
 		UDISReceiveComponent* DISComponent = GetAssociatedDISComponent(ElectromagneticEmissionsPDUIn.EmittingEntityID);
@@ -321,18 +295,12 @@ void UDISEntityManager::HandleElectromagneticEmissionsPDU(FElectromagneticEmissi
 			DISComponent->HandleElectromagneticEmissionsPDU(ElectromagneticEmissionsPDUIn);
 		}
 	}
-	else if (!validGameManager)
-	{
-		UE_LOG(LogDISEntityManager, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
-	}
 }
 
 void UDISEntityManager::HandleDesignatorPDU(FDesignatorPDU DesignatorPDUIn)
 {
-	bool validGameManager = DistributedGameManager.IsValid();
-
 	//Verify that we are the appropriate sim to handle the DesignatorPDUIn
-	if (validGameManager && DesignatorPDUIn.ExerciseID == DistributedGameManager->ExerciseID)
+	if (DesignatorPDUIn.ExerciseID == ExerciseID)
 	{
 		//Get associated DISComponent and relay information
 		UDISReceiveComponent* DISComponent = GetAssociatedDISComponent(DesignatorPDUIn.DesignatingEntityID);
@@ -342,18 +310,12 @@ void UDISEntityManager::HandleDesignatorPDU(FDesignatorPDU DesignatorPDUIn)
 			DISComponent->HandleDesignatorPDU(DesignatorPDUIn);
 		}
 	}
-	else if (!validGameManager)
-	{
-		UE_LOG(LogDISEntityManager, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
-	}
 }
 
 void UDISEntityManager::HandleSignalPDU(FSignalPDU SignalPDUIn)
 {
-	bool validGameManager = DistributedGameManager.IsValid();
-
 	//Verify that we are the appropriate sim to handle the ElectromagneticEmissionsPDUIn
-	if (validGameManager && SignalPDUIn.ExerciseID == DistributedGameManager->ExerciseID)
+	if (SignalPDUIn.ExerciseID == ExerciseID)
 	{
 		//Get associated DISComponent and relay information
 		UDISReceiveComponent* DISComponent = GetAssociatedDISComponent(SignalPDUIn.EntityID);
@@ -362,10 +324,6 @@ void UDISEntityManager::HandleSignalPDU(FSignalPDU SignalPDUIn)
 		{
 			DISComponent->HandleSignalPDU(SignalPDUIn);
 		}
-	}
-	else if (!validGameManager)
-	{
-		UE_LOG(LogDISEntityManager, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
 	}
 }
 

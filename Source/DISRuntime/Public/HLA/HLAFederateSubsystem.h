@@ -31,7 +31,6 @@ public:
 	void OnWorldBeginPlay(UWorld& InWorld) override;
 	// End USubsystem
 
-	void Setup(TArray<FHLAObjectActorStruct> HLAObjectActorArray);
 	void AddObjectHandleActorMapping(FString RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor);
 	void HandleAttributeUpdate(rti1516_2025::ObjectInstanceHandle ObjectToUpdate, rti1516_2025::AttributeHandle AttributeToUpdate, rti1516_2025::VariableLengthData UpdatedValue);
 
@@ -41,6 +40,7 @@ public:
 	bool FederateConnected = false;
 
 private:
+	void Setup(TArray<FHLAObjectActorStruct> HLAObjectActorArray);
 	UHLARTISubsystem* RtiSubsystem;
 	UHLAFomManager* FomManager = nullptr;
 	UHLATypeDecoder* Decoder = nullptr;

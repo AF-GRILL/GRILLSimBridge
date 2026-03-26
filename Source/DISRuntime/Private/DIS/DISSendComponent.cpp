@@ -77,8 +77,8 @@ void UDISSendComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 	if (IsValid(DistributedGameManager))
 	{
-		finalESPDU.EntityID = FEntityID(DistributedGameManager->SiteID, DistributedGameManager->ApplicationID, EntityID);
-		finalESPDU.ExerciseID = DistributedGameManager->ExerciseID;
+		finalESPDU.EntityID = FEntityID(DistributedGameManager->GetSiteID(), DistributedGameManager->GetApplicationID(), EntityID);
+		finalESPDU.ExerciseID = DistributedGameManager->GetExerciseID();
 	}
 	else
 	{
@@ -152,8 +152,8 @@ FEntityStatePDU UDISSendComponent::FormEntityStatePDU()
 
 	if (IsValid(DistributedGameManager))
 	{
-		newEntityStatePDU.EntityID = FEntityID(DistributedGameManager->SiteID, DistributedGameManager->ApplicationID, EntityID);
-		newEntityStatePDU.ExerciseID = DistributedGameManager->ExerciseID;
+		newEntityStatePDU.EntityID = FEntityID(DistributedGameManager->GetSiteID(), DistributedGameManager->GetApplicationID(), EntityID);
+		newEntityStatePDU.ExerciseID = DistributedGameManager->GetExerciseID();
 	}
 	else
 	{

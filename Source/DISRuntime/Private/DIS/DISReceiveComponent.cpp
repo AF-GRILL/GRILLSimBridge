@@ -3,7 +3,6 @@
 #include "DIS/DISReceiveComponent.h"
 
 #include "DIS/DeadReckoning_BPFL.h"
-#include "DistributedGameManager.h"
 #include "DIS/DISEntityManager.h"
 #include "DIS/DIS_BPFL.h"
 #include "CollisionQueryParams.h"

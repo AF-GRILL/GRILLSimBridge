@@ -6,6 +6,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "EnumsAndStructs/DISEnumsAndStructs.h"
 #include "PDUMasterInclude.h"
+#include "DISClassEnumMappings.h"
 #include "DISEntityManager.generated.h"
 
 //Forward declarations
@@ -49,13 +50,17 @@ public:
 	// Begin USubsystem
 	void Initialize(FSubsystemCollectionBase& Collection) override;
 	void Deinitialize() override;
+	void OnWorldBeginPlay(UWorld& InWorld) override;
 	// End USubsystem
 
-	void Setup(TWeakObjectPtr<ADistributedGameManager> DistributedManager);
 	void Tick(float DeltaTime);
 
 	TMap<AActor*, FInitialDISConditions> InitialEntityConditions;
 
+	/**
+	 * Called after a Detonation PDU is received that is not owned by a specific entity.
+	 * Passes the Detonation PDU that was received as a parameter.
+	 */
 	FNoSpecificEntityDetonationPDUReceived OnNoSpecificEntityDetonationPDUReceived;
 
 	/**
@@ -155,11 +160,17 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "GRILL DIS|DIS Entity Manager")
 		TMap<FEntityID, AActor*> DISActorMappings;
 
-
 private:
+	UFUNCTION()
+		void HandleDISSettingsUpdated(int32 NewExerciseID, int32 NewSiteID, int32 NewApplicationID);
+
+	void Setup(TArray<FDISClassEnumStruct> DISClassEnumArray);
 	void SpawnNewEntityFromEntityState(FEntityStatePDU EntityStatePDUIn);
 	UDISReceiveComponent* GetAssociatedDISComponent(FEntityID EntityIDIn);
-	TWeakObjectPtr<ADistributedGameManager> DistributedGameManager;
 	AGeoReferencingSystem* GeoReferencingSystem;
 	UWorld* WorldRef;
+
+	int32 ExerciseID = 0;
+	int32 SiteID = 0;
+	int32 ApplicationID = 0;
 };

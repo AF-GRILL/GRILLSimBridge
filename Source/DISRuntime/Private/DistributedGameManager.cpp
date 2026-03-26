@@ -69,16 +69,6 @@ void ADistributedGameManager::BeginPlay()
 	}
 
 	DisEntityManager = GetWorld()->GetSubsystem<UDISEntityManager>();
-	DisEntityManager->Setup(this);
-	//TODO: Was looking into better ways to store Exercise, Site, Application ID to avoid subsystems relying on game manager. Was trying to remove so many cicular dependencies and forward declarations... Was setting up HLA subsystems here...
-	if (HLAObjectHandles)
-	{
-		GetWorld()->GetSubsystem<UHLAFederateSubsystem>()->Setup(HLAObjectHandles->HLAObjectActorArray);
-	}
-	else
-	{
-		UE_LOG(LogDistributedGameManager, Error, TEXT("No HLA Object Handle Mapping has been set within the Distributed Game Manager actor!"));
-	}
 }
 
 void ADistributedGameManager::Tick(float DeltaTime)
@@ -86,4 +76,37 @@ void ADistributedGameManager::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	DisEntityManager->Tick(DeltaTime);
+}
+
+int32 ADistributedGameManager::GetExerciseID()
+{
+	return ExerciseID;
+}
+
+int32 ADistributedGameManager::GetSiteID()
+{
+	return SiteID;
+}
+
+int32 ADistributedGameManager::GetApplicationID()
+{
+	return ApplicationID;
+}
+
+void ADistributedGameManager::SetExerciseID(int32 NewExerciseID)
+{
+	ExerciseID = NewExerciseID;
+	OnDISSettingsUpdated.Broadcast(ExerciseID, SiteID, ApplicationID);
+}
+
+void ADistributedGameManager::SetSiteID(int32 NewSiteID)
+{
+	SiteID = NewSiteID;
+	OnDISSettingsUpdated.Broadcast(ExerciseID, SiteID, ApplicationID);
+}
+
+void ADistributedGameManager::SetApplicationID(int32 NewApplicationID)
+{
+	ApplicationID = NewApplicationID;
+	OnDISSettingsUpdated.Broadcast(ExerciseID, SiteID, ApplicationID);
 }

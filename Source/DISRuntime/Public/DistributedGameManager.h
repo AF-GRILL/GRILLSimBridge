@@ -16,6 +16,8 @@ class UHLAObjectHandleMappings;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogDistributedGameManager, Log, All);
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FDISSettingsUpdated, int32, NewExerciseID, int32, NewSiteID, int32, NewApplicationID);
+
 USTRUCT(Blueprintable)
 struct FSendSocketInfo
 {
@@ -60,6 +62,12 @@ public:
 	ADistributedGameManager();
 
 	/**
+	 * Called after the Exercise ID, Site ID, or Application ID is updated through the associated setters.
+	 * Passes the updated Exercise ID, Site ID, and Application ID as parameters.
+	 */
+	FDISSettingsUpdated OnDISSettingsUpdated;
+
+	/**
 	 * Gets a reference to the Distributed Game Manager actor in the current open level.
 	 * Returns the reference to the Game Manager if one is found. Returns null if nothing is found or if multiple exist in the level.
 	 * @param WorldContextObject Object to get a world object pointer from.
@@ -74,15 +82,15 @@ public:
 		Meta = (DisplayName = "HLA Object Handle Mapping", Tooltip = "The HLA Object Handle Mapping to use for this manager. This dictates the RTI object handles that will be recognized and managed by this DIS Game Manager."))
 		UHLAObjectHandleMappings* HLAObjectHandles;
 
-	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|DIS",
-		Meta = (DisplayName = "Exercise ID", Tooltip = "The Exercise ID of the DIS sim. Valid Exercise IDs range from 0 to 255.", UIMin = 0, UIMax = 255, ClampMin = 0, ClampMax = 255))
-		int32 ExerciseID = 0;
-	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|DIS",
-		Meta = (DisplayName = "Site ID", Tooltip = "The Site ID of this application instance. Valid Site IDs range from 0 to 65535.", UIMin = 0, UIMax = 65535, ClampMin = 0, ClampMax = 65535))
-		int32 SiteID = 0;
-	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|DIS",
-		Meta = (DisplayName = "Application ID", Tooltip = "The Application ID of this application instance. Valid Application IDs range from 0 to 65535.", UIMin = 0, UIMax = 65535, ClampMin = 0, ClampMax = 65535))
-		int32 ApplicationID = 0;
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|DIS")
+		int32 GetExerciseID();
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|DIS")
+		int32 GetSiteID();
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|DIS")
+		int32 GetApplicationID();
+	void SetExerciseID(int32 NewExerciseID);
+	void SetSiteID(int32 NewSiteID);
+	void SetApplicationID(int32 NewApplicationID);
 
 protected:
 	virtual void BeginPlay() override;
@@ -105,4 +113,14 @@ protected:
 
 private:
 	UDISEntityManager* DisEntityManager;
+
+	UPROPERTY(EditAnywhere, Category = "GRILL DIS|DIS",
+		Meta = (DisplayName = "Exercise ID", Tooltip = "The Exercise ID of the DIS sim. Valid Exercise IDs range from 0 to 255.", UIMin = 0, UIMax = 255, ClampMin = 0, ClampMax = 255))
+	int32 ExerciseID = 0;
+	UPROPERTY(EditAnywhere, Category = "GRILL DIS|DIS",
+		Meta = (DisplayName = "Site ID", Tooltip = "The Site ID of this application instance. Valid Site IDs range from 0 to 65535.", UIMin = 0, UIMax = 65535, ClampMin = 0, ClampMax = 65535))
+	int32 SiteID = 0;
+	UPROPERTY(EditAnywhere, Category = "GRILL DIS|DIS",
+		Meta = (DisplayName = "Application ID", Tooltip = "The Application ID of this application instance. Valid Application IDs range from 0 to 65535.", UIMin = 0, UIMax = 65535, ClampMin = 0, ClampMax = 65535))
+	int32 ApplicationID = 0;
 };

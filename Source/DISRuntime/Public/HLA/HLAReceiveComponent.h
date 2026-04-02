@@ -7,6 +7,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "HLATypeRegistryDefs.h"
 #include "HLAReceiveComponent.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAReceiveComponent, Log, All);
@@ -24,15 +25,23 @@ public:
 	// Sets default values for this component's properties
 	UHLAReceiveComponent();
 
-	void HandleAttributeUpdate(rti1516_2025::AttributeHandle AttributeToUpdate, rti1516_2025::VariableLengthData UpdatedValue);
+	virtual void InitializeComponent() override;
+
+	void HandleAttributeUpdate();
 
 	/**
 	 * The name of the class of this component's actor in the RTI.
 	 */
 	/*UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Receive Component|HLA Settings")
-	FString RtiObjectClassName;
+	FString RtiObjectClassName;*/
 
-	rti1516_2025::ObjectInstanceHandle* HlaObjectInstanceHandle;*/
+	rti1516_2025::ObjectInstanceHandle* HlaObjectInstanceHandle;
+
+	/**
+	 * Whether or not the associated entity was spawned by the network or not.
+	 */
+	UPROPERTY(BlueprintReadWrite, Category = "GRILL DIS|DIS|DIS Receive Component|DIS Info")
+	bool SpawnedFromNetwork = false;
 
 protected:
 	virtual void BeginPlay() override;
@@ -41,6 +50,4 @@ protected:
 
 private:
 	void IntializeHandles();
-
-	bool Initialized = false;
 };

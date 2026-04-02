@@ -19,6 +19,9 @@ struct FHLAObjectActorStruct
 
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|Structs|HLA")
 		FString RtiObjectClassName;
+
+	UPROPERTY(EditAnywhere, Category = "GRILL DIS|Structs|HLA")
+		TArray<FString> AttributesToSubscribeTo;
 };
 
 /**

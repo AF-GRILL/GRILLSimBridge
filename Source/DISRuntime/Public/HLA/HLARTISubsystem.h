@@ -13,6 +13,8 @@
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRTISubsystem, Log, All);
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FRtiConnectionStateUpdated, bool, IsConnected);
+
 UCLASS(meta = (BlueprintSpawnableComponent))
 class DISRUNTIME_API UHLARTISubsystem : public UGameInstanceSubsystem
 {
@@ -23,6 +25,12 @@ public:
 	void Initialize(FSubsystemCollectionBase& Collection) override;
 	void Deinitialize() override;
 	// End USubsystem
+
+    /**
+     * Called when the connection to the RTI is updated.
+     * Passes a boolean containing whether or not the RTI is currently connected.
+     */
+    FRtiConnectionStateUpdated OnRtiConnectionUpdated;
 
     UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
     void ConnectRTI();
@@ -171,7 +179,7 @@ public:
     void UnsubscribeObjectClassAttributesWithRegions(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions);
     void SubscribeInteractionClassWithRegions(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::RegionHandleSet const& Regions, bool Active = true);
     void UnsubscribeInteractionClassWithRegions(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::RegionHandleSet const& Regions);
-    void sendInteractionWithRegions(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::ParameterHandleValueMap const& ParameterValues, rti1516_2025::RegionHandleSet const& Regions, rti1516_2025::VariableLengthData const& UserSuppliedTag);
+    void SendInteractionWithRegions(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::ParameterHandleValueMap const& ParameterValues, rti1516_2025::RegionHandleSet const& Regions, rti1516_2025::VariableLengthData const& UserSuppliedTag);
     rti1516_2025::MessageRetractionHandle SendInteractionWithRegions(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::ParameterHandleValueMap const& ParameterValues, rti1516_2025::RegionHandleSet const& Regions, 
         rti1516_2025::VariableLengthData const& UserSuppliedTag, rti1516_2025::LogicalTime const& Time);
     void RequestAttributeValueUpdateWithRegions(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions, rti1516_2025::VariableLengthData const& UserSuppliedTag);
@@ -260,9 +268,11 @@ public:
     ///////////////////
 
     rti1516_2025::ObjectClassHandle FindOrAddObjectClassHandle(FString ObjectClassName);
+    FString FindOrAddObjectClassName(rti1516_2025::ObjectClassHandle ObjectClassHandle);
 
 public:
 	std::unique_ptr<rti1516_2025::RTIambassador> RtiAmbassador;
     TMap<FString, rti1516_2025::ObjectClassHandle> ObjectClassHandlesMap;
+    TMap<rti1516_2025::ObjectClassHandle*, FString> ObjectClassNamesMap;
     bool RtiConnected = false;
 };

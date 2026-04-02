@@ -60,8 +60,7 @@ void UHLAFomManager::InitializeSimpleDataTypes()
 			HLASimpleType newType;
 			newType.Name = name; 
 			
-			auto basicData = Registry->BasicTypes.find(representation);
-			if (basicData != Registry->BasicTypes.end())
+			if (const auto& basicData = Registry->BasicTypes.find(representation); basicData != Registry->BasicTypes.end())
 			{
 				newType.Representation = basicData->second;
 			}
@@ -82,9 +81,8 @@ void UHLAFomManager::InitializeEnumDataTypes()
 		{
 			HLAEnumType newType;
 			newType.Name = name;
-
-			auto basicData = Registry->BasicTypes.find(representation);
-			if (basicData != Registry->BasicTypes.end())
+						
+			if (const auto& basicData = Registry->BasicTypes.find(representation); basicData != Registry->BasicTypes.end())
 			{
 				newType.Representation = basicData->second;
 			}
@@ -141,7 +139,7 @@ void UHLAFomManager::ParseFomObjects(pugi::xml_node StartNode, HLAObject* Parent
 		newAttribute.Name = attributeNode.child("name").text().get();
 		newAttribute.DataType = attributeNode.child("dataType").text().get();
 
-		newObject.Attributes.push_back(newAttribute);
+		newObject.Attributes[newAttribute.Name] = newAttribute;
 	}
 
 	Registry->Objects[newObject.Name] = newObject;
@@ -217,8 +215,8 @@ void UHLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 		newType.Name = simpleRecordNode.child("name").text().get();
 
 		std::string representation = simpleRecordNode.child("representation").text().get();
-		auto basicData = Registry->BasicTypes.find(representation);
-		if (basicData != Registry->BasicTypes.end())
+		
+		if (const auto& basicData = Registry->BasicTypes.find(representation); basicData != Registry->BasicTypes.end())
 		{
 			newType.Representation = basicData->second;
 		}
@@ -237,8 +235,8 @@ void UHLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 		newType.Name = enumRecordNode.child("name").text().get();
 
 		std::string representation = enumRecordNode.child("representation").text().get();
-		auto basicData = Registry->BasicTypes.find(representation);
-		if (basicData != Registry->BasicTypes.end())
+		
+		if (const auto& basicData = Registry->BasicTypes.find(representation); basicData != Registry->BasicTypes.end())
 		{
 			newType.Representation = basicData->second;
 		}
@@ -265,6 +263,12 @@ void UHLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 		HLAArrayType newType;
 		newType.Name = arrayRecordNode.child("name").text().get();
 		newType.DataType = arrayRecordNode.child("dataType").text().get();
+		newType.IsVariableArray = std::string(arrayRecordNode.child("encoding").text().get()).find("variable") != std::string::npos;
+
+		if (!newType.IsVariableArray)
+		{
+			newType.FixedArrayCardinality = static_cast<uint32_t>(arrayRecordNode.child("cardinality").text().as_uint());
+		}
 
 		Registry->ArrayTypes[newType.Name] = newType;
 	}
@@ -303,7 +307,7 @@ void UHLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 			newAlternative.Enumerator = alternativeNode.child("enumerator").text().get();
 			newAlternative.DataType = alternativeNode.child("dataType").text().get();
 
-			newType.Alternatives.push_back(newAlternative);
+			newType.Alternatives[newAlternative.Enumerator] = newAlternative;
 		}
 
 		Registry->VariantTypes[newType.Name] = newType;

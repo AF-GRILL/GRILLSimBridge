@@ -33,6 +33,7 @@ enum class HLAPrimitiveType
 
 enum class HLATypeKind
 {
+    UNKNOWN,
     BASIC,
     SIMPLE,
     ENUM,
@@ -52,7 +53,7 @@ struct HLAObject
     std::string Name;
     struct HLAObject* Parent;
 
-    std::vector<HLAObjectAttribute> Attributes;
+    std::unordered_map<std::string, HLAObjectAttribute> Attributes;
 };
 
 struct HLAInteractionParameter
@@ -91,7 +92,7 @@ struct HLABaseType
     HLATypeKind GetKind() const { return TypeKind; }
 
 private:
-    HLATypeKind TypeKind;
+    HLATypeKind TypeKind = HLATypeKind::UNKNOWN;
 };
 
 struct HLABasicType : HLABaseType
@@ -124,8 +125,10 @@ struct HLAEnumType : HLABaseType
 struct HLAArrayType : HLABaseType
 {
     std::string DataType;
+    bool IsVariableArray;
+    uint32_t FixedArrayCardinality;
 
-    HLAArrayType() : HLABaseType(HLATypeKind::SIMPLE) {}
+    HLAArrayType() : HLABaseType(HLATypeKind::ARRAY) {}
 };
 
 struct HLAFixedType : HLABaseType
@@ -138,7 +141,7 @@ struct HLAFixedType : HLABaseType
 struct HLAVariantType : HLABaseType
 {
     std::string DataType;
-    std::vector<HLAVariantAlternative> Alternatives;
+    std::unordered_map<std::string, HLAVariantAlternative> Alternatives;
 
     HLAVariantType() : HLABaseType(HLATypeKind::VARIANT_RECORD) {}
 };

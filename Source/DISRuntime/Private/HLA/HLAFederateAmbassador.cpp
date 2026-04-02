@@ -128,6 +128,7 @@ void UHLAFederateAmbassador::multipleObjectInstanceNameReservationFailed(std::se
 
 void UHLAFederateAmbassador::discoverObjectInstance(ObjectInstanceHandle const& objectInstance, ObjectClassHandle const& objectClass, std::wstring const& objectInstanceName, FederateHandle const& producingFederate)
 {
+	FederateSubsystem->SpawnNewHLAEntity(objectInstance, objectClass, objectInstanceName);
 }
 
 void UHLAFederateAmbassador::provideAttributeValueUpdate(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes, VariableLengthData const& userSuppliedTag)

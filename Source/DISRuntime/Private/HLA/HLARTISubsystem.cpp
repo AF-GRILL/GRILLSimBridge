@@ -64,6 +64,8 @@ void UHLARTISubsystem::DisconnectRTI()
 {
 	if (RtiAmbassador && RtiConnected)
 	{
+		ObjectClassHandlesMap.Empty();
+		ObjectClassNamesMap.Empty();
 		ResignFederationExecution();
 		//TODO: Store all joined federate executions and iterate over them to destroy on disconnect
 		//DestroyFederationExecution(JoinedFederateExecutions);
@@ -199,7 +201,7 @@ void UHLARTISubsystem::ResignFederationExecution(EResignAction resignAction)
 {
 	if (RtiAmbassador && RtiConnected)
 	{
-		RtiAmbassador->resignFederationExecution((ResignAction) resignAction);
+		RtiAmbassador->resignFederationExecution((ResignAction)resignAction);
 	}
 	else
 	{
@@ -708,7 +710,7 @@ void UHLARTISubsystem::UnsubscribeInteractionClassWithRegions(InteractionClassHa
 {
 }
 
-void UHLARTISubsystem::sendInteractionWithRegions(InteractionClassHandle const& InteractionClass, ParameterHandleValueMap const& ParameterValues, RegionHandleSet const& Regions, VariableLengthData const& UserSuppliedTag)
+void UHLARTISubsystem::SendInteractionWithRegions(InteractionClassHandle const& InteractionClass, ParameterHandleValueMap const& ParameterValues, RegionHandleSet const& Regions, VariableLengthData const& UserSuppliedTag)
 {
 }
 
@@ -748,7 +750,16 @@ ObjectClassHandle UHLARTISubsystem::GetObjectClassHandle(FString ObjectClassName
 
 FString UHLARTISubsystem::GetObjectClassName(ObjectClassHandle const& ObjectClass)
 {
-	return FString();
+	if (RtiAmbassador && RtiConnected)
+	{
+		return FindOrAddObjectClassName(ObjectClass);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Get known object class name failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
 ObjectClassHandle UHLARTISubsystem::GetKnownObjectClassHandle(ObjectInstanceHandle const& ObjectInstance)
@@ -777,7 +788,16 @@ FString UHLARTISubsystem::GetObjectInstanceName(ObjectInstanceHandle const& Obje
 
 AttributeHandle UHLARTISubsystem::GetAttributeHandle(ObjectClassHandle const& ObjectClass, FString AttributeName)
 {
-	return AttributeHandle();
+	if (RtiAmbassador && RtiConnected)
+	{
+		return RtiAmbassador->getAttributeHandle(ObjectClass, std::wstring(*AttributeName));
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Get attribute handle failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
 FString UHLARTISubsystem::GetAttributeName(ObjectClassHandle const& ObjectClass, AttributeHandle const& Attribute)
@@ -1077,15 +1097,65 @@ ObjectClassHandle UHLARTISubsystem::FindOrAddObjectClassHandle(FString ObjectCla
 {
 	if (RtiAmbassador && RtiConnected)
 	{
-		ObjectClassHandle* handle = ObjectClassHandlesMap.Find(ObjectClassName);
+		ObjectClassHandle* classHandle = ObjectClassHandlesMap.Find(ObjectClassName);
 
-		if (handle == nullptr)
+		if (classHandle == nullptr)
 		{
-			*handle = RtiAmbassador->getObjectClassHandle(std::wstring(*ObjectClassName));
-			ObjectClassHandlesMap.Add(ObjectClassName, *handle);
+			try
+			{
+				ObjectClassHandle newClassHandle = RtiAmbassador->getObjectClassHandle(std::wstring(*ObjectClassName));
+				ObjectClassHandlesMap.Add(ObjectClassName, newClassHandle);
+
+				if (!ObjectClassNamesMap.Contains(&newClassHandle))
+				{
+					ObjectClassNamesMap.Add(&newClassHandle, ObjectClassName);
+				}
+
+				return newClassHandle;
+			}
+			catch (const Exception& ex)
+			{
+				UE_LOG(LogRTISubsystem, Warning, TEXT("Failed to add new object name and class to lookup map due to %s."), *FString(ex.what().c_str()));
+				return ObjectClassHandle();
+			}
 		}
 
-		return *handle;
+		return *classHandle;
+	}
+	else
+	{
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
+}
+
+FString UHLARTISubsystem::FindOrAddObjectClassName(rti1516_2025::ObjectClassHandle ObjectClassHandle)
+{
+	if (RtiAmbassador && RtiConnected)
+	{
+		FString* className = ObjectClassNamesMap.Find(&ObjectClassHandle);
+
+		if (className == nullptr)
+		{
+			try
+			{
+				FString newClassName = FString(RtiAmbassador->getObjectClassName(ObjectClassHandle).c_str());
+				ObjectClassNamesMap.Add(&ObjectClassHandle, newClassName);
+
+				if (!ObjectClassHandlesMap.Contains(newClassName))
+				{
+					ObjectClassHandlesMap.Add(newClassName, ObjectClassHandle);
+				}
+
+				return newClassName;
+			}
+			catch (const Exception& ex)
+			{
+				UE_LOG(LogRTISubsystem, Warning, TEXT("Failed to add new object name and class to lookup map due to %s."), *FString(ex.what().c_str()));
+				return FString();
+			}
+		}
+
+		return *className;
 	}
 	else
 	{

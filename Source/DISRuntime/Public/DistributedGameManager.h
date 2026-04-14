@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "DIS/EnumsAndStructs/DISEnumsAndStructs.h"
 #include "DIS/PDUMasterInclude.h"
+#include "HLA/HLAEnumsAndStructs.h"
 #include "GameFramework/Info.h"
 #include "UDPSubsystem.h"
 #include "DistributedGameManager.generated.h"
@@ -110,6 +111,21 @@ protected:
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|DIS|Networking",
 		meta = (DisplayName = "Auto Connect Send Sockets", EditCondition = "AutoConnectSendAddresses"))
 		TArray<FSendSocketInfo> SendSocketsToSetup;
+
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA", 
+		meta = (DisplayName = "FOM XML File Paths", FilePathFilter="xml"))
+		TArray<FFilePath> FomXmlFilePaths;
+	//Whether or not to auto connect send sockets
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA|Networking")
+		bool AutoConnectRTI;
+	//Federate Execution to auto connect to
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA|Networking",
+		meta = (EditCondition = "AutoConnectRTI"))
+	FFederateExecution FederateExecution;
+	//RTI to auto connect to
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA|Networking",
+		meta = (DisplayName = "RTI Configuration", EditCondition = "AutoConnectRTI"))
+	FRtiConfiguration RtiConfiguration;
 
 private:
 	UDISEntityManager* DisEntityManager;

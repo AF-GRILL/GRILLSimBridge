@@ -12,14 +12,14 @@ DECLARE_LOG_CATEGORY_EXTERN(LogFomManager, Log, All);
 /**
  * 
  */
-class DISRUNTIME_API UHLAFomManager
+class DISRUNTIME_API HLAFomManager
 {
 public:
-	UHLAFomManager();
+	HLAFomManager();
 
-	void LoadFomXmlIntoRegistry(std::string XmlSourcePath);
+	bool LoadFomXmlIntoRegistry(std::string XmlSourcePath);
 
-	std::unique_ptr<UHLATypeRegistry> Registry;
+	std::unique_ptr<HLATypeRegistry> Registry;
 
 private:
 	void InitializeBasicDataTypes();
@@ -27,8 +27,8 @@ private:
 	void InitializeEnumDataTypes();
 	void InitializeArrayDataTypes();
 
-	void ParseFomObjects(pugi::xml_node StartNode, HLAObject* ParentObject);
-	void ParseFomDataTypes(pugi::xml_node StartNode);
-	void ParseFomInteractions(pugi::xml_node StartNode, HLAInteraction* ParentInteraction);
+	bool ParseFomObjects(pugi::xml_node StartNode);
+	bool ParseFomDataTypes(pugi::xml_node StartNode);
+	bool ParseFomInteractions(pugi::xml_node StartNode);
 	HLAPrimitiveType ParseBasicDataPrimitiveType(HLABasicType BasicDataNode);
 };

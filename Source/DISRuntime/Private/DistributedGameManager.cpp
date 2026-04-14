@@ -48,7 +48,7 @@ void ADistributedGameManager::BeginPlay()
 {
 	Super::BeginPlay();
 
-	UUDPSubsystem *udpProcessor = GetGameInstance()->GetSubsystem<UUDPSubsystem>();
+	UUDPSubsystem* udpProcessor = GetGameInstance()->GetSubsystem<UUDPSubsystem>();
 
 	//Auto connect sockets if needed
 	if (AutoConnectReceiveAddresses) 
@@ -66,6 +66,18 @@ void ADistributedGameManager::BeginPlay()
 			int SocketID;
 			udpProcessor->OpenSendSocket(socket.SocketSettings, SocketID, socket.IpAddress, socket.Port);
 		}
+	}
+
+	UHLAFederateSubsystem* hlaFedSubsystem = GetWorld()->GetSubsystem<UHLAFederateSubsystem>();
+
+	for (FFilePath filePath : FomXmlFilePaths)
+	{
+		hlaFedSubsystem->AddFomXmlToRegistry(filePath.FilePath);
+	}
+
+	if (AutoConnectRTI)
+	{
+		hlaFedSubsystem->ConnectToRti(FederateExecution, RtiConfiguration);
 	}
 
 	DisEntityManager = GetWorld()->GetSubsystem<UDISEntityManager>();

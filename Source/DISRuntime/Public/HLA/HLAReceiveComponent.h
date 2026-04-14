@@ -8,6 +8,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "HLATypeRegistryDefs.h"
+#include "HLATypeDecoderValues.h"
 #include "HLAReceiveComponent.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAReceiveComponent, Log, All);
@@ -27,7 +28,7 @@ public:
 
 	virtual void InitializeComponent() override;
 
-	void HandleAttributeUpdate();
+	void HandleAttributeUpdate(rti1516_2025::AttributeHandle AttributeToUpdate, std::string AttributeName, TypeDecoder::HLADecodedValue DecodedValue);
 
 	/**
 	 * The name of the class of this component's actor in the RTI.
@@ -49,5 +50,4 @@ protected:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:
-	void IntializeHandles();
 };

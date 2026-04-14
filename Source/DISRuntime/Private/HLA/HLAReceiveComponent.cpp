@@ -42,18 +42,27 @@ void UHLAReceiveComponent::BeginPlay()
 	Super::BeginPlay();
 }
 
-
 // Called every frame
 void UHLAReceiveComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 }
 
-void UHLAReceiveComponent::IntializeHandles()
+void UHLAReceiveComponent::HandleAttributeUpdate(AttributeHandle AttributeToUpdate, std::string AttributeName, TypeDecoder::HLADecodedValue DecodedValue)
 {
-}
+	//TODO: Figure out functionality to give to user for utilizing decoded values and attributes to update... Should any of this be sent to BPs?  --> Eventually end user will have to tell how to decode info....
+	std::string decodedValueString = TypeDecoder::DecodedValueToString(DecodedValue);
 
-void UHLAReceiveComponent::HandleAttributeUpdate()
-{
-
+	if (auto* primitive = TypeDecoder::GetDecodedPrimitive(DecodedValue))
+	{
+		//Guaranteed to be a simple type... Could just cast to string and pass through
+	}
+	else if (auto* decodedArray = TypeDecoder::GetDecodedArray(DecodedValue))
+	{
+		//Could be an array of anything. Structs, primitives...
+	}
+	else if (auto* decodedStruct = TypeDecoder::GetDecodedStruct(DecodedValue))
+	{
+		//Contains multiple data types. Primitives, other structs, arrays...
+	}
 }

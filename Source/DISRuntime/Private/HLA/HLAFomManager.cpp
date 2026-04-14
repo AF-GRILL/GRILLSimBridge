@@ -4,9 +4,9 @@
 
 DEFINE_LOG_CATEGORY(LogFomManager);
 
-UHLAFomManager::UHLAFomManager()
+HLAFomManager::HLAFomManager()
 {
-	Registry = std::make_unique<UHLATypeRegistry>();
+	Registry = std::make_unique<HLATypeRegistry>();
 
 	InitializeBasicDataTypes();
 	InitializeSimpleDataTypes();
@@ -14,7 +14,7 @@ UHLAFomManager::UHLAFomManager()
 	InitializeArrayDataTypes();
 }
 
-void UHLAFomManager::InitializeBasicDataTypes()
+void HLAFomManager::InitializeBasicDataTypes()
 {
 	auto add = [&](std::string name, HLAPrimitiveType primitiveType, HLASemantic semantic, int bitSize, bool bigEndian)
 		{
@@ -53,7 +53,7 @@ void UHLAFomManager::InitializeBasicDataTypes()
 	add("HLAoctetPairLE", HLAPrimitiveType::UINT16, HLASemantic::OCTET, 16, false);
 }
 
-void UHLAFomManager::InitializeSimpleDataTypes()
+void HLAFomManager::InitializeSimpleDataTypes()
 {
 	auto add = [&](std::string name, std::string representation)
 		{
@@ -75,7 +75,7 @@ void UHLAFomManager::InitializeSimpleDataTypes()
 	add("HLAfloat64Time", "HLAfloat64BE");
 }
 
-void UHLAFomManager::InitializeEnumDataTypes()
+void HLAFomManager::InitializeEnumDataTypes()
 {
 	auto add = [&](std::string name, std::string representation, std::unordered_map<int, std::string> enumEntries)
 		{
@@ -95,7 +95,7 @@ void UHLAFomManager::InitializeEnumDataTypes()
 	add("HLAboolean", "HLAinteger32BE", std::unordered_map<int, std::string>{{0, "HLAfalse"}, { 1, "HLAtrue" }});
 }
 
-void UHLAFomManager::InitializeArrayDataTypes()
+void HLAFomManager::InitializeArrayDataTypes()
 {
 	auto add = [&](std::string name, std::string dataType)
 		{
@@ -112,7 +112,7 @@ void UHLAFomManager::InitializeArrayDataTypes()
 	add("HLAtoken", "HLAbyte");
 }
 
-void UHLAFomManager::LoadFomXmlIntoRegistry(std::string XmlSourcePath)
+bool HLAFomManager::LoadFomXmlIntoRegistry(std::string XmlSourcePath)
 {
 	pugi::xml_document doc;
 
@@ -120,24 +120,51 @@ void UHLAFomManager::LoadFomXmlIntoRegistry(std::string XmlSourcePath)
 	{
 		pugi::xml_node root = doc.child("objectModel");
 
-		ParseFomObjects(root.select_node("objects/objectClass").node(), nullptr);
-		ParseFomDataTypes(root.child("dataTypes"));
-		ParseFomInteractions(root.select_node("interactions/interactionClass").node(), nullptr);
+		if (!root)
+		{
+			return false;
+		}
+
+		bool allDataFullyParsed = true;
+
+		allDataFullyParsed &= ParseFomObjects(root.select_node("objects/objectClass").node());
+		allDataFullyParsed &= ParseFomDataTypes(root.child("dataTypes"));
+		allDataFullyParsed &= ParseFomInteractions(root.select_node("interactions/interactionClass").node());
+
+		return allDataFullyParsed;
+	}
+	else
+	{
+		return false;
 	}
 }
 
-void UHLAFomManager::ParseFomObjects(pugi::xml_node StartNode, HLAObject* ParentObject)
+bool HLAFomManager::ParseFomObjects(pugi::xml_node StartNode)
 {
-	HLAObject newObject;
-	newObject.Name = StartNode.child("name").text().get();
-	newObject.Parent = ParentObject;
+	//Perform loose validation to make sure a valid key will be added to the registry
+	if (StartNode.empty() || StartNode.child("name").empty())
+	{
+		return false;
+	}
+
+	HLAObject newObject{ StartNode.child("name").text().get() };
+
+	bool allDataFullyParsed = true;
 
 	//Parse attributes
 	for (pugi::xml_node attributeNode : StartNode.children("attribute"))
 	{
-		HLAObjectAttribute newAttribute;
-		newAttribute.Name = attributeNode.child("name").text().get();
-		newAttribute.DataType = attributeNode.child("dataType").text().get();
+		//Perform loose validation to make sure a valid key will be added to the registry
+		if (attributeNode.child("name").empty())
+		{
+			allDataFullyParsed = false;
+			continue;
+		}
+
+		HLAObjectAttribute newAttribute{
+			attributeNode.child("name").text().get(),
+			attributeNode.child("dataType").text().get() 
+		};
 
 		newObject.Attributes[newAttribute.Name] = newAttribute;
 	}
@@ -147,11 +174,13 @@ void UHLAFomManager::ParseFomObjects(pugi::xml_node StartNode, HLAObject* Parent
 	//Recurse into children
 	for (pugi::xml_node childObjectClass : StartNode.children("objectClass"))
 	{
-		ParseFomObjects(childObjectClass, &newObject);
+		allDataFullyParsed &= ParseFomObjects(childObjectClass);
 	}
+
+	return allDataFullyParsed;
 }
 
-HLAPrimitiveType UHLAFomManager::ParseBasicDataPrimitiveType(HLABasicType BasicDataNode)
+HLAPrimitiveType HLAFomManager::ParseBasicDataPrimitiveType(HLABasicType BasicDataNode)
 {
 	std::transform(BasicDataNode.Name.begin(), BasicDataNode.Name.end(), BasicDataNode.Name.begin(), [](unsigned char c) { return std::tolower(c); });
 
@@ -194,11 +223,20 @@ HLAPrimitiveType UHLAFomManager::ParseBasicDataPrimitiveType(HLABasicType BasicD
 	return HLAPrimitiveType::UNKNOWN;
 }
 
-void UHLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
+bool HLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 {
+	bool allDataFullyParsed = true;
+
 	//basicDataRepresentations
 	for (pugi::xml_node basicRecordNode : StartNode.child("basicDataRepresentations").children())
 	{
+		//Perform loose validation to make sure a valid key will be added to the registry
+		if (basicRecordNode.child("name").empty())
+		{
+			allDataFullyParsed = false;
+			continue;
+		}
+
 		HLABasicType newType;
 		newType.Name = basicRecordNode.child("name").text().get();
 		newType.BitSize = basicRecordNode.child("size").text().as_int();
@@ -211,6 +249,13 @@ void UHLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 	//simpleDataTypes
 	for (pugi::xml_node simpleRecordNode : StartNode.child("simpleDataTypes").children())
 	{
+		//Perform loose validation to make sure a valid key will be added to the registry
+		if (simpleRecordNode.child("name").empty())
+		{
+			allDataFullyParsed = false;
+			continue;
+		}
+
 		HLASimpleType newType;
 		newType.Name = simpleRecordNode.child("name").text().get();
 
@@ -231,6 +276,13 @@ void UHLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 	//enumeratedDataTypes
 	for (pugi::xml_node enumRecordNode : StartNode.child("enumeratedDataTypes").children())
 	{
+		//Perform loose validation to make sure a valid key will be added to the registry
+		if (enumRecordNode.child("name").empty())
+		{
+			allDataFullyParsed = false;
+			continue;
+		}
+
 		HLAEnumType newType;
 		newType.Name = enumRecordNode.child("name").text().get();
 
@@ -248,6 +300,13 @@ void UHLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 		//Parse all enum elements
 		for (pugi::xml_node enumEntryNode : enumRecordNode.children("enumerator"))
 		{
+			//Perform loose validation to make sure a valid key will be added to the registry
+			if (enumEntryNode.child("value").empty())
+			{
+				allDataFullyParsed = false;
+				continue;
+			}
+
 			std::string name = enumEntryNode.child("name").text().get();
 			int value = enumEntryNode.child("value").text().as_int();
 
@@ -260,6 +319,13 @@ void UHLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 	//arrayDataTypes
 	for (pugi::xml_node arrayRecordNode : StartNode.child("arrayDataTypes").children())
 	{
+		//Perform loose validation to make sure a valid key will be added to the registry
+		if (arrayRecordNode.child("name").empty())
+		{
+			allDataFullyParsed = false;
+			continue;
+		}
+
 		HLAArrayType newType;
 		newType.Name = arrayRecordNode.child("name").text().get();
 		newType.DataType = arrayRecordNode.child("dataType").text().get();
@@ -276,15 +342,23 @@ void UHLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 	//fixedRecordDataTypes
 	for (pugi::xml_node fixedRecordNode : StartNode.child("fixedRecordDataTypes").children())
 	{
+		//Perform loose validation to make sure a valid key will be added to the registry
+		if (fixedRecordNode.child("name").empty())
+		{
+			allDataFullyParsed = false;
+			continue;
+		}
+
 		HLAFixedType newType;
 		newType.Name = fixedRecordNode.child("name").text().get();
 
 		//Parse all fields
 		for (pugi::xml_node fieldNode : fixedRecordNode.children("field"))
 		{
-			HLAFixedField newField;
-			newField.Name = fieldNode.child("name").text().get();
-			newField.DataType = fieldNode.child("dataType").text().get();
+			HLAFixedField newField{
+				fieldNode.child("name").text().get(),
+				fieldNode.child("dataType").text().get()
+			};
 
 			newType.Fields.push_back(newField);
 		}
@@ -295,6 +369,13 @@ void UHLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 	//variantRecordDataTypes
 	for (pugi::xml_node variantRecordNode : StartNode.child("variantRecordDataTypes").children())
 	{
+		//Perform loose validation to make sure a valid key will be added to the registry
+		if (variantRecordNode.child("name").empty())
+		{
+			allDataFullyParsed = false;
+			continue;
+		}
+
 		HLAVariantType newType;
 		newType.Name = variantRecordNode.child("name").text().get();
 		newType.DataType = variantRecordNode.child("dataType").text().get();
@@ -302,39 +383,56 @@ void UHLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 		//Parse all alternatives
 		for (pugi::xml_node alternativeNode : variantRecordNode.children("alternative"))
 		{
-			HLAVariantAlternative newAlternative;
-			newAlternative.Name = alternativeNode.child("name").text().get();
-			newAlternative.Enumerator = alternativeNode.child("enumerator").text().get();
-			newAlternative.DataType = alternativeNode.child("dataType").text().get();
+			//Perform loose validation to make sure a valid key will be added to the registry
+			if (alternativeNode.child("enumerator").empty())
+			{
+				allDataFullyParsed = false;
+				continue;
+			}
+
+			HLAVariantAlternative newAlternative{
+				alternativeNode.child("name").text().get(),
+				alternativeNode.child("enumerator").text().get(),
+				alternativeNode.child("dataType").text().get()
+			};
 
 			newType.Alternatives[newAlternative.Enumerator] = newAlternative;
 		}
 
 		Registry->VariantTypes[newType.Name] = newType;
 	}
+
+	return allDataFullyParsed;
 }
 
-void UHLAFomManager::ParseFomInteractions(pugi::xml_node StartNode, HLAInteraction* ParentInteraction)
+bool HLAFomManager::ParseFomInteractions(pugi::xml_node StartNode)
 {
-	HLAInteraction newInteraction;
-	newInteraction.Name = StartNode.child("name").text().get();
-	newInteraction.Parent = ParentInteraction;
+	//Perform loose validation to make sure a valid key will be added to the registry
+	if (StartNode.empty() || StartNode.child("name").empty())
+	{
+		return false;
+	}
+
+	HLAInteraction newInteraction{ StartNode.child("name").text().get() };
 
 	//Parse attributes
 	for (pugi::xml_node parameterNode : StartNode.children("parameter"))
 	{
-		HLAInteractionParameter newParameter;
-		newParameter.Name = parameterNode.child("name").text().get();
-		newParameter.DataType = parameterNode.child("dataType").text().get();
-
-		newInteraction.Parameters.push_back(newParameter);
+		newInteraction.Parameters.emplace_back(HLAInteractionParameter{ 
+			parameterNode.child("name").text().get(), 
+			parameterNode.child("dataType").text().get() 
+		});
 	}
 
 	Registry->Interactions[newInteraction.Name] = newInteraction;
 
+	bool allDataFullyParsed = true;
+
 	//Recurse into children
 	for (pugi::xml_node childObjectClass : StartNode.children("interactionClass"))
 	{
-		ParseFomInteractions(childObjectClass, &newInteraction);
+		allDataFullyParsed &= ParseFomInteractions(childObjectClass);
 	}
+
+	return allDataFullyParsed;
 }

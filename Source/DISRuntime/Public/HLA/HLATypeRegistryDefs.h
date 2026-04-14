@@ -51,7 +51,6 @@ struct HLAObjectAttribute
 struct HLAObject
 {
     std::string Name;
-    struct HLAObject* Parent;
 
     std::unordered_map<std::string, HLAObjectAttribute> Attributes;
 };
@@ -65,7 +64,6 @@ struct HLAInteractionParameter
 struct HLAInteraction
 {
     std::string Name;
-    struct HLAInteraction* Parent;
 
     std::vector<HLAInteractionParameter> Parameters;
 };
@@ -87,12 +85,14 @@ struct HLABaseType
 {
     std::string Name;
 
+    HLABaseType() : TypeKind(HLATypeKind::UNKNOWN) {}
+
     HLABaseType(HLATypeKind TypeKind) : TypeKind(TypeKind) {}
 
     HLATypeKind GetKind() const { return TypeKind; }
 
 private:
-    HLATypeKind TypeKind = HLATypeKind::UNKNOWN;
+    HLATypeKind TypeKind;
 };
 
 struct HLABasicType : HLABaseType

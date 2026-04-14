@@ -6,15 +6,16 @@
 
 #include "CoreMinimal.h"
 #include "HLATypeRegistryDefs.h"
+#include "HLAEnumsAndStructs.h"
 #include "HLAFederateSubsystem.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogFederateSubsystem, Log, All);
 
 //Forward declarations
-class UHLAFederateAmbassador;
+class HLAFederateAmbassador;
 class UHLARTISubsystem;
-class UHLAFomManager;
-class UHLATypeDecoder;
+class HLAFomManager;
+class HLATypeDecoder;
 
 USTRUCT()
 struct FInitialHLAConditions
@@ -56,13 +57,16 @@ public:
 
 	TMap<AActor*, FInitialHLAConditions> InitialEntityConditions;
 
+	void AddFomXmlToRegistry(FString FilePath);
 	void AddObjectHandleActorMapping(FString RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor, TArray<FString> AttributesToSubscribeTo);
 	void HandleAttributeUpdate(rti1516_2025::ObjectInstanceHandle ObjectToUpdate, rti1516_2025::AttributeHandle AttributeToUpdate, rti1516_2025::VariableLengthData UpdatedValue);
 	void SpawnNewHLAEntity(rti1516_2025::ObjectInstanceHandle NewObjectInstance, rti1516_2025::ObjectClassHandle ObjectClass, std::wstring ObjectInstanceName);
 	bool AddHLAEntityToMap(rti1516_2025::ObjectInstanceHandle* NewObjectInstanceHandle, AActor* NewActor, FString NewObjectInstanceName);
 	bool RemoveHLAEntityFromMap(rti1516_2025::ObjectInstanceHandle* ObjectInstanceToRemove);
 
-	UHLAFederateAmbassador* FederateAmbassador = nullptr;
+	bool ConnectToRti(FFederateExecution FedEx, FRtiConfiguration RtiConnection);
+
+	TSharedPtr<HLAFederateAmbassador> FederateAmbassador;
 	TMap<rti1516_2025::ObjectClassHandle*, TSoftClassPtr<AActor>> ObjectHandleClassMap;
 	TMap<rti1516_2025::ObjectInstanceHandle*, AActor*> ObjectInstanceActorMap;
 	bool FederateConnected = false;
@@ -79,6 +83,6 @@ private:
 
 	UWorld* WorldRef;
 	UHLARTISubsystem* RtiSubsystem;
-	UHLAFomManager* FomManager = nullptr;
-	UHLATypeDecoder* Decoder = nullptr;
+	HLAFomManager* FomManager = nullptr;
+	HLATypeDecoder* Decoder = nullptr;
 };

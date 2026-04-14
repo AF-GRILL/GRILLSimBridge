@@ -1,6 +1,7 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 #include "HLA/HLARTISubsystem.h"
+#include "Async/Async.h"
 
 #include <RTI/RTIambassadorFactory.h>
 
@@ -13,7 +14,7 @@ void UHLARTISubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 
 	RTIambassadorFactory factory;
-	RtiAmbassador = std::move(factory.createRTIambassador());
+	RtiAmbassador = MakeShareable(factory.createRTIambassador().release());
 
 	if (!RtiAmbassador && RtiConnected)
 	{
@@ -29,50 +30,103 @@ void UHLARTISubsystem::Deinitialize()
 	Super::Deinitialize();
 }
 
-void UHLARTISubsystem::ConnectRTI()
+bool UHLARTISubsystem::IsRTIValidAndConnected()
+{
+	return RtiAmbassador && RtiConnected;
+}
+
+bool UHLARTISubsystem::ConnectRTI(TSharedPtr<FederateAmbassador> FedAmbassador, RtiConfiguration Configuration)
 {
 	if (RtiAmbassador && !RtiConnected)
 	{
-		//TODO: Get the Federate Ambassador. Also pass in IP/port/settings for RTI connection
-		//RtiAmbassador->connect(UHLAFederateAmbassador, HLA_IMMEDIATE);
-		RtiConnected = true;
+		TWeakObjectPtr<UHLARTISubsystem> weakThis = this;
+
+		//Create copies of variables for thread safety
+		Async(EAsyncExecution::Thread, [weakThis, localRtiAmb = RtiAmbassador, localFedAmb = FedAmbassador, localConfig = Configuration]()
+			{
+				try
+				{
+					ConfigurationResult connectionResult = localRtiAmb->connect(*localFedAmb, HLA_IMMEDIATE, localConfig);
+
+					//Verify we're still valid
+					if (!weakThis.IsValid())
+					{
+						return;
+					}
+
+					AsyncTask(ENamedThreads::GameThread, [weakThis]()
+						{
+							if (weakThis.IsValid())
+							{
+								FRtiConnectionStateUpdated localOnRtiConnectionUpdated = weakThis->OnRtiConnectionUpdated;
+								
+								weakThis->RtiConnected = true;
+
+								if (localOnRtiConnectionUpdated.IsBound())
+								{
+									localOnRtiConnectionUpdated.Broadcast(weakThis->RtiConnected);
+								}
+							}
+						});
+
+					UE_LOG(LogRTISubsystem, Log, TEXT("RTI connected!"));
+					if (!connectionResult.configurationUsed)
+					{
+						UE_LOG(LogRTISubsystem, Warning, TEXT("Configuration was not used in RTI connection!"));
+					}
+					if (!connectionResult.addressUsed)
+					{
+						UE_LOG(LogRTISubsystem, Warning, TEXT("Address %s was not used in RTI connection!"), *FString(localConfig.rtiAddress().c_str()));
+					}
+					if (!connectionResult.message.empty())
+					{
+						UE_LOG(LogRTISubsystem, Warning, TEXT("RTI connection return with the following message: %s"), *FString(connectionResult.message.c_str()));
+					}
+					switch (connectionResult.additionalSettingsResult)
+					{
+					case AdditionalSettingsResultCode::SETTINGS_APPLIED:
+						UE_LOG(LogRTISubsystem, Warning, TEXT("RTI connection additional settings were applied successfully!"));
+						break;
+					case AdditionalSettingsResultCode::SETTINGS_FAILED_TO_PARSE:
+						UE_LOG(LogRTISubsystem, Warning, TEXT("RTI connection failed to parse additional settings! Additional settings were: %s"), *FString(localConfig.additionalSettings().c_str()));
+						break;
+					case AdditionalSettingsResultCode::SETTINGS_IGNORED:
+						UE_LOG(LogRTISubsystem, Warning, TEXT("RTI connection ignored the additional settings! Additional settings were: %s"), *FString(localConfig.additionalSettings().c_str()));
+						break;
+					}
+				}
+				catch ([[maybe_unused]] const Exception& ex)
+				{
+					//TODO: Fix the crash surrounding the use of Exception members. Seems to be an issue with the heap memory getting created by the DLL and then deleted here which throws errors...
+					//A fundamentally unsafe exception ABI design (STL return-by-value across module boundary)
+					//Doesn't always crash. The use of ex.what() or ex.name() cause it and it doesn't seem to matter how they're stored/used. Any use of them causes the crash upon the exit of the catch statement
+					//UE_LOG(LogRTISubsystem, Error, TEXT("Failed to connect to RTI due to: %s"), *FString(ex.what().c_str()));
+
+					UE_LOG(LogRTISubsystem, Error, TEXT("Failed to connect to RTI!"));
+				}
+			});
 	}
 	else
 	{
 		//RtiAmbassador did not get created
 		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Connect RTI failed!"));
 	}
-}
 
-void UHLARTISubsystem::ConnectRTI(ECallbackModel CallbackModel)
-{
-}
-
-void UHLARTISubsystem::ConnectRTI(ECallbackModel CallbackModel, RtiConfiguration const& Configuration)
-{
-}
-
-void UHLARTISubsystem::ConnectRTI(ECallbackModel CallbackModel, Credentials const& Credentials)
-{
-}
-
-void UHLARTISubsystem::ConnectRTI(ECallbackModel CallbackModel, RtiConfiguration const& Configuration, Credentials const& Credentials)
-{
+	return RtiConnected;
 }
 
 void UHLARTISubsystem::DisconnectRTI()
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		ObjectClassHandlesMap.Empty();
 		ObjectClassNamesMap.Empty();
 		ResignFederationExecution();
-		//TODO: Store all joined federate executions and iterate over them to destroy on disconnect
-		//DestroyFederationExecution(JoinedFederateExecutions);
 		RtiAmbassador->disconnect();
-		RtiAmbassador.reset();
+		RtiAmbassador.Reset();
 
 		RtiConnected = false;
+		OnRtiConnectionUpdated.Broadcast(RtiConnected);
 	}
 	else
 	{
@@ -81,13 +135,9 @@ void UHLARTISubsystem::DisconnectRTI()
 	}
 }
 
-void UHLARTISubsystem::CreateFederationExecution(FString FederationName, FString FomModule, FString LogicalTimeImplementationName)
-{
-}
-
 void UHLARTISubsystem::CreateOrJoinFederationExecution(FString FederationName, FString FederateType, FString FederateName, TArray<FString> FomModules, FString LogicalTimeImplementationName)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (RtiAmbassador && !JoinedExecution)
 	{
 		std::vector<std::wstring> fomModulesOut;
 		for (FString fomModule : FomModules)
@@ -101,11 +151,13 @@ void UHLARTISubsystem::CreateOrJoinFederationExecution(FString FederationName, F
 		}
 		catch (FederationExecutionAlreadyExists execExists)
 		{
-			JoinFederationExecution(FederateType, FederationName, FomModules);
+			JoinFederationExecution(FederateName, FederateType, FederationName, FomModules);
 		}
-		catch (const Exception& ex)
+		//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
+		catch ([[maybe_unused]] const Exception& ex)
 		{
-			UE_LOG(LogRTISubsystem, Error, TEXT("Create federation execution failed due to %s!"), *FString(ex.what().c_str()));
+			//UE_LOG(LogRTISubsystem, Error, TEXT("Create federation execution failed due to %s!"), *FString(ex.what().c_str()));
+			UE_LOG(LogRTISubsystem, Error, TEXT("Create federation execution failed!"));
 		}
 	}
 	else
@@ -121,15 +173,17 @@ void UHLARTISubsystem::CreateFederationExecutionWithMIM(FString FederationName, 
 
 void UHLARTISubsystem::DestroyFederationExecution(FString FederationName)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		try
 		{
 			RtiAmbassador->destroyFederationExecution(std::wstring(*FederationName));
 		}
-		catch (const Exception& ex)
+		//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
+		catch ([[maybe_unused]] const Exception& ex)
 		{
-			UE_LOG(LogRTISubsystem, Error, TEXT("Destroy federation execution failed due to %s!"), *FString(ex.what().c_str()));
+			//UE_LOG(LogRTISubsystem, Error, TEXT("Destroy federation execution failed due to %s!"), *FString(ex.what().c_str()));
+			UE_LOG(LogRTISubsystem, Error, TEXT("Destroy federation execution failed!"));
 		}
 	}
 	else
@@ -147,9 +201,9 @@ void UHLARTISubsystem::ListFederationExecutionMembers(FString FederationName)
 {
 }
 
-void UHLARTISubsystem::JoinFederationExecution(FString FederateType, FString FederationName, TArray<FString> AdditionalFomModules)
+void UHLARTISubsystem::JoinFederationExecution(FString FederateName, FString FederateType, FString FederationName, TArray<FString> AdditionalFomModules)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (RtiAmbassador && !JoinedExecution)
 	{
 		std::vector<std::wstring> additionalFomModulesOut;
 		for (FString fomModule : AdditionalFomModules)
@@ -159,11 +213,15 @@ void UHLARTISubsystem::JoinFederationExecution(FString FederateType, FString Fed
 
 		try
 		{
-			RtiAmbassador->joinFederationExecution(std::wstring(*FederateType), std::wstring(*FederationName), additionalFomModulesOut);
+			RtiAmbassador->joinFederationExecution(std::wstring(*FederateName), std::wstring(*FederateType), std::wstring(*FederationName), additionalFomModulesOut);
+
+			JoinedExecution = true;
 		}
-		catch (const Exception& ex)
+		//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
+		catch ([[maybe_unused]] const Exception& ex)
 		{
-			UE_LOG(LogRTISubsystem, Error, TEXT("Join federation execution failed due to %s!"), *FString(ex.what().c_str()));
+			//UE_LOG(LogRTISubsystem, Error, TEXT("Join federation execution failed due to %s!"), *FString(ex.what().c_str()));
+			UE_LOG(LogRTISubsystem, Error, TEXT("Join federation execution failed!"));
 		}
 	}
 	else
@@ -173,21 +231,19 @@ void UHLARTISubsystem::JoinFederationExecution(FString FederateType, FString Fed
 	}
 }
 
-void UHLARTISubsystem::JoinFederationExecution(FString FederateName, FString FederateType, FString FederationName, TArray<FString> AdditionalFomModules)
-{
-}
-
 void UHLARTISubsystem::ResignFederationExecution()
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		try
 		{
 			RtiAmbassador->resignFederationExecution(CANCEL_THEN_DELETE_THEN_DIVEST);
 		}
-		catch (const Exception& ex)
+		//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
+		catch ([[maybe_unused]] const Exception& ex)
 		{
-			UE_LOG(LogRTISubsystem, Error, TEXT("Resign federation execution failed due to %s!"), *FString(ex.what().c_str()));
+			//UE_LOG(LogRTISubsystem, Error, TEXT("Resign federation execution failed due to %s!"), *FString(ex.what().c_str()));
+			UE_LOG(LogRTISubsystem, Error, TEXT("Resign federation execution failed!"));
 		}
 	}
 	else
@@ -197,9 +253,9 @@ void UHLARTISubsystem::ResignFederationExecution()
 	}
 }
 
-void UHLARTISubsystem::ResignFederationExecution(EResignAction resignAction)
+void UHLARTISubsystem::ResignFederationExecution(ResignAction resignAction)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		RtiAmbassador->resignFederationExecution((ResignAction)resignAction);
 	}
@@ -212,7 +268,7 @@ void UHLARTISubsystem::ResignFederationExecution(EResignAction resignAction)
 
 void UHLARTISubsystem::RegisterFederationSynchronizationPoint(FString SynchronizationPointLabel, VariableLengthData const& UserSuppliedTag)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		RtiAmbassador->registerFederationSynchronizationPoint(std::wstring(*SynchronizationPointLabel), UserSuppliedTag);
 	}
@@ -229,7 +285,7 @@ void UHLARTISubsystem::RegisterFederationSynchronizationPoint(FString Synchroniz
 
 void UHLARTISubsystem::SynchronizationPointAchieved(FString SynchronizationPointLabel, bool Successfully)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		RtiAmbassador->synchronizationPointAchieved(std::wstring(*SynchronizationPointLabel), Successfully);
 	}
@@ -370,7 +426,7 @@ void UHLARTISubsystem::ReleaseMultipleObjectInstanceNames(TArray<FString> Object
 
 ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstance(FString ObjectClassName)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		ObjectClassHandle handle = FindOrAddObjectClassHandle(ObjectClassName);
 
@@ -386,7 +442,7 @@ ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstance(FString ObjectClas
 
 //ObjectInstanceHandle UHlaRtiSubsystem::RegisterObjectInstance(ObjectClassHandle const& ObjectClass)
 //{
-//	if (RtiAmbassador && RtiConnected)
+//	if (IsRTIValidAndConnected())
 //	{
 //		return RtiAmbassador->registerObjectInstance(ObjectClass);
 //	}
@@ -400,7 +456,7 @@ ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstance(FString ObjectClas
 //
 //ObjectInstanceHandle UHlaRtiSubsystem::RegisterObjectInstance(ObjectClassHandle const& ObjectClass, FString ObjectInstanceName)
 //{
-//	if (RtiAmbassador && RtiConnected)
+//	if (IsRTIValidAndConnected())
 //	{
 //		return RtiAmbassador->registerObjectInstance(ObjectClass, std::wstring(*ObjectInstanceName));
 //	}
@@ -418,7 +474,7 @@ void UHLARTISubsystem::UpdateAttributeValues(ObjectInstanceHandle const& ObjectI
 
 MessageRetractionHandle UHLARTISubsystem::UpdateAttributeValues(ObjectInstanceHandle const& ObjectInstance, AttributeHandleValueMap const& AttributeValues, VariableLengthData const& UserSuppliedTag, LogicalTime const& Time)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		return RtiAmbassador->updateAttributeValues(ObjectInstance, AttributeValues, UserSuppliedTag, Time);
 	}
@@ -436,7 +492,7 @@ void UHLARTISubsystem::SendInteraction(InteractionClassHandle const& Interaction
 
 MessageRetractionHandle UHLARTISubsystem::SendInteraction(InteractionClassHandle const& InteractionClass, ParameterHandleValueMap const& ParameterValues, VariableLengthData const& UserSuppliedTag, LogicalTime const& Time)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		return RtiAmbassador->sendInteraction(InteractionClass, ParameterValues, UserSuppliedTag, Time);
 	}
@@ -455,7 +511,7 @@ void UHLARTISubsystem::SendDirectedInteraction(InteractionClassHandle const& Int
 MessageRetractionHandle UHLARTISubsystem::SendDirectedInteraction(InteractionClassHandle const& InteractionClass, ObjectInstanceHandle const& ObjectInstance, ParameterHandleValueMap const& ParameterValues,
 	VariableLengthData const& UserSuppliedTag, LogicalTime const& Time)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		return RtiAmbassador->sendDirectedInteraction(InteractionClass, ObjectInstance, ParameterValues, UserSuppliedTag, Time);
 	}
@@ -469,7 +525,7 @@ MessageRetractionHandle UHLARTISubsystem::SendDirectedInteraction(InteractionCla
 
 void UHLARTISubsystem::DeleteObjectInstance(ObjectInstanceHandle const& ObjectInstance, VariableLengthData const& UserSuppliedTag)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		RtiAmbassador->deleteObjectInstance(ObjectInstance, UserSuppliedTag);
 	}
@@ -482,7 +538,7 @@ void UHLARTISubsystem::DeleteObjectInstance(ObjectInstanceHandle const& ObjectIn
 
 MessageRetractionHandle UHLARTISubsystem::DeleteObjectInstance(ObjectInstanceHandle const& ObjectInstance, VariableLengthData const& UserSuppliedTag, LogicalTime const& Time)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		return RtiAmbassador->deleteObjectInstance(ObjectInstance, UserSuppliedTag, Time);
 	}
@@ -589,7 +645,7 @@ void UHLARTISubsystem::DisableTimeConstrained()
 
 void UHLARTISubsystem::TimeAdvanceRequest(LogicalTime const& Time)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		return RtiAmbassador->timeAdvanceRequest(Time);
 	}
@@ -651,15 +707,15 @@ void UHLARTISubsystem::Retract(MessageRetractionHandle const& retraction)
 {
 }
 
-void UHLARTISubsystem::ChangeAttributeOrderType(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, EOrderType OrderType)
+void UHLARTISubsystem::ChangeAttributeOrderType(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, OrderType OrderType)
 {
 }
 
-void UHLARTISubsystem::ChangeDefaultAttributeOrderType(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes, EOrderType OrderType)
+void UHLARTISubsystem::ChangeDefaultAttributeOrderType(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes, OrderType OrderType)
 {
 }
 
-void UHLARTISubsystem::ChangeInteractionOrderType(InteractionClassHandle const& InteractionClass, EOrderType OrderType)
+void UHLARTISubsystem::ChangeInteractionOrderType(InteractionClassHandle const& InteractionClass, OrderType OrderType)
 {
 }
 
@@ -736,7 +792,7 @@ FString UHLARTISubsystem::GetFederateName(FederateHandle const& Federate)
 
 ObjectClassHandle UHLARTISubsystem::GetObjectClassHandle(FString ObjectClassName)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		return FindOrAddObjectClassHandle(ObjectClassName);
 	}
@@ -750,7 +806,7 @@ ObjectClassHandle UHLARTISubsystem::GetObjectClassHandle(FString ObjectClassName
 
 FString UHLARTISubsystem::GetObjectClassName(ObjectClassHandle const& ObjectClass)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		return FindOrAddObjectClassName(ObjectClass);
 	}
@@ -769,7 +825,7 @@ ObjectClassHandle UHLARTISubsystem::GetKnownObjectClassHandle(ObjectInstanceHand
 
 ObjectInstanceHandle UHLARTISubsystem::GetObjectInstanceHandle(FString ObjectInstanceName)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		return RtiAmbassador->getObjectInstanceHandle(std::wstring(*ObjectInstanceName));
 	}
@@ -788,7 +844,7 @@ FString UHLARTISubsystem::GetObjectInstanceName(ObjectInstanceHandle const& Obje
 
 AttributeHandle UHLARTISubsystem::GetAttributeHandle(ObjectClassHandle const& ObjectClass, FString AttributeName)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		return RtiAmbassador->getAttributeHandle(ObjectClass, std::wstring(*AttributeName));
 	}
@@ -835,12 +891,12 @@ FString UHLARTISubsystem::GetParameterName(InteractionClassHandle const& Interac
 	return FString();
 }
 
-EOrderType UHLARTISubsystem::GetOrderType(FString OrderTypeName)
+OrderType UHLARTISubsystem::GetOrderType(FString OrderTypeName)
 {
-	return EOrderType();
+	return OrderType();
 }
 
-FString UHLARTISubsystem::GetOrderName(EOrderType OrderType)
+FString UHLARTISubsystem::GetOrderName(OrderType OrderType)
 {
 	return FString();
 }
@@ -894,7 +950,7 @@ void UHLARTISubsystem::SetRangeBounds(RegionHandle const& Region, DimensionHandl
 {
 }
 
-unsigned long UHLARTISubsystem::NormalizeServiceGroup(EServiceGroup ServiceGroup)
+unsigned long UHLARTISubsystem::NormalizeServiceGroup(ServiceGroup ServiceGroup)
 {
 	return 0;
 }
@@ -964,12 +1020,12 @@ void UHLARTISubsystem::SetConveyRegionDesignatorSetsSwitch(bool SwitchValue)
 {
 }
 
-EResignAction UHLARTISubsystem::GetAutomaticResignDirective()
+ResignAction UHLARTISubsystem::GetAutomaticResignDirective()
 {
-	return EResignAction();
+	return ResignAction();
 }
 
-void UHLARTISubsystem::SetAutomaticResignDirective(EResignAction ResignAction)
+void UHLARTISubsystem::SetAutomaticResignDirective(ResignAction ResignAction)
 {
 }
 
@@ -1095,7 +1151,7 @@ RegionHandle UHLARTISubsystem::DecodeRegionHandle(VariableLengthData const& Enco
 
 ObjectClassHandle UHLARTISubsystem::FindOrAddObjectClassHandle(FString ObjectClassName)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		ObjectClassHandle* classHandle = ObjectClassHandlesMap.Find(ObjectClassName);
 
@@ -1113,9 +1169,11 @@ ObjectClassHandle UHLARTISubsystem::FindOrAddObjectClassHandle(FString ObjectCla
 
 				return newClassHandle;
 			}
-			catch (const Exception& ex)
+			//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
+			catch ([[maybe_unused]] const Exception& ex)
 			{
-				UE_LOG(LogRTISubsystem, Warning, TEXT("Failed to add new object name and class to lookup map due to %s."), *FString(ex.what().c_str()));
+				//UE_LOG(LogRTISubsystem, Warning, TEXT("Failed to add new object name and class to lookup map due to %s."), *FString(ex.what().c_str()));
+				UE_LOG(LogRTISubsystem, Warning, TEXT("Failed to add new object name and class to lookup map."));
 				return ObjectClassHandle();
 			}
 		}
@@ -1130,7 +1188,7 @@ ObjectClassHandle UHLARTISubsystem::FindOrAddObjectClassHandle(FString ObjectCla
 
 FString UHLARTISubsystem::FindOrAddObjectClassName(rti1516_2025::ObjectClassHandle ObjectClassHandle)
 {
-	if (RtiAmbassador && RtiConnected)
+	if (IsRTIValidAndConnected())
 	{
 		FString* className = ObjectClassNamesMap.Find(&ObjectClassHandle);
 
@@ -1148,9 +1206,11 @@ FString UHLARTISubsystem::FindOrAddObjectClassName(rti1516_2025::ObjectClassHand
 
 				return newClassName;
 			}
-			catch (const Exception& ex)
+			//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
+			catch ([[maybe_unused]] const Exception& ex)
 			{
-				UE_LOG(LogRTISubsystem, Warning, TEXT("Failed to add new object name and class to lookup map due to %s."), *FString(ex.what().c_str()));
+				//UE_LOG(LogRTISubsystem, Warning, TEXT("Failed to add new object name and class to lookup map due to %s."), *FString(ex.what().c_str()));
+				UE_LOG(LogRTISubsystem, Warning, TEXT("Failed to add new object name and class to lookup map."));
 				return FString();
 			}
 		}

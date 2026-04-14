@@ -7,6 +7,7 @@
 #include "HLA/HLARTISubsystem.h"
 #include "HLA/HLAFomManager.h"
 #include "HLA/HLATypeDecoder.h"
+#include "HLA/HLATypeDecoderValues.h"
 #include "HLA/HLAObjectHandleMappings.h"
 #include "DistributedGameManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -19,13 +20,11 @@ void UHLAFederateSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 
-	FederateAmbassador = new UHLAFederateAmbassador(this);
-	FomManager = new UHLAFomManager();
-	//TODO: Load XML (or multiple XMLs) into Registry. Probably want this to be a project setting or something of the sorts for user to set it in the editor.
-	FomManager->LoadFomXmlIntoRegistry("C:\\Users\\huggy\\Desktop\\RPR_FOM_v3.0_1516-2010.xml");
+	FederateAmbassador = MakeShared<HLAFederateAmbassador>(this);
+	FomManager = new HLAFomManager();
 	if (FomManager->Registry)
 	{
-		Decoder = new UHLATypeDecoder(*FomManager->Registry);
+		Decoder = new HLATypeDecoder(*FomManager->Registry);
 	}
 }
 
@@ -80,6 +79,14 @@ void UHLAFederateSubsystem::HandleRtiConnectionUpdated(bool IsConnected)
 	}
 }
 
+void UHLAFederateSubsystem::AddFomXmlToRegistry(FString FilePath)
+{
+	if (!FomManager->LoadFomXmlIntoRegistry(std::string(TCHAR_TO_UTF8(*FilePath))))
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM XML at %s contained an unexpected node structure! Data from it was not have been fully loaded in."), *FilePath);
+	}
+}
+
 void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor, TArray<FString> AttributesToSubscribeTo)
 {
 	ObjectClassHandle objectHandle;
@@ -87,13 +94,15 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 	{
 		objectHandle = RtiSubsystem->GetObjectClassHandle(RtiObjectClassName);
 	}
-	catch (const Exception& ex)
+	//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
+	catch ([[maybe_unused]] const Exception& ex)
 	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle to Actor mapping was not added due to: %s"), *FString(ex.what().c_str()));
+		//UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle to Actor mapping was not added due to: %s"), *FString(ex.what().c_str()));
+		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle to Actor mapping was not added."));
 		return;
 	}
 
-	// Try to find the existing actor, and overwrite if necessary
+	//Try to find the existing actor, and overwrite if necessary
 	TSoftClassPtr<AActor>* existingSoftClassReference = ObjectHandleClassMap.Find(&objectHandle);
 
 	if (existingSoftClassReference != nullptr && *existingSoftClassReference != nullptr)
@@ -124,9 +133,11 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 				}
 			}
 		}
-		catch (const Exception& ex)
+		//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
+		catch ([[maybe_unused]] const Exception& ex)
 		{
-			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Attribute %s for object %s was not subscribed to due to: %s"), *attributeName, *RtiObjectClassName, *FString(ex.what().c_str()));
+			//UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Attribute %s for object %s was not subscribed to due to: %s"), *attributeName, *RtiObjectClassName, *FString(ex.what().c_str()));
+			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Attribute %s for object %s was not subscribed to."), *attributeName, *RtiObjectClassName);
 		}
 	}
 
@@ -135,9 +146,11 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 	{
 		RtiSubsystem->SubscribeObjectClassAttributes(objectHandle, attributeHandlesSet);
 	}
-	catch (const Exception& ex)
+	//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
+	catch ([[maybe_unused]] const Exception& ex)
 	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to object class attributes for object %s to due to: %s"), *RtiObjectClassName, *FString(ex.what().c_str()));
+		//UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to object class attributes for object %s to due to: %s"), *RtiObjectClassName, *FString(ex.what().c_str()));
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to object class attributes for object %s to."), *RtiObjectClassName);
 	}
 }
 
@@ -168,12 +181,18 @@ void UHLAFederateSubsystem::HandleAttributeUpdate(ObjectInstanceHandle ObjectToU
 
 		if (HLAComponent != nullptr)
 		{
-			const HLAObjectAttribute& attributeRegistryEntry = AttributeHandleMap.FindRef(&AttributeToUpdate);
+			try
+			{
+				const HLAObjectAttribute& attributeRegistryEntry = AttributeHandleMap.FindRef(&AttributeToUpdate);
 
-			//TODO: Need to have a return value that gets passed up the chain
-			Decoder->DecodeAttribute(attributeRegistryEntry, UpdatedValue);
+				TypeDecoder::HLADecodedValue decodedAttribute = Decoder->DecodeAttribute(attributeRegistryEntry, UpdatedValue);
 
-			HLAComponent->HandleAttributeUpdate(/*AttributeToUpdate, attributeName, UpdatedValue*/);
+				HLAComponent->HandleAttributeUpdate(AttributeToUpdate, attributeRegistryEntry.Name, decodedAttribute);
+			}
+			catch (std::runtime_error er)
+			{
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Error when trying to decode received attribute update! Error message: "), *FString(er.what()));
+			}
 		}
 	}
 }
@@ -259,4 +278,17 @@ bool UHLAFederateSubsystem::RemoveHLAEntityFromMap(ObjectInstanceHandle* ObjectI
 {
 	const int AmountRemoved = ObjectInstanceActorMap.Remove(ObjectInstanceToRemove);
 	return (AmountRemoved > 0);
+}
+
+bool UHLAFederateSubsystem::ConnectToRti(FFederateExecution FedEx, FRtiConfiguration RtiConfig)
+{
+	//TODO: Return whether or not all of this was successful
+	if (RtiSubsystem && FederateAmbassador)
+	{
+		RtiSubsystem->ConnectRTI(FederateAmbassador, RtiConfig.GetConfiguration());
+		//TODO: This needs to be in the connect function too do to async...
+		RtiSubsystem->CreateOrJoinFederationExecution(FedEx.FederationName, FedEx.FederateType, FedEx.FederateName, FedEx.AdditionalFomModules);
+	}
+
+	return false;
 }

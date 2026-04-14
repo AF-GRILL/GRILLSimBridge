@@ -11,11 +11,11 @@
 /**
  * 
  */
-class DISRUNTIME_API UHLATypeRegistry
+class DISRUNTIME_API HLATypeRegistry
 {
 public:
-	UHLATypeRegistry();
-	~UHLATypeRegistry();
+	HLATypeRegistry();
+	~HLATypeRegistry();
 
     std::unordered_map<std::string, HLAObject> Objects;
     std::unordered_map<std::string, HLAInteraction> Interactions;

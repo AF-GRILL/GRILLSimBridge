@@ -5,10 +5,11 @@
 #include <RTI/RTIambassador.h>
 #include <RTI/RangeBounds.h>
 #include <RTI/time/LogicalTimeFactory.h>
+#include <RTI/FederateAmbassador.h>
+#include <RTI/RtiConfiguration.h>
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "HLAEnumsAndStructs.h"
 #include "HLARTISubsystem.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRTISubsystem, Log, All);
@@ -32,30 +33,27 @@ public:
      */
     FRtiConnectionStateUpdated OnRtiConnectionUpdated;
 
-    UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
-    void ConnectRTI();
-    void ConnectRTI(ECallbackModel CallbackModel);
-    void ConnectRTI(ECallbackModel CallbackModel, rti1516_2025::RtiConfiguration const& Configuration);
-    void ConnectRTI(ECallbackModel CallbackModel, rti1516_2025::Credentials const& Credentials);
-	void ConnectRTI(ECallbackModel CallbackModel, rti1516_2025::RtiConfiguration const& Configuration, rti1516_2025::Credentials const& Credentials);
+    bool IsRTIValidAndConnected();
+
+    bool ConnectRTI(TSharedPtr<rti1516_2025::FederateAmbassador> FedAmbassador, rti1516_2025::RtiConfiguration Configuration);
 
     UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void DisconnectRTI();
 
-	void CreateFederationExecution(FString FederationName, FString FomModule, FString LogicalTimeImplementationName);
+	//void CreateFederationExecution(FString FederationName, FString FomModule, FString LogicalTimeImplementationName);
     UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
-	void CreateOrJoinFederationExecution(FString FederationName, FString FederateType, FString FederateName, TArray<FString> AdditionalFomModules, FString LogicalTimeImplementationName);
+	void CreateOrJoinFederationExecution(FString FederationName, FString FederateType, FString FederateName, TArray<FString> AdditionalFomModules, FString LogicalTimeImplementationName = "");
 	void CreateFederationExecutionWithMIM(FString FederationName, TArray<FString> FomModules, FString MimModule, FString LogicalTimeImplementationName = "");
     UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void DestroyFederationExecution(FString FederationName);
 	void ListFederationExecutions();
 	void ListFederationExecutionMembers(FString FederationName);
     UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
-	void JoinFederationExecution(FString FederateType, FString FederationName, TArray<FString> AdditionalFomModules);
+	//void JoinFederationExecution(FString FederateType, FString FederationName, TArray<FString> AdditionalFomModules);
 	void JoinFederationExecution(FString FederateName, FString FederateType, FString FederationName, TArray<FString> AdditionalFomModules);
     UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void ResignFederationExecution();
-	void ResignFederationExecution(EResignAction EResignAction);
+	void ResignFederationExecution(rti1516_2025::ResignAction EResignAction);
     void RegisterFederationSynchronizationPoint(FString SynchronizationPointLabel, rti1516_2025::VariableLengthData const& UserSuppliedTag);
 	void RegisterFederationSynchronizationPoint(FString SynchronizationPointLabel, rti1516_2025::VariableLengthData const& UserSuppliedTag, rti1516_2025::FederateHandleSet const& SynchronizationSet);
 	void SynchronizationPointAchieved(FString SynchronizationPointLabel, bool Successfully);
@@ -160,9 +158,9 @@ public:
     void ModifyLookahead(rti1516_2025::LogicalTimeInterval const& Lookahead);
     void QueryLookahead(rti1516_2025::LogicalTimeInterval& interval);
     void Retract(rti1516_2025::MessageRetractionHandle const& retraction);
-    void ChangeAttributeOrderType(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSet const& Attributes, EOrderType OrderType);
-    void ChangeDefaultAttributeOrderType(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandleSet const& Attributes, EOrderType OrderType);
-    void ChangeInteractionOrderType(rti1516_2025::InteractionClassHandle const& InteractionClass, EOrderType OrderType);
+    void ChangeAttributeOrderType(rti1516_2025::ObjectInstanceHandle const& ObjectInstance, rti1516_2025::AttributeHandleSet const& Attributes, rti1516_2025::OrderType OrderType);
+    void ChangeDefaultAttributeOrderType(rti1516_2025::ObjectClassHandle const& ObjectClass, rti1516_2025::AttributeHandleSet const& Attributes, rti1516_2025::OrderType OrderType);
+    void ChangeInteractionOrderType(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::OrderType OrderType);
 
     //////////////////////////////////
     // Data Distribution Management //
@@ -203,8 +201,8 @@ public:
     FString GetInteractionClassName(rti1516_2025::InteractionClassHandle const& InteractionClass);
     rti1516_2025::ParameterHandle GetParameterHandle(rti1516_2025::InteractionClassHandle const& InteractionClass, FString ParameterName);
     FString GetParameterName(rti1516_2025::InteractionClassHandle const& InteractionClass, rti1516_2025::ParameterHandle const& Parameter);
-    EOrderType GetOrderType(FString OrderTypeName);
-    FString GetOrderName(EOrderType OrderType);
+    rti1516_2025::OrderType GetOrderType(FString OrderTypeName);
+    FString GetOrderName(rti1516_2025::OrderType OrderType);
     rti1516_2025::TransportationTypeHandle GetTransportationTypeHandle(FString TransportationTypeName);
     FString GetTransportationTypeName(rti1516_2025::TransportationTypeHandle const& TransportationType);
     rti1516_2025::DimensionHandleSet GetAvailableDimensionsForObjectClass(rti1516_2025::ObjectClassHandle const& ObjectClass);
@@ -215,7 +213,7 @@ public:
     rti1516_2025::DimensionHandleSet GetDimensionHandleSet(rti1516_2025::RegionHandle const& Region);
     rti1516_2025::RangeBounds GetRangeBounds(rti1516_2025::RegionHandle const& Region, rti1516_2025::DimensionHandle const& Dimension);
     void SetRangeBounds(rti1516_2025::RegionHandle const& Region, rti1516_2025::DimensionHandle const& Dimension, rti1516_2025::RangeBounds const& RangeBounds);
-    unsigned long NormalizeServiceGroup(EServiceGroup ServiceGroup);
+    unsigned long NormalizeServiceGroup(rti1516_2025::ServiceGroup ServiceGroup);
     unsigned long NormalizeFederateHandle(rti1516_2025::FederateHandle const& Federate);
     unsigned long NormalizeObjectClassHandle(rti1516_2025::ObjectClassHandle const& ObjectClass);
     unsigned long NormalizeInteractionClassHandle(rti1516_2025::InteractionClassHandle const& InteractionClass);
@@ -230,8 +228,8 @@ public:
     void SetInteractionRelevanceAdvisorySwitch(bool SwitchValue);
     bool GetConveyRegionDesignatorSetsSwitch();
     void SetConveyRegionDesignatorSetsSwitch(bool SwitchValue);
-    EResignAction GetAutomaticResignDirective();
-    void SetAutomaticResignDirective(EResignAction ResignAction);
+    rti1516_2025::ResignAction GetAutomaticResignDirective();
+    void SetAutomaticResignDirective(rti1516_2025::ResignAction ResignAction);
     bool GetServiceReportingSwitch();
     void SetServiceReportingSwitch(bool SwitchValue);
     bool GetExceptionReportingSwitch();
@@ -271,8 +269,9 @@ public:
     FString FindOrAddObjectClassName(rti1516_2025::ObjectClassHandle ObjectClassHandle);
 
 public:
-	std::unique_ptr<rti1516_2025::RTIambassador> RtiAmbassador;
+	TSharedPtr<rti1516_2025::RTIambassador> RtiAmbassador;
     TMap<FString, rti1516_2025::ObjectClassHandle> ObjectClassHandlesMap;
     TMap<rti1516_2025::ObjectClassHandle*, FString> ObjectClassNamesMap;
     bool RtiConnected = false;
+    bool JoinedExecution = false;
 };

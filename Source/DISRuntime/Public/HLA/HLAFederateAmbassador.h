@@ -15,10 +15,10 @@ class UHLAFederateSubsystem;
 /**
  *
  */
-class DISRUNTIME_API UHLAFederateAmbassador : public NullFederateAmbassador
+class DISRUNTIME_API HLAFederateAmbassador : public NullFederateAmbassador
 {
 public:
-    UHLAFederateAmbassador(UHLAFederateSubsystem *FedSubsystem);
+    HLAFederateAmbassador(UHLAFederateSubsystem *FedSubsystem);
 
     void connectionLost(std::wstring const& faultDescription) override;
 

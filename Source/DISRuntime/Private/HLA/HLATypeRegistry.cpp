@@ -2,10 +2,10 @@
 
 #include "HLA/HlaTypeRegistry.h"
 
-UHLATypeRegistry::UHLATypeRegistry()
+HLATypeRegistry::HLATypeRegistry()
 {
 }
 
-UHLATypeRegistry::~UHLATypeRegistry()
+HLATypeRegistry::~HLATypeRegistry()
 {
 }

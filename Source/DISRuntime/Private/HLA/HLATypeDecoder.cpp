@@ -22,6 +22,15 @@ HLADecodedValue HLATypeDecoder::DecodeAttribute(const HLAObjectAttribute& Attrib
 	return FindAndDecodeDataType(AttributeToDecode.DataType, reader);
 }
 
+TypeDecoder::HLADecodedValue HLATypeDecoder::DecodeParameter(const HLAInteractionParameter& ParameterToDecode, const rti1516_2025::VariableLengthData& DataToDecode)
+{
+	const uint8_t* bytes = static_cast<const uint8_t*>(DataToDecode.data());
+
+	ByteReader reader = ByteReader(bytes, DataToDecode.size());
+
+	return FindAndDecodeDataType(ParameterToDecode.DataType, reader);
+}
+
 HLADecodedValue HLATypeDecoder::DecodeDataType(HLABaseType& DataTypeToDecode, ByteReader& Reader)
 {
 	switch (DataTypeToDecode.GetKind())

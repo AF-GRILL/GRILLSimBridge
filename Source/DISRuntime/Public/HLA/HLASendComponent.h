@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include <RTI/TypeDefs.h>
+
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "HLASendComponent.generated.h"
@@ -28,11 +30,14 @@ public:
 	// Sets default values for this component's properties
 	UHLASendComponent();
 
-	/**
-	 * The name of the class of this component's actor in the RTI.
-	 */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings")
-	FString RtiObjectClassName;
+	void ProvideAttributeValueUpdates(rti1516_2025::AttributeHandleSet const& Attributes);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings", 
+		meta = (Tooltip = "The full FOM class name for this HLA Object. Example object name: HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human"))
+	FString ObjectClassName;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings",
+		meta = (Tooltip = "The FOM attributes of the given class name for this HLA Object to publish. Example attribute types: Health, Marking, Spatial"))
+	TArray<FString> AttributesToPublish;
 
 	rti1516_2025::ObjectInstanceHandle* HlaObjectInstanceHandle;
 
@@ -43,6 +48,9 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
+	UFUNCTION()
+		void HandleFederationExecutionUpdated(bool InFederationExecution);
+
 	UHLARTISubsystem* RtiSubsystem;
 	bool Initialized = false;
 };

@@ -40,6 +40,8 @@ struct FInitialHLAConditions
 	}
 };
 
+//TODO: Should the Federate subsystem and RTI subsystem be combined? Initially kept separate to maintain all RTI info in between level swaps but Federate actor references need reset/remade after level swap...
+
 /**
  *
  */
@@ -59,12 +61,16 @@ public:
 
 	void AddFomXmlToRegistry(FString FilePath);
 	void AddObjectHandleActorMapping(FString RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor, TArray<FString> AttributesToSubscribeTo);
+	void AddInteractionParameterMapping(FString InteractionClassName, TArray<FString> ParametersToHandle);
 	void HandleAttributeUpdate(rti1516_2025::ObjectInstanceHandle ObjectToUpdate, rti1516_2025::AttributeHandle AttributeToUpdate, rti1516_2025::VariableLengthData UpdatedValue);
+	void ProvideAttributeValueUpdate(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes);
+	void ReceiveInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
+	void ReceiveDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 	void SpawnNewHLAEntity(rti1516_2025::ObjectInstanceHandle NewObjectInstance, rti1516_2025::ObjectClassHandle ObjectClass, std::wstring ObjectInstanceName);
 	bool AddHLAEntityToMap(rti1516_2025::ObjectInstanceHandle* NewObjectInstanceHandle, AActor* NewActor, FString NewObjectInstanceName);
 	bool RemoveHLAEntityFromMap(rti1516_2025::ObjectInstanceHandle* ObjectInstanceToRemove);
 
-	bool ConnectToRti(FFederateExecution FedEx, FRtiConfiguration RtiConnection);
+	void ConnectToRtiAndFederationExecution(FRtiConfiguration RtiConnection, FFederationExecution FedEx);
 
 	TSharedPtr<HLAFederateAmbassador> FederateAmbassador;
 	TMap<rti1516_2025::ObjectClassHandle*, TSoftClassPtr<AActor>> ObjectHandleClassMap;
@@ -77,9 +83,10 @@ protected:
 
 private:
 	UFUNCTION()
-		void HandleRtiConnectionUpdated(bool IsConnected);
+		void HandleFederationExecutionUpdated(bool InFederationExecution);
 
 	TMap<rti1516_2025::AttributeHandle*, HLAObjectAttribute> AttributeHandleMap;
+	TMap<rti1516_2025::ParameterHandle*, HLAInteractionParameter> ParameterHandleMap;
 
 	UWorld* WorldRef;
 	UHLARTISubsystem* RtiSubsystem;

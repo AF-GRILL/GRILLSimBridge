@@ -418,10 +418,12 @@ bool HLAFomManager::ParseFomInteractions(pugi::xml_node StartNode)
 	//Parse attributes
 	for (pugi::xml_node parameterNode : StartNode.children("parameter"))
 	{
-		newInteraction.Parameters.emplace_back(HLAInteractionParameter{ 
-			parameterNode.child("name").text().get(), 
-			parameterNode.child("dataType").text().get() 
-		});
+		HLAInteractionParameter newParameter{
+			parameterNode.child("name").text().get(),
+			parameterNode.child("dataType").text().get()
+		};
+
+		newInteraction.Parameters[newParameter.Name] = newParameter;
 	}
 
 	Registry->Interactions[newInteraction.Name] = newInteraction;

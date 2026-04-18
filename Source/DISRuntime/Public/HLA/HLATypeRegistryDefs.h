@@ -65,7 +65,7 @@ struct HLAInteraction
 {
     std::string Name;
 
-    std::vector<HLAInteractionParameter> Parameters;
+    std::unordered_map<std::string, HLAInteractionParameter> Parameters;
 };
 
 struct HLAFixedField

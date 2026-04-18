@@ -20,68 +20,68 @@ class DISRUNTIME_API HLAFederateAmbassador : public NullFederateAmbassador
 public:
     HLAFederateAmbassador(UHLAFederateSubsystem *FedSubsystem);
 
-    void connectionLost(std::wstring const& faultDescription) override;
+    void connectionLost(const std::wstring& faultDescription) override;
 
-    void federateResigned(std::wstring const& reasonForResignDescription) override;
+    void federateResigned(const std::wstring& reasonForResignDescription) override;
 
     //Federation Execution
-    void reportFederationExecutions(FederationExecutionInformationVector const& report) override;
-    void reportFederationExecutionMembers(std::wstring const& federationName, FederationExecutionMemberInformationVector const& report) override;
-    void reportFederationExecutionDoesNotExist(std::wstring const& federationName) override;
+    void reportFederationExecutions(const FederationExecutionInformationVector& report) override;
+    void reportFederationExecutionMembers(const std::wstring& federationName, const FederationExecutionMemberInformationVector& report) override;
+    void reportFederationExecutionDoesNotExist(const std::wstring& federationName) override;
 
 	//Synchronization
-    void synchronizationPointRegistrationSucceeded(std::wstring const& synchronizationPointLabel) override;
-    void synchronizationPointRegistrationFailed(std::wstring const& synchronizationPointLabel, SynchronizationPointFailureReason reason) override;
-    void announceSynchronizationPoint(std::wstring const& synchronizationPointLabel, VariableLengthData const& userSuppliedTag) override;
-    void federationSynchronized(std::wstring const& synchronizationPointLabel, FederateHandleSet const& failedToSyncSet) override;
+    void synchronizationPointRegistrationSucceeded(const std::wstring& synchronizationPointLabel) override;
+    void synchronizationPointRegistrationFailed(const std::wstring& synchronizationPointLabel, SynchronizationPointFailureReason reason) override;
+    void announceSynchronizationPoint(const std::wstring& synchronizationPointLabel, const VariableLengthData& userSuppliedTag) override;
+    void federationSynchronized(const std::wstring& synchronizationPointLabel, const FederateHandleSet& failedToSyncSet) override;
 
 	//Save
-    void initiateFederateSave(std::wstring const& label) override;
-    void initiateFederateSave(std::wstring const& label, LogicalTime const& time) override;
+    void initiateFederateSave(const std::wstring& label) override;
+    void initiateFederateSave(const std::wstring& label, const LogicalTime& time) override;
     void federationSaved() override;
     void federationNotSaved(SaveFailureReason reason) override;
-    void federationSaveStatusResponse(FederateHandleSaveStatusPairVector const& response) override;
+    void federationSaveStatusResponse(const FederateHandleSaveStatusPairVector& response) override;
 
 	//Federation Restoration
-    void requestFederationRestoreSucceeded(std::wstring const& label) override;
-    void requestFederationRestoreFailed(std::wstring const& label) override;
+    void requestFederationRestoreSucceeded(const std::wstring& label) override;
+    void requestFederationRestoreFailed(const std::wstring& label) override;
     void federationRestoreBegun() override;
-    void initiateFederateRestore(std::wstring const& label, std::wstring const& federateName, FederateHandle const& postRestoreFederateHandle) override;
+    void initiateFederateRestore(const std::wstring& label, const std::wstring& federateName, const FederateHandle& postRestoreFederateHandle) override;
     void federationRestored() override;
     void federationNotRestored(RestoreFailureReason reason) override;
-    void federationRestoreStatusResponse(FederateRestoreStatusVector const& response) override;
+    void federationRestoreStatusResponse(const FederateRestoreStatusVector& response) override;
 
 	/////////////////////////////////////
 	// Declaration Management Services //
 	/////////////////////////////////////
 
 	//Object Registration
-    void startRegistrationForObjectClass(ObjectClassHandle const& objectClass) override;
-    void stopRegistrationForObjectClass(ObjectClassHandle const& objectClass) override;
+    void startRegistrationForObjectClass(const ObjectClassHandle& objectClass) override;
+    void stopRegistrationForObjectClass(const ObjectClassHandle& objectClass) override;
 
 	//Toggle Interactions
-    void turnInteractionsOn(InteractionClassHandle const& interactionClass) override;
-    void turnInteractionsOff(InteractionClassHandle const& interactionClass) override;
+    void turnInteractionsOn(const InteractionClassHandle& interactionClass) override;
+    void turnInteractionsOff(const InteractionClassHandle& interactionClass) override;
 
 	////////////////////////////////
 	// Object Management Services //
 	////////////////////////////////
 
 	//Object Instance Name Reservation
-    void objectInstanceNameReservationSucceeded(std::wstring const& objectInstanceName) override;
-    void objectInstanceNameReservationFailed(std::wstring const& objectInstanceName) override;
-    void multipleObjectInstanceNameReservationSucceeded(std::set<std::wstring> const& objectInstanceNames) override;
-    void multipleObjectInstanceNameReservationFailed(std::set<std::wstring> const& objectInstanceNames) override;
+    void objectInstanceNameReservationSucceeded(const std::wstring& objectInstanceName) override;
+    void objectInstanceNameReservationFailed(const std::wstring& objectInstanceName) override;
+    void multipleObjectInstanceNameReservationSucceeded(const std::set<std::wstring>& objectInstanceNames) override;
+    void multipleObjectInstanceNameReservationFailed(const std::set<std::wstring>& objectInstanceNames) override;
 
 	//Discover Object
-    void discoverObjectInstance(ObjectInstanceHandle const& objectInstance, ObjectClassHandle const& objectClass, std::wstring const& objectInstanceName, FederateHandle const& producingFederate) override;
+    void discoverObjectInstance(const ObjectInstanceHandle& objectInstance, const ObjectClassHandle& objectClass, const std::wstring& objectInstanceName, const FederateHandle& producingFederate) override;
 
 	//Reflect Attributes
-    void provideAttributeValueUpdate(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes, VariableLengthData const& userSuppliedTag) override;
-    void reflectAttributeValues(ObjectInstanceHandle const& objectInstance, AttributeHandleValueMap const& attributeValues, VariableLengthData const& userSuppliedTag, TransportationTypeHandle const& transportationType,
-        FederateHandle const& producingFederate, RegionHandleSet const* optionalSentRegions) override;
-    void reflectAttributeValues(ObjectInstanceHandle const& objectInstance, AttributeHandleValueMap const& attributeValues, VariableLengthData const& userSuppliedTag, TransportationTypeHandle const& transportationType,
-        FederateHandle const& producingFederate, RegionHandleSet const* optionalSentRegions, LogicalTime const& time, OrderType sentOrderType, OrderType receivedOrderType, MessageRetractionHandle const* optionalRetraction) override
+    void provideAttributeValueUpdate(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes, const VariableLengthData& userSuppliedTag) override;
+    void reflectAttributeValues(const ObjectInstanceHandle& objectInstance, const AttributeHandleValueMap& attributeValues, const VariableLengthData& userSuppliedTag, const TransportationTypeHandle& transportationType,
+        const FederateHandle& producingFederate, const RegionHandleSet* optionalSentRegions) override;
+    void reflectAttributeValues(const ObjectInstanceHandle& objectInstance, const AttributeHandleValueMap& attributeValues, const VariableLengthData& userSuppliedTag, const TransportationTypeHandle& transportationType,
+        const FederateHandle& producingFederate, const RegionHandleSet* optionalSentRegions, const LogicalTime& time, OrderType sentOrderType, OrderType receivedOrderType, const MessageRetractionHandle* optionalRetraction) override
     {
         reflectAttributeValues(
             objectInstance, attributeValues, userSuppliedTag, transportationType, producingFederate,
@@ -89,71 +89,71 @@ public:
     };
 
 	//Receive Interaction
-    void receiveInteraction(InteractionClassHandle const& interactionClass, ParameterHandleValueMap const& parameterValues, VariableLengthData const& userSuppliedTag, TransportationTypeHandle const& transportationType,
-        FederateHandle const& producingFederate, const RegionHandleSet* optionalSentRegions) override;
-    void receiveInteraction(InteractionClassHandle const& interactionClass, ParameterHandleValueMap const& parameterValues, VariableLengthData const& userSuppliedTag, TransportationTypeHandle const& transportationType,
-        FederateHandle const& producingFederate, RegionHandleSet const* optionalSentRegions, LogicalTime const& time, OrderType sentOrderType, OrderType receivedOrderType, MessageRetractionHandle const* optionalRetraction) override
+    void receiveInteraction(const InteractionClassHandle& interactionClass, const ParameterHandleValueMap& parameterValues, const VariableLengthData& userSuppliedTag, const TransportationTypeHandle& transportationType,
+        const FederateHandle& producingFederate, const RegionHandleSet* optionalSentRegions) override;
+    void receiveInteraction(const InteractionClassHandle& interactionClass, const ParameterHandleValueMap& parameterValues, const VariableLengthData& userSuppliedTag, const TransportationTypeHandle& transportationType,
+        const FederateHandle& producingFederate, const RegionHandleSet* optionalSentRegions, const LogicalTime& time, OrderType sentOrderType, OrderType receivedOrderType, const MessageRetractionHandle* optionalRetraction) override
     {
         receiveInteraction(interactionClass, parameterValues, userSuppliedTag, transportationType, producingFederate,
             optionalSentRegions);
     };
-    void receiveDirectedInteraction(InteractionClassHandle const& interactionClass, ObjectInstanceHandle const& objectInstance, ParameterHandleValueMap const& parameterValues, VariableLengthData const& userSuppliedTag,
-        TransportationTypeHandle const& transportationType, FederateHandle const& producingFederate) override;
-    void receiveDirectedInteraction(InteractionClassHandle const& interactionClass, ObjectInstanceHandle const& objectInstance, ParameterHandleValueMap const& parameterValues, VariableLengthData const& userSuppliedTag,
-        TransportationTypeHandle const& transportationType, FederateHandle const& producingFederate, LogicalTime const& time, OrderType sentOrderType, OrderType receivedOrderType, MessageRetractionHandle const* optionalRetraction) override
+    void receiveDirectedInteraction(const InteractionClassHandle& interactionClass, const ObjectInstanceHandle& objectInstance, const ParameterHandleValueMap& parameterValues, const VariableLengthData& userSuppliedTag,
+        const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate) override;
+    void receiveDirectedInteraction(const InteractionClassHandle& interactionClass, const ObjectInstanceHandle& objectInstance, const ParameterHandleValueMap& parameterValues, const VariableLengthData& userSuppliedTag,
+        const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate, const LogicalTime& time, OrderType sentOrderType, OrderType receivedOrderType, const MessageRetractionHandle* optionalRetraction) override
     {
         receiveDirectedInteraction(interactionClass, objectInstance, parameterValues, userSuppliedTag, transportationType,
             producingFederate);
     };
 
 	//Remove Object
-    void removeObjectInstance(ObjectInstanceHandle const& objectInstance, VariableLengthData const& userSuppliedTag, FederateHandle const& producingFederate) override;
-    void removeObjectInstance(ObjectInstanceHandle const& objectInstance, VariableLengthData const& userSuppliedTag, FederateHandle const& producingFederate, LogicalTime const& time,
-        OrderType sentOrderType, OrderType receivedOrderType, MessageRetractionHandle const* optionalRetraction) override
+    void removeObjectInstance(const ObjectInstanceHandle& objectInstance, const VariableLengthData& userSuppliedTag, const FederateHandle& producingFederate) override;
+    void removeObjectInstance(const ObjectInstanceHandle& objectInstance, const VariableLengthData& userSuppliedTag, const FederateHandle& producingFederate, const LogicalTime& time,
+        OrderType sentOrderType, OrderType receivedOrderType, const MessageRetractionHandle* optionalRetraction) override
     {
         removeObjectInstance(objectInstance, userSuppliedTag, producingFederate);
     };
 
 	//Attribute Scope
-    void attributesInScope(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes) override;
-    void attributesOutOfScope(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes) override;
+    void attributesInScope(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes) override;
+    void attributesOutOfScope(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes) override;
 
 	//Toggle Object Updates
-    void turnUpdatesOnForObjectInstance(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes) override;
-    void turnUpdatesOnForObjectInstance(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes, std::wstring const& updateRateDesignator) override;
-    void turnUpdatesOffForObjectInstance(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes) override;
+    void turnUpdatesOnForObjectInstance(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes) override;
+    void turnUpdatesOnForObjectInstance(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes, const std::wstring& updateRateDesignator) override;
+    void turnUpdatesOffForObjectInstance(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes) override;
 
 	//Transportation Type
-    void confirmAttributeTransportationTypeChange(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes, TransportationTypeHandle const& transportationType) override;
-    void reportAttributeTransportationType(ObjectInstanceHandle const& objectInstance, AttributeHandle const& attribute, TransportationTypeHandle const& transportationType) override;
-    void confirmInteractionTransportationTypeChange(InteractionClassHandle const& interactionClass, TransportationTypeHandle const& transportationType) override;
-    void reportInteractionTransportationType(FederateHandle const& federate, InteractionClassHandle const& interactionClass, TransportationTypeHandle const& transportationType) override;
+    void confirmAttributeTransportationTypeChange(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes, const TransportationTypeHandle& transportationType) override;
+    void reportAttributeTransportationType(const ObjectInstanceHandle& objectInstance, const AttributeHandle& attribute, const TransportationTypeHandle& transportationType) override;
+    void confirmInteractionTransportationTypeChange(const InteractionClassHandle& interactionClass, const TransportationTypeHandle& transportationType) override;
+    void reportInteractionTransportationType(const FederateHandle& federate, const InteractionClassHandle& interactionClass, const TransportationTypeHandle& transportationType) override;
 
 	///////////////////////////////////
 	// Ownership Management Services //
 	///////////////////////////////////
 
 	//Attribute Ownership
-    void requestAttributeOwnershipAssumption(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& offeredAttributes, VariableLengthData const& userSuppliedTag) override;
-    void requestDivestitureConfirmation(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& releasedAttributes, VariableLengthData const& userSuppliedTag) override;
-    void attributeOwnershipAcquisitionNotification(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& securedAttributes, VariableLengthData const& userSuppliedTag) override;
-    void attributeOwnershipUnavailable(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes, VariableLengthData const& userSuppliedTag) override;
-    void requestAttributeOwnershipRelease(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& candidateAttributes, VariableLengthData const& userSuppliedTag) override;
-    void confirmAttributeOwnershipAcquisitionCancellation(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes) override;
-    void informAttributeOwnership(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes, FederateHandle const& owner) override;
-    void attributeIsNotOwned(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes) override;
-    void attributeIsOwnedByRTI(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes) override;
+    void requestAttributeOwnershipAssumption(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& offeredAttributes, const VariableLengthData& userSuppliedTag) override;
+    void requestDivestitureConfirmation(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& releasedAttributes, const VariableLengthData& userSuppliedTag) override;
+    void attributeOwnershipAcquisitionNotification(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& securedAttributes, const VariableLengthData& userSuppliedTag) override;
+    void attributeOwnershipUnavailable(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes, const VariableLengthData& userSuppliedTag) override;
+    void requestAttributeOwnershipRelease(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& candidateAttributes, const VariableLengthData& userSuppliedTag) override;
+    void confirmAttributeOwnershipAcquisitionCancellation(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes) override;
+    void informAttributeOwnership(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes, const FederateHandle& owner) override;
+    void attributeIsNotOwned(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes) override;
+    void attributeIsOwnedByRTI(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes) override;
 
 	//////////////////////////////
 	// Time Management Services //
 	//////////////////////////////
 
 	//Time
-    void timeRegulationEnabled(LogicalTime const& time) override;
-    void timeConstrainedEnabled(LogicalTime const& time) override;
-    void flushQueueGrant(LogicalTime const& time, LogicalTime const& optimisticTime) override;
-    void timeAdvanceGrant(LogicalTime const& time) override;
-    void requestRetraction(MessageRetractionHandle const& retraction) override;
+    void timeRegulationEnabled(const LogicalTime& time) override;
+    void timeConstrainedEnabled(const LogicalTime& time) override;
+    void flushQueueGrant(const LogicalTime& time, const LogicalTime& optimisticTime) override;
+    void timeAdvanceGrant(const LogicalTime& time) override;
+    void requestRetraction(const MessageRetractionHandle& retraction) override;
 
 	double federateTime = 0.0;
 	double federateLookahead = 1.0;

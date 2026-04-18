@@ -8,7 +8,6 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "HLA/HLAFederateSubsystem.h"
-#include "HLA/HLAObjectHandleMappings.h"
 
 DEFINE_LOG_CATEGORY(LogDistributedGameManager);
 
@@ -77,7 +76,7 @@ void ADistributedGameManager::BeginPlay()
 
 	if (AutoConnectRTI)
 	{
-		hlaFedSubsystem->ConnectToRti(FederateExecution, RtiConfiguration);
+		hlaFedSubsystem->ConnectToRtiAndFederationExecution(RtiConfiguration, FederationExecution);
 	}
 
 	DisEntityManager = GetWorld()->GetSubsystem<UDISEntityManager>();

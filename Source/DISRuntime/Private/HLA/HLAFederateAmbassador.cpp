@@ -10,47 +10,47 @@ HLAFederateAmbassador::HLAFederateAmbassador(UHLAFederateSubsystem *FedSubsystem
 	FederateSubsystem = FedSubsystem;
 }
 
-void HLAFederateAmbassador::connectionLost(std::wstring const& faultDescription)
+void HLAFederateAmbassador::connectionLost(const std::wstring& faultDescription)
 {
 }
 
-void HLAFederateAmbassador::federateResigned(std::wstring const& reasonForResignDescription)
+void HLAFederateAmbassador::federateResigned(const std::wstring& reasonForResignDescription)
 {
 }
 
-void HLAFederateAmbassador::reportFederationExecutions(FederationExecutionInformationVector const& report)
+void HLAFederateAmbassador::reportFederationExecutions(const FederationExecutionInformationVector& report)
 {
 }
 
-void HLAFederateAmbassador::reportFederationExecutionMembers(std::wstring const& federationName, FederationExecutionMemberInformationVector const& report)
+void HLAFederateAmbassador::reportFederationExecutionMembers(const std::wstring& federationName, const FederationExecutionMemberInformationVector& report)
 {
 }
 
-void HLAFederateAmbassador::reportFederationExecutionDoesNotExist(std::wstring const& federationName)
+void HLAFederateAmbassador::reportFederationExecutionDoesNotExist(const std::wstring& federationName)
 {
 }
 
-void HLAFederateAmbassador::synchronizationPointRegistrationSucceeded(std::wstring const& synchronizationPointLabel)
+void HLAFederateAmbassador::synchronizationPointRegistrationSucceeded(const std::wstring& synchronizationPointLabel)
 {
 }
 
-void HLAFederateAmbassador::synchronizationPointRegistrationFailed(std::wstring const& synchronizationPointLabel, SynchronizationPointFailureReason reason)
+void HLAFederateAmbassador::synchronizationPointRegistrationFailed(const std::wstring& synchronizationPointLabel, SynchronizationPointFailureReason reason)
 {
 }
 
-void HLAFederateAmbassador::announceSynchronizationPoint(std::wstring const& synchronizationPointLabel, VariableLengthData const& userSuppliedTag)
+void HLAFederateAmbassador::announceSynchronizationPoint(const std::wstring& synchronizationPointLabel, const VariableLengthData& userSuppliedTag)
 {
 }
 
-void HLAFederateAmbassador::federationSynchronized(std::wstring const& synchronizationPointLabel, FederateHandleSet const& failedToSyncSet)
+void HLAFederateAmbassador::federationSynchronized(const std::wstring& synchronizationPointLabel, const FederateHandleSet& failedToSyncSet)
 {
 }
 
-void HLAFederateAmbassador::initiateFederateSave(std::wstring const& label)
+void HLAFederateAmbassador::initiateFederateSave(const std::wstring& label)
 {
 }
 
-void HLAFederateAmbassador::initiateFederateSave(std::wstring const& label, LogicalTime const& time)
+void HLAFederateAmbassador::initiateFederateSave(const std::wstring& label, const LogicalTime& time)
 {
 }
 
@@ -62,15 +62,15 @@ void HLAFederateAmbassador::federationNotSaved(SaveFailureReason reason)
 {
 }
 
-void HLAFederateAmbassador::federationSaveStatusResponse(FederateHandleSaveStatusPairVector const& response)
+void HLAFederateAmbassador::federationSaveStatusResponse(const FederateHandleSaveStatusPairVector& response)
 {
 }
 
-void HLAFederateAmbassador::requestFederationRestoreSucceeded(std::wstring const& label)
+void HLAFederateAmbassador::requestFederationRestoreSucceeded(const std::wstring& label)
 {
 }
 
-void HLAFederateAmbassador::requestFederationRestoreFailed(std::wstring const& label)
+void HLAFederateAmbassador::requestFederationRestoreFailed(const std::wstring& label)
 {
 }
 
@@ -78,7 +78,7 @@ void HLAFederateAmbassador::federationRestoreBegun()
 {
 }
 
-void HLAFederateAmbassador::initiateFederateRestore(std::wstring const& label, std::wstring const& federateName, FederateHandle const& postRestoreFederateHandle)
+void HLAFederateAmbassador::initiateFederateRestore(const std::wstring& label, const std::wstring& federateName, const FederateHandle& postRestoreFederateHandle)
 {
 }
 
@@ -90,52 +90,53 @@ void HLAFederateAmbassador::federationNotRestored(RestoreFailureReason reason)
 {
 }
 
-void HLAFederateAmbassador::federationRestoreStatusResponse(FederateRestoreStatusVector const& response)
+void HLAFederateAmbassador::federationRestoreStatusResponse(const FederateRestoreStatusVector& response)
 {
 }
 
-void HLAFederateAmbassador::startRegistrationForObjectClass(ObjectClassHandle const& objectClass)
+void HLAFederateAmbassador::startRegistrationForObjectClass(const ObjectClassHandle& objectClass)
 {
 }
 
-void HLAFederateAmbassador::stopRegistrationForObjectClass(ObjectClassHandle const& objectClass)
+void HLAFederateAmbassador::stopRegistrationForObjectClass(const ObjectClassHandle& objectClass)
 {
 }
 
-void HLAFederateAmbassador::turnInteractionsOn(InteractionClassHandle const& interactionClass)
+void HLAFederateAmbassador::turnInteractionsOn(const InteractionClassHandle& interactionClass)
 {
 }
 
-void HLAFederateAmbassador::turnInteractionsOff(InteractionClassHandle const& interactionClass)
+void HLAFederateAmbassador::turnInteractionsOff(const InteractionClassHandle& interactionClass)
 {
 }
 
-void HLAFederateAmbassador::objectInstanceNameReservationSucceeded(std::wstring const& objectInstanceName)
+void HLAFederateAmbassador::objectInstanceNameReservationSucceeded(const std::wstring& objectInstanceName)
 {
 }
 
-void HLAFederateAmbassador::objectInstanceNameReservationFailed(std::wstring const& objectInstanceName)
+void HLAFederateAmbassador::objectInstanceNameReservationFailed(const std::wstring& objectInstanceName)
 {
 }
 
-void HLAFederateAmbassador::multipleObjectInstanceNameReservationSucceeded(std::set<std::wstring> const& objectInstanceNames)
+void HLAFederateAmbassador::multipleObjectInstanceNameReservationSucceeded(const std::set<std::wstring>& objectInstanceNames)
 {
 }
 
-void HLAFederateAmbassador::multipleObjectInstanceNameReservationFailed(std::set<std::wstring> const& objectInstanceNames)
+void HLAFederateAmbassador::multipleObjectInstanceNameReservationFailed(const std::set<std::wstring>& objectInstanceNames)
 {
 }
 
-void HLAFederateAmbassador::discoverObjectInstance(ObjectInstanceHandle const& objectInstance, ObjectClassHandle const& objectClass, std::wstring const& objectInstanceName, FederateHandle const& producingFederate)
+void HLAFederateAmbassador::discoverObjectInstance(const ObjectInstanceHandle& objectInstance, const ObjectClassHandle& objectClass, const std::wstring& objectInstanceName, const FederateHandle& producingFederate)
 {
 	FederateSubsystem->SpawnNewHLAEntity(objectInstance, objectClass, objectInstanceName);
 }
 
-void HLAFederateAmbassador::provideAttributeValueUpdate(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes, VariableLengthData const& userSuppliedTag)
+void HLAFederateAmbassador::provideAttributeValueUpdate(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes, const VariableLengthData& userSuppliedTag)
 {
+	FederateSubsystem->ProvideAttributeValueUpdate(objectInstance, attributes);
 }
 
-void HLAFederateAmbassador::reflectAttributeValues(ObjectInstanceHandle const& objectInstance, AttributeHandleValueMap const& attributeValues, VariableLengthData const& userSuppliedTag, TransportationTypeHandle const& transportationType, FederateHandle const& producingFederate, RegionHandleSet const* optionalSentRegions)
+void HLAFederateAmbassador::reflectAttributeValues(const ObjectInstanceHandle& objectInstance, const AttributeHandleValueMap& attributeValues, const VariableLengthData& userSuppliedTag, const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate, const RegionHandleSet* optionalSentRegions)
 {
 	for (const auto& pair : attributeValues)
 	{
@@ -143,106 +144,108 @@ void HLAFederateAmbassador::reflectAttributeValues(ObjectInstanceHandle const& o
 	}
 }
 
-void HLAFederateAmbassador::receiveInteraction(InteractionClassHandle const& interactionClass, ParameterHandleValueMap const& parameterValues, VariableLengthData const& userSuppliedTag, TransportationTypeHandle const& transportationType, FederateHandle const& producingFederate, const RegionHandleSet* optionalSentRegions)
+void HLAFederateAmbassador::receiveInteraction(const InteractionClassHandle& interactionClass, const ParameterHandleValueMap& parameterValues, const VariableLengthData& userSuppliedTag, const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate, const RegionHandleSet* optionalSentRegions)
+{
+	FederateSubsystem->ReceiveInteraction(interactionClass, parameterValues);
+}
+
+void HLAFederateAmbassador::receiveDirectedInteraction(const InteractionClassHandle& interactionClass, const ObjectInstanceHandle& objectInstance, const ParameterHandleValueMap& parameterValues, const VariableLengthData& userSuppliedTag, const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate)
+{
+	FederateSubsystem->ReceiveDirectedInteraction(interactionClass, objectInstance, parameterValues);
+}
+
+void HLAFederateAmbassador::removeObjectInstance(const ObjectInstanceHandle& objectInstance, const VariableLengthData& userSuppliedTag, const FederateHandle& producingFederate)
 {
 }
 
-void HLAFederateAmbassador::receiveDirectedInteraction(InteractionClassHandle const& interactionClass, ObjectInstanceHandle const& objectInstance, ParameterHandleValueMap const& parameterValues, VariableLengthData const& userSuppliedTag, TransportationTypeHandle const& transportationType, FederateHandle const& producingFederate)
+void HLAFederateAmbassador::attributesInScope(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes)
 {
 }
 
-void HLAFederateAmbassador::removeObjectInstance(ObjectInstanceHandle const& objectInstance, VariableLengthData const& userSuppliedTag, FederateHandle const& producingFederate)
+void HLAFederateAmbassador::attributesOutOfScope(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes)
 {
 }
 
-void HLAFederateAmbassador::attributesInScope(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes)
+void HLAFederateAmbassador::turnUpdatesOnForObjectInstance(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes)
 {
 }
 
-void HLAFederateAmbassador::attributesOutOfScope(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes)
+void HLAFederateAmbassador::turnUpdatesOnForObjectInstance(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes, const std::wstring& updateRateDesignator)
 {
 }
 
-void HLAFederateAmbassador::turnUpdatesOnForObjectInstance(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes)
+void HLAFederateAmbassador::turnUpdatesOffForObjectInstance(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes)
 {
 }
 
-void HLAFederateAmbassador::turnUpdatesOnForObjectInstance(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes, std::wstring const& updateRateDesignator)
+void HLAFederateAmbassador::confirmAttributeTransportationTypeChange(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes, const TransportationTypeHandle& transportationType)
 {
 }
 
-void HLAFederateAmbassador::turnUpdatesOffForObjectInstance(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes)
+void HLAFederateAmbassador::reportAttributeTransportationType(const ObjectInstanceHandle& objectInstance, const AttributeHandle& attribute, const TransportationTypeHandle& transportationType)
 {
 }
 
-void HLAFederateAmbassador::confirmAttributeTransportationTypeChange(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes, TransportationTypeHandle const& transportationType)
+void HLAFederateAmbassador::confirmInteractionTransportationTypeChange(const InteractionClassHandle& interactionClass, const TransportationTypeHandle& transportationType)
 {
 }
 
-void HLAFederateAmbassador::reportAttributeTransportationType(ObjectInstanceHandle const& objectInstance, AttributeHandle const& attribute, TransportationTypeHandle const& transportationType)
+void HLAFederateAmbassador::reportInteractionTransportationType(const FederateHandle& federate, const InteractionClassHandle& interactionClass, const TransportationTypeHandle& transportationType)
 {
 }
 
-void HLAFederateAmbassador::confirmInteractionTransportationTypeChange(InteractionClassHandle const& interactionClass, TransportationTypeHandle const& transportationType)
+void HLAFederateAmbassador::requestAttributeOwnershipAssumption(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& offeredAttributes, const VariableLengthData& userSuppliedTag)
 {
 }
 
-void HLAFederateAmbassador::reportInteractionTransportationType(FederateHandle const& federate, InteractionClassHandle const& interactionClass, TransportationTypeHandle const& transportationType)
+void HLAFederateAmbassador::requestDivestitureConfirmation(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& releasedAttributes, const VariableLengthData& userSuppliedTag)
 {
 }
 
-void HLAFederateAmbassador::requestAttributeOwnershipAssumption(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& offeredAttributes, VariableLengthData const& userSuppliedTag)
+void HLAFederateAmbassador::attributeOwnershipAcquisitionNotification(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& securedAttributes, const VariableLengthData& userSuppliedTag)
 {
 }
 
-void HLAFederateAmbassador::requestDivestitureConfirmation(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& releasedAttributes, VariableLengthData const& userSuppliedTag)
+void HLAFederateAmbassador::attributeOwnershipUnavailable(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes, const VariableLengthData& userSuppliedTag)
 {
 }
 
-void HLAFederateAmbassador::attributeOwnershipAcquisitionNotification(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& securedAttributes, VariableLengthData const& userSuppliedTag)
+void HLAFederateAmbassador::requestAttributeOwnershipRelease(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& candidateAttributes, const VariableLengthData& userSuppliedTag)
 {
 }
 
-void HLAFederateAmbassador::attributeOwnershipUnavailable(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes, VariableLengthData const& userSuppliedTag)
+void HLAFederateAmbassador::confirmAttributeOwnershipAcquisitionCancellation(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes)
 {
 }
 
-void HLAFederateAmbassador::requestAttributeOwnershipRelease(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& candidateAttributes, VariableLengthData const& userSuppliedTag)
+void HLAFederateAmbassador::informAttributeOwnership(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes, const FederateHandle& owner)
 {
 }
 
-void HLAFederateAmbassador::confirmAttributeOwnershipAcquisitionCancellation(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes)
+void HLAFederateAmbassador::attributeIsNotOwned(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes)
 {
 }
 
-void HLAFederateAmbassador::informAttributeOwnership(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes, FederateHandle const& owner)
+void HLAFederateAmbassador::attributeIsOwnedByRTI(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes)
 {
 }
 
-void HLAFederateAmbassador::attributeIsNotOwned(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes)
+void HLAFederateAmbassador::timeRegulationEnabled(const LogicalTime& time)
 {
 }
 
-void HLAFederateAmbassador::attributeIsOwnedByRTI(ObjectInstanceHandle const& objectInstance, AttributeHandleSet const& attributes)
+void HLAFederateAmbassador::timeConstrainedEnabled(const LogicalTime& time)
 {
 }
 
-void HLAFederateAmbassador::timeRegulationEnabled(LogicalTime const& time)
+void HLAFederateAmbassador::flushQueueGrant(const LogicalTime& time, const LogicalTime& optimisticTime)
 {
 }
 
-void HLAFederateAmbassador::timeConstrainedEnabled(LogicalTime const& time)
+void HLAFederateAmbassador::timeAdvanceGrant(const LogicalTime& time)
 {
 }
 
-void HLAFederateAmbassador::flushQueueGrant(LogicalTime const& time, LogicalTime const& optimisticTime)
-{
-}
-
-void HLAFederateAmbassador::timeAdvanceGrant(LogicalTime const& time)
-{
-}
-
-void HLAFederateAmbassador::requestRetraction(MessageRetractionHandle const& retraction)
+void HLAFederateAmbassador::requestRetraction(const MessageRetractionHandle& retraction)
 {
 }

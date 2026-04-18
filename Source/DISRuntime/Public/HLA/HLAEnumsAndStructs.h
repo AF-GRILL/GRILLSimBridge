@@ -9,28 +9,29 @@
 #include "HLAEnumsAndStructs.generated.h"
 
 USTRUCT(BlueprintType)
-struct FFederateExecution
+struct FFederationExecution
 {
     GENERATED_BODY()
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
-    FString FederateName = "Unreal Engine Federate";
+    FString FederateName = "GRILL Federate";
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
-    FString FederateType = "GRILL Federate";
+    FString FederateType = "Unreal Engine Federate";
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
-    FString FederationName;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+    FString FederationName = "GRILL Unreal Federation";
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs",
+        meta = (DisplayName = "Additional FOM Modules", Tooltip = "The file paths on the RTI machine for the FOMs associated with this Federation Execution."))
     TArray<FString> AdditionalFomModules;
 
-    FFederateExecution()
+    FFederationExecution()
     {
-        FederateName = "Unreal Engine Federate";
-        FederateType = "GRILL Federate";
-        FederationName = "";
+        FederateName = "GRILL Federate";
+        FederateType = "Unreal Engine Federate";
+        FederationName = "GRILL Unreal Federation";
         AdditionalFomModules = TArray<FString>();
     }
 
-    FFederateExecution(FString FederateName, FString FederateType, FString FederationName, TArray<FString> AdditionalFomModules)
+    FFederationExecution(FString FederateName, FString FederateType, FString FederationName, TArray<FString> AdditionalFomModules)
     {
         this->FederateName = FederateName;
         this->FederateType = FederateType;

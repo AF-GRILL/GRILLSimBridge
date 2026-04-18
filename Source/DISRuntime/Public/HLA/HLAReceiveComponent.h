@@ -29,12 +29,7 @@ public:
 	virtual void InitializeComponent() override;
 
 	void HandleAttributeUpdate(rti1516_2025::AttributeHandle AttributeToUpdate, std::string AttributeName, TypeDecoder::HLADecodedValue DecodedValue);
-
-	/**
-	 * The name of the class of this component's actor in the RTI.
-	 */
-	/*UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Receive Component|HLA Settings")
-	FString RtiObjectClassName;*/
+	void HandleDirectedInteraction(TArray<TypeDecoder::HLADecodedValue> ParameterValues);
 
 	rti1516_2025::ObjectInstanceHandle* HlaObjectInstanceHandle;
 

@@ -13,7 +13,7 @@
 //Forward declarations
 class UDISEntityManager;
 class UDISClassEnumMappings;
-class UHLAObjectHandleMappings;
+class UHLASubscriptionMappings;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogDistributedGameManager, Log, All);
 
@@ -80,8 +80,8 @@ public:
 		Meta = (DisplayName = "DIS Enumeration Mapping", Tooltip = "The DIS Enumeration Mapping to use for this manager. This dictates the entity enumerations that will be recognized and managed by this DIS Game Manager."))
 		UDISClassEnumMappings* DISClassEnum;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA",
-		Meta = (DisplayName = "HLA Object Handle Mapping", Tooltip = "The HLA Object Handle Mapping to use for this manager. This dictates the RTI object handles that will be recognized and managed by this DIS Game Manager."))
-		UHLAObjectHandleMappings* HLAObjectHandles;
+		Meta = (DisplayName = "HLA Subscription Mapping", Tooltip = "The HLA Object Handle Mapping to use for this manager. This dictates the RTI object handles that will be recognized and managed by this DIS Game Manager."))
+		UHLASubscriptionMappings* HLASubscriptionMappings;
 
 	UFUNCTION(BlueprintPure, Category = "GRILL DIS|DIS")
 		int32 GetExerciseID();
@@ -115,13 +115,13 @@ protected:
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA", 
 		meta = (DisplayName = "FOM XML File Paths", FilePathFilter="xml"))
 		TArray<FFilePath> FomXmlFilePaths;
-	//Whether or not to auto connect send sockets
+	//Whether or not to auto connect to an RTI
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA|Networking")
 		bool AutoConnectRTI;
-	//Federate Execution to auto connect to
+	//Federation Execution to auto join
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA|Networking",
 		meta = (EditCondition = "AutoConnectRTI"))
-	FFederateExecution FederateExecution;
+	FFederationExecution FederationExecution;
 	//RTI to auto connect to
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA|Networking",
 		meta = (DisplayName = "RTI Configuration", EditCondition = "AutoConnectRTI"))

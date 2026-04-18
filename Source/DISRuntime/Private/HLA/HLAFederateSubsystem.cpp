@@ -3,12 +3,13 @@
 #include "HLA/HLAFederateSubsystem.h"
 #include "HLA/HLAFederateAmbassador.h"
 #include "HLA/HLAReceiveComponent.h"
+#include "HLA/HLASendComponent.h"
 #include "HLA/HLAInterface.h"
 #include "HLA/HLARTISubsystem.h"
 #include "HLA/HLAFomManager.h"
 #include "HLA/HLATypeDecoder.h"
 #include "HLA/HLATypeDecoderValues.h"
-#include "HLA/HLAObjectHandleMappings.h"
+#include "HLA/HLASubscriptionMappings.h"
 #include "DistributedGameManager.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -40,27 +41,31 @@ void UHLAFederateSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	WorldRef = &InWorld;
 
 	RtiSubsystem = WorldRef->GetGameInstance()->GetSubsystem<UHLARTISubsystem>();
-	RtiSubsystem->OnRtiConnectionUpdated.AddDynamic(this, &UHLAFederateSubsystem::HandleRtiConnectionUpdated);
+	RtiSubsystem->OnFederationExecutionUpdated.AddDynamic(this, &UHLAFederateSubsystem::HandleFederationExecutionUpdated);
 
-	if (RtiSubsystem->RtiConnected)
+	if (RtiSubsystem->JoinedExecution)
 	{
-		HandleRtiConnectionUpdated(true);
+		HandleFederationExecutionUpdated(true);
 	}
 }
 
-void UHLAFederateSubsystem::HandleRtiConnectionUpdated(bool IsConnected)
+void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationExecution)
 {
-	if (IsConnected && ObjectHandleClassMap.IsEmpty())
+	if (InFederationExecution && ObjectHandleClassMap.IsEmpty())
 	{
 		ADistributedGameManager* DistributedGameManager = ADistributedGameManager::GetDistributedGameManager(Cast<UObject>(WorldRef));
 		if (DistributedGameManager)
 		{
-			UHLAObjectHandleMappings* hlaObjectHandles = DistributedGameManager->HLAObjectHandles;
-			if (hlaObjectHandles)
+			UHLASubscriptionMappings* hlaSubscriptions = DistributedGameManager->HLASubscriptionMappings;
+			if (hlaSubscriptions)
 			{
-				for (const FHLAObjectActorStruct& HLAMapping : hlaObjectHandles->HLAObjectActorArray)
+				for (const FHLAObjectSubscription& hlaObjectSubscription : hlaSubscriptions->HLAObjectSubscriptions)
 				{
-					AddObjectHandleActorMapping(HLAMapping.RtiObjectClassName, HLAMapping.HLAObject, HLAMapping.AttributesToSubscribeTo);
+					AddObjectHandleActorMapping(hlaObjectSubscription.ObjectClassName, hlaObjectSubscription.HLAObject, hlaObjectSubscription.AttributesToSubscribeTo);
+				}
+				for (const FHLAInteractionSubscription& hlaInteractionSubscription : hlaSubscriptions->HLAInteractionSubscriptions)
+				{
+					AddInteractionParameterMapping(hlaInteractionSubscription.InteractionClassName, hlaInteractionSubscription.ParametersToHandle);
 				}
 			}
 			else
@@ -99,6 +104,12 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 	{
 		//UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle to Actor mapping was not added due to: %s"), *FString(ex.what().c_str()));
 		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle to Actor mapping was not added."));
+		return;
+	}
+
+	if (objectHandle == ObjectClassHandle())
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle was not found. Actor mapping was not added."));
 		return;
 	}
 
@@ -149,8 +160,68 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 	//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
 	catch ([[maybe_unused]] const Exception& ex)
 	{
-		//UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to object class attributes for object %s to due to: %s"), *RtiObjectClassName, *FString(ex.what().c_str()));
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to object class attributes for object %s to."), *RtiObjectClassName);
+		//UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to object class attributes for object %s due to: %s"), *RtiObjectClassName, *FString(ex.what().c_str()));
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to object class attributes for object %s."), *RtiObjectClassName);
+	}
+}
+
+void UHLAFederateSubsystem::AddInteractionParameterMapping(FString InteractionClassName, TArray<FString> ParametersToSubscribeTo)
+{
+	InteractionClassHandle interactionHandle;
+	try
+	{
+		interactionHandle = RtiSubsystem->GetInteractionClassHandle(InteractionClassName);
+	}
+	//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
+	catch ([[maybe_unused]] const Exception& ex)
+	{
+		//UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction Class Handle was not found due to: %s"), *FString(ex.what().c_str()));
+		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction Class Handle was not found."));
+		return;
+	}
+
+	if (interactionHandle == InteractionClassHandle())
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction Handle was not found. Parameter mappings were not added."));
+		return;
+	}
+
+	//Load interaction info from the registry
+	auto interactionRegistryEntry = FomManager->Registry->Interactions.find(std::string(TCHAR_TO_UTF8(*InteractionClassName)));
+
+	for (const FString& parameterName : ParametersToSubscribeTo)
+	{
+		try
+		{
+			ParameterHandle newParameterHandle = RtiSubsystem->GetParameterHandle(interactionHandle, parameterName);
+
+			//Look up interaction parameter in registry and store in map for future decoding 
+			if (interactionRegistryEntry != FomManager->Registry->Interactions.end())
+			{
+				if (const auto& parameterRegistryEntry = interactionRegistryEntry->second.Parameters.find(std::string(TCHAR_TO_UTF8(*parameterName))); parameterRegistryEntry != interactionRegistryEntry->second.Parameters.end())
+				{
+					ParameterHandleMap[&newParameterHandle] = parameterRegistryEntry->second;
+				}
+			}
+		}
+		//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
+		catch ([[maybe_unused]] const Exception& ex)
+		{
+			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction parameter %s for interaction %s was not found due to: %s"), *parameterName, *InteractionClassName, *FString(ex.what().c_str()));
+			//UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction parameter %s for interaction %s was not found."), *parameterName, *InteractionClassName);
+		}
+	}
+
+	//Subscribe to interaction class
+	try
+	{
+		RtiSubsystem->SubscribeInteractionClass(interactionHandle);
+	}
+	//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
+	catch ([[maybe_unused]] const Exception& ex)
+	{
+		//UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to interaction handle %s due to: %s"), *InteractionClassName, *FString(ex.what().c_str()));
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to interaction handle %s."), *InteractionClassName);
 	}
 }
 
@@ -197,10 +268,62 @@ void UHLAFederateSubsystem::HandleAttributeUpdate(ObjectInstanceHandle ObjectToU
 	}
 }
 
+void UHLAFederateSubsystem::ProvideAttributeValueUpdate(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes)
+{
+	if (const auto& associatedActor = ObjectInstanceActorMap.Find(&ObjectInstance); associatedActor != nullptr && *associatedActor != nullptr)
+	{
+		//If an actor was found, relay information to the associated component
+		UHLASendComponent* HLAComponent = IHLAInterface::Execute_GetActorHLASendComponent(*associatedActor);
+
+		if (HLAComponent != nullptr)
+		{
+			HLAComponent->ProvideAttributeValueUpdates(Attributes);
+		}
+	}
+}
+
+void UHLAFederateSubsystem::ReceiveInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues)
+{
+	//TODO: This function
+}
+
+void UHLAFederateSubsystem::ReceiveDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::ParameterHandleValueMap& ParameterValues)
+{
+	if (const auto& associatedActor = ObjectInstanceActorMap.Find(&ObjectInstance); associatedActor != nullptr && *associatedActor != nullptr)
+	{
+		TArray<TypeDecoder::HLADecodedValue> interactionParameterValues;
+		for (const auto& parameter : ParameterValues)
+		{
+			try
+			{
+				ParameterHandle pHandle = parameter.first;
+				VariableLengthData pData = parameter.second;
+
+				const HLAInteractionParameter& parameterRegistryEntry = ParameterHandleMap.FindRef(&pHandle);
+
+				TypeDecoder::HLADecodedValue decodedInteraction = Decoder->DecodeParameter(parameterRegistryEntry, pData);
+				interactionParameterValues.Add(decodedInteraction);
+			}
+			catch (std::runtime_error er)
+			{
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Error when trying to decode received attribute update! Error message: "), *FString(er.what()));
+			}
+		}
+
+		//If an actor was found, relay information to the associated component
+		UHLAReceiveComponent* HLAComponent = IHLAInterface::Execute_GetActorHLAReceiveComponent(*associatedActor);
+
+		if (HLAComponent != nullptr)
+		{
+			HLAComponent->HandleDirectedInteraction(interactionParameterValues);
+		}
+	}
+}
+
 void UHLAFederateSubsystem::SpawnNewHLAEntity(ObjectInstanceHandle NewObjectInstance, ObjectClassHandle ObjectClass, std::wstring ObjectInstanceName)
 {
 	FString objectInstanceName = FString(ObjectInstanceName.c_str());
-	
+
 	UClass* associatedClass = nullptr;
 
 	if (const auto& associatedSoftClassReference = ObjectHandleClassMap.Find(&ObjectClass); associatedSoftClassReference != nullptr)
@@ -280,15 +403,20 @@ bool UHLAFederateSubsystem::RemoveHLAEntityFromMap(ObjectInstanceHandle* ObjectI
 	return (AmountRemoved > 0);
 }
 
-bool UHLAFederateSubsystem::ConnectToRti(FFederateExecution FedEx, FRtiConfiguration RtiConfig)
+void UHLAFederateSubsystem::ConnectToRtiAndFederationExecution(FRtiConfiguration RtiConfig, FFederationExecution FedEx)
 {
-	//TODO: Return whether or not all of this was successful
 	if (RtiSubsystem && FederateAmbassador)
 	{
-		RtiSubsystem->ConnectRTI(FederateAmbassador, RtiConfig.GetConfiguration());
-		//TODO: This needs to be in the connect function too do to async...
-		RtiSubsystem->CreateOrJoinFederationExecution(FedEx.FederationName, FedEx.FederateType, FedEx.FederateName, FedEx.AdditionalFomModules);
+		RtiSubsystem->ConnectRTI(FederateAmbassador, RtiConfig.GetConfiguration())
+			.Next([localRtiSub = RtiSubsystem, localFedEx = FedEx](const bool ConnectionSuccesful)
+				{
+					AsyncTask(ENamedThreads::GameThread, [localRtiSub, localFedEx, ConnectionSuccesful]()
+						{
+							if (ConnectionSuccesful)
+							{
+								localRtiSub->CreateOrJoinFederationExecution(localFedEx.FederationName, localFedEx.FederateType, localFedEx.FederateName, localFedEx.AdditionalFomModules);
+							}
+						});
+				});
 	}
-
-	return false;
 }

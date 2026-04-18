@@ -16,7 +16,7 @@ void UHLARTISubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	RTIambassadorFactory factory;
 	RtiAmbassador = MakeShareable(factory.createRTIambassador().release());
 
-	if (!RtiAmbassador && RtiConnected)
+	if (!RtiAmbassador.IsValid() && RtiConnected)
 	{
 		//RtiAmbassador did not get created
 		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created!"));
@@ -32,17 +32,20 @@ void UHLARTISubsystem::Deinitialize()
 
 bool UHLARTISubsystem::IsRTIValidAndConnected()
 {
-	return RtiAmbassador && RtiConnected;
+	return RtiAmbassador.IsValid() && RtiConnected;
 }
 
-bool UHLARTISubsystem::ConnectRTI(TSharedPtr<FederateAmbassador> FedAmbassador, RtiConfiguration Configuration)
+TFuture<bool> UHLARTISubsystem::ConnectRTI(TSharedPtr<FederateAmbassador> FedAmbassador, RtiConfiguration Configuration)
 {
-	if (RtiAmbassador && !RtiConnected)
+	TSharedRef<TPromise<bool>> promise = MakeShared<TPromise<bool>>();
+	TFuture<bool> future = promise->GetFuture();
+	
+	if (RtiAmbassador.IsValid() && !RtiConnected)
 	{
 		TWeakObjectPtr<UHLARTISubsystem> weakThis = this;
 
 		//Create copies of variables for thread safety
-		Async(EAsyncExecution::Thread, [weakThis, localRtiAmb = RtiAmbassador, localFedAmb = FedAmbassador, localConfig = Configuration]()
+		Async(EAsyncExecution::Thread, [weakThis, localRtiAmb = RtiAmbassador, localFedAmb = FedAmbassador, localConfig = Configuration, promise]()
 			{
 				try
 				{
@@ -51,6 +54,7 @@ bool UHLARTISubsystem::ConnectRTI(TSharedPtr<FederateAmbassador> FedAmbassador, 
 					//Verify we're still valid
 					if (!weakThis.IsValid())
 					{
+						promise->SetValue(false);
 						return;
 					}
 
@@ -94,6 +98,8 @@ bool UHLARTISubsystem::ConnectRTI(TSharedPtr<FederateAmbassador> FedAmbassador, 
 						UE_LOG(LogRTISubsystem, Warning, TEXT("RTI connection ignored the additional settings! Additional settings were: %s"), *FString(localConfig.additionalSettings().c_str()));
 						break;
 					}
+
+					promise->SetValue(true);
 				}
 				catch ([[maybe_unused]] const Exception& ex)
 				{
@@ -103,6 +109,7 @@ bool UHLARTISubsystem::ConnectRTI(TSharedPtr<FederateAmbassador> FedAmbassador, 
 					//UE_LOG(LogRTISubsystem, Error, TEXT("Failed to connect to RTI due to: %s"), *FString(ex.what().c_str()));
 
 					UE_LOG(LogRTISubsystem, Error, TEXT("Failed to connect to RTI!"));
+					promise->SetValue(false);
 				}
 			});
 	}
@@ -110,9 +117,10 @@ bool UHLARTISubsystem::ConnectRTI(TSharedPtr<FederateAmbassador> FedAmbassador, 
 	{
 		//RtiAmbassador did not get created
 		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Connect RTI failed!"));
+		promise->SetValue(false);
 	}
 
-	return RtiConnected;
+	return future;
 }
 
 void UHLARTISubsystem::DisconnectRTI()
@@ -122,6 +130,7 @@ void UHLARTISubsystem::DisconnectRTI()
 		ObjectClassHandlesMap.Empty();
 		ObjectClassNamesMap.Empty();
 		ResignFederationExecution();
+		//TODO: Should we try to destroy the federation execution here?
 		RtiAmbassador->disconnect();
 		RtiAmbassador.Reset();
 
@@ -137,17 +146,18 @@ void UHLARTISubsystem::DisconnectRTI()
 
 void UHLARTISubsystem::CreateOrJoinFederationExecution(FString FederationName, FString FederateType, FString FederateName, TArray<FString> FomModules, FString LogicalTimeImplementationName)
 {
-	if (RtiAmbassador && !JoinedExecution)
+	if (RtiAmbassador.IsValid() && !JoinedExecution)
 	{
 		std::vector<std::wstring> fomModulesOut;
 		for (FString fomModule : FomModules)
 		{
-			fomModulesOut.push_back(std::wstring(*fomModule));
+			fomModulesOut.push_back(std::wstring(*(FString::Printf(TEXT("file:/%s"), *fomModule))));
 		}
 
 		try
 		{
 			RtiAmbassador->createFederationExecution(std::wstring(*FederationName), fomModulesOut, std::wstring(*LogicalTimeImplementationName));
+			JoinFederationExecution(FederateName, FederateType, FederationName, FomModules);
 		}
 		catch (FederationExecutionAlreadyExists execExists)
 		{
@@ -203,12 +213,12 @@ void UHLARTISubsystem::ListFederationExecutionMembers(FString FederationName)
 
 void UHLARTISubsystem::JoinFederationExecution(FString FederateName, FString FederateType, FString FederationName, TArray<FString> AdditionalFomModules)
 {
-	if (RtiAmbassador && !JoinedExecution)
+	if (RtiAmbassador.IsValid() && !JoinedExecution)
 	{
 		std::vector<std::wstring> additionalFomModulesOut;
 		for (FString fomModule : AdditionalFomModules)
 		{
-			additionalFomModulesOut.push_back(std::wstring(*fomModule));
+			additionalFomModulesOut.push_back(std::wstring(*(FString::Printf(TEXT("file:/%s"), *fomModule))));
 		}
 
 		try
@@ -216,6 +226,7 @@ void UHLARTISubsystem::JoinFederationExecution(FString FederateName, FString Fed
 			RtiAmbassador->joinFederationExecution(std::wstring(*FederateName), std::wstring(*FederateType), std::wstring(*FederationName), additionalFomModulesOut);
 
 			JoinedExecution = true;
+			OnFederationExecutionUpdated.Broadcast(JoinedExecution);
 		}
 		//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
 		catch ([[maybe_unused]] const Exception& ex)
@@ -238,6 +249,8 @@ void UHLARTISubsystem::ResignFederationExecution()
 		try
 		{
 			RtiAmbassador->resignFederationExecution(CANCEL_THEN_DELETE_THEN_DIVEST);
+			JoinedExecution = false;
+			OnFederationExecutionUpdated.Broadcast(JoinedExecution);
 		}
 		//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
 		catch ([[maybe_unused]] const Exception& ex)
@@ -266,7 +279,7 @@ void UHLARTISubsystem::ResignFederationExecution(ResignAction resignAction)
 	}
 }
 
-void UHLARTISubsystem::RegisterFederationSynchronizationPoint(FString SynchronizationPointLabel, VariableLengthData const& UserSuppliedTag)
+void UHLARTISubsystem::RegisterFederationSynchronizationPoint(FString SynchronizationPointLabel, const VariableLengthData& UserSuppliedTag)
 {
 	if (IsRTIValidAndConnected())
 	{
@@ -279,7 +292,7 @@ void UHLARTISubsystem::RegisterFederationSynchronizationPoint(FString Synchroniz
 	}
 }
 
-void UHLARTISubsystem::RegisterFederationSynchronizationPoint(FString SynchronizationPointLabel, VariableLengthData const& userSuppliedTag, FederateHandleSet const& SynchronizationSet)
+void UHLARTISubsystem::RegisterFederationSynchronizationPoint(FString SynchronizationPointLabel, const VariableLengthData& userSuppliedTag, const FederateHandleSet& SynchronizationSet)
 {
 }
 
@@ -300,7 +313,7 @@ void UHLARTISubsystem::RequestFederationSave(FString Label)
 {
 }
 
-void UHLARTISubsystem::RequestFederationSave(FString Label, LogicalTime const& Time)
+void UHLARTISubsystem::RequestFederationSave(FString Label, const LogicalTime& Time)
 {
 }
 
@@ -344,67 +357,87 @@ void UHLARTISubsystem::QueryFederationRestoreStatus()
 {
 }
 
-void UHLARTISubsystem::PublishObjectClassAttributes(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes)
+void UHLARTISubsystem::PublishObjectClassAttributes(const ObjectClassHandle& ObjectClass, const AttributeHandleSet& Attributes)
+{
+	if (IsRTIValidAndConnected())
+	{
+		RtiAmbassador->publishObjectClassAttributes(ObjectClass, Attributes);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Publish object class attributes failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
+}
+
+void UHLARTISubsystem::UnpublishObjectClass(const ObjectClassHandle& ObjectClass)
 {
 }
 
-void UHLARTISubsystem::UnpublishObjectClass(ObjectClassHandle const& ObjectClass)
+void UHLARTISubsystem::UnpublishObjectClassAttributes(const ObjectClassHandle& ObjectClass, const AttributeHandleSet& Attributes)
 {
 }
 
-void UHLARTISubsystem::UnpublishObjectClassAttributes(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes)
+void UHLARTISubsystem::PublishInteractionClass(const InteractionClassHandle& InteractionClass)
 {
 }
 
-void UHLARTISubsystem::PublishInteractionClass(InteractionClassHandle const& InteractionClass)
+void UHLARTISubsystem::UnpublishInteractionClass(const InteractionClassHandle& InteractionClass)
 {
 }
 
-void UHLARTISubsystem::UnpublishInteractionClass(InteractionClassHandle const& InteractionClass)
+void UHLARTISubsystem::PublishObjectClassDirectedInteractions(const ObjectClassHandle& ObjectClass, const InteractionClassHandleSet& InteractionClasses)
 {
 }
 
-void UHLARTISubsystem::PublishObjectClassDirectedInteractions(ObjectClassHandle const& ObjectClass, InteractionClassHandleSet const& InteractionClasses)
+void UHLARTISubsystem::UnpublishObjectClassDirectedInteractions(const ObjectClassHandle& ObjectClass)
 {
 }
 
-void UHLARTISubsystem::UnpublishObjectClassDirectedInteractions(ObjectClassHandle const& ObjectClass)
+void UHLARTISubsystem::UnpublishObjectClassDirectedInteractions(const ObjectClassHandle& ObjectClass, const InteractionClassHandleSet& InteractionClasses)
 {
 }
 
-void UHLARTISubsystem::UnpublishObjectClassDirectedInteractions(ObjectClassHandle const& ObjectClass, InteractionClassHandleSet const& InteractionClasses)
+void UHLARTISubsystem::SubscribeObjectClassAttributes(const ObjectClassHandle& ObjectClass, const AttributeHandleSet& Attributes, bool Active, FString UpdateRateDesignator)
 {
 }
 
-void UHLARTISubsystem::SubscribeObjectClassAttributes(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes, bool Active, FString UpdateRateDesignator)
+void UHLARTISubsystem::UnsubscribeObjectClass(const ObjectClassHandle& ObjectClass)
 {
 }
 
-void UHLARTISubsystem::UnsubscribeObjectClass(ObjectClassHandle const& ObjectClass)
+void UHLARTISubsystem::UnsubscribeObjectClassAttributes(const ObjectClassHandle& ObjectClass, const AttributeHandleSet& Attributes)
 {
 }
 
-void UHLARTISubsystem::UnsubscribeObjectClassAttributes(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes)
+void UHLARTISubsystem::SubscribeInteractionClass(const InteractionClassHandle& InteractionClass, bool Active)
+{
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->subscribeInteractionClass(InteractionClass, Active);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Subscribe interaction class failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
+}
+
+void UHLARTISubsystem::UnsubscribeInteractionClass(const InteractionClassHandle& InteractionClass)
 {
 }
 
-void UHLARTISubsystem::SubscribeInteractionClass(InteractionClassHandle const& InteractionClass, bool Active)
+void UHLARTISubsystem::SubscribeObjectClassDirectedInteractions(const ObjectClassHandle& ObjectClass, const InteractionClassHandleSet& InteractionClasses, bool Universally)
 {
 }
 
-void UHLARTISubsystem::UnsubscribeInteractionClass(InteractionClassHandle const& InteractionClass)
+void UHLARTISubsystem::UnsubscribeObjectClassDirectedInteractions(const ObjectClassHandle& ObjectClass)
 {
 }
 
-void UHLARTISubsystem::SubscribeObjectClassDirectedInteractions(ObjectClassHandle const& ObjectClass, InteractionClassHandleSet const& InteractionClasses, bool Universally)
-{
-}
-
-void UHLARTISubsystem::UnsubscribeObjectClassDirectedInteractions(ObjectClassHandle const& ObjectClass)
-{
-}
-
-void UHLARTISubsystem::UnsubscribeObjectClassDirectedInteractions(ObjectClassHandle const& ObjectClass, InteractionClassHandleSet const& InteractionClasses)
+void UHLARTISubsystem::UnsubscribeObjectClassDirectedInteractions(const ObjectClassHandle& ObjectClass, const InteractionClassHandleSet& InteractionClasses)
 {
 }
 
@@ -440,21 +473,21 @@ ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstance(FString ObjectClas
 	}
 }
 
-//ObjectInstanceHandle UHlaRtiSubsystem::RegisterObjectInstance(ObjectClassHandle const& ObjectClass)
-//{
-//	if (IsRTIValidAndConnected())
-//	{
-//		return RtiAmbassador->registerObjectInstance(ObjectClass);
-//	}
-//	else
-//	{
-//		//RtiAmbassador did not get created
-//		UE_LOG(LogRtiAmbassador, Error, TEXT("HLA RtiAmbassador did not get properly created. Register object instance failed!"));
-//		throw NotConnected(std::wstring(L"RTI not connected"));
-//	}
-//}
-//
-//ObjectInstanceHandle UHlaRtiSubsystem::RegisterObjectInstance(ObjectClassHandle const& ObjectClass, FString ObjectInstanceName)
+ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstance(const ObjectClassHandle& ObjectClassHandle)
+{
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->registerObjectInstance(ObjectClassHandle);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Register object instance failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
+}
+
+//ObjectInstanceHandle UHlaRtiSubsystem::RegisterObjectInstance(const ObjectClassHandle& ObjectClass, FString ObjectInstanceName)
 //{
 //	if (IsRTIValidAndConnected())
 //	{
@@ -468,11 +501,21 @@ ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstance(FString ObjectClas
 //	}
 //}
 
-void UHLARTISubsystem::UpdateAttributeValues(ObjectInstanceHandle const& ObjectInstance, AttributeHandleValueMap const& AttributeValues, VariableLengthData const& UserSuppliedTag)
+void UHLARTISubsystem::UpdateAttributeValues(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleValueMap& AttributeValues, const VariableLengthData& UserSuppliedTag)
 {
+	if (IsRTIValidAndConnected())
+	{
+		RtiAmbassador->updateAttributeValues(ObjectInstance, AttributeValues, UserSuppliedTag);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Register object instance failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
-MessageRetractionHandle UHLARTISubsystem::UpdateAttributeValues(ObjectInstanceHandle const& ObjectInstance, AttributeHandleValueMap const& AttributeValues, VariableLengthData const& UserSuppliedTag, LogicalTime const& Time)
+MessageRetractionHandle UHLARTISubsystem::UpdateAttributeValues(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleValueMap& AttributeValues, const VariableLengthData& UserSuppliedTag, const LogicalTime& Time)
 {
 	if (IsRTIValidAndConnected())
 	{
@@ -486,11 +529,11 @@ MessageRetractionHandle UHLARTISubsystem::UpdateAttributeValues(ObjectInstanceHa
 	}
 }
 
-void UHLARTISubsystem::SendInteraction(InteractionClassHandle const& InteractionClass, ParameterHandleValueMap const& ParameterValues, VariableLengthData const& UserSuppliedTag)
+void UHLARTISubsystem::SendInteraction(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues, const VariableLengthData& UserSuppliedTag)
 {
 }
 
-MessageRetractionHandle UHLARTISubsystem::SendInteraction(InteractionClassHandle const& InteractionClass, ParameterHandleValueMap const& ParameterValues, VariableLengthData const& UserSuppliedTag, LogicalTime const& Time)
+MessageRetractionHandle UHLARTISubsystem::SendInteraction(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues, const VariableLengthData& UserSuppliedTag, const LogicalTime& Time)
 {
 	if (IsRTIValidAndConnected())
 	{
@@ -504,12 +547,12 @@ MessageRetractionHandle UHLARTISubsystem::SendInteraction(InteractionClassHandle
 	}
 }
 
-void UHLARTISubsystem::SendDirectedInteraction(InteractionClassHandle const& InteractionClass, ObjectInstanceHandle const& ObjectInstance, ParameterHandleValueMap const& ParameterValues, VariableLengthData const& UserSuppliedTag)
+void UHLARTISubsystem::SendDirectedInteraction(const InteractionClassHandle& InteractionClass, const ObjectInstanceHandle& ObjectInstance, const ParameterHandleValueMap& ParameterValues, const VariableLengthData& UserSuppliedTag)
 {
 }
 
-MessageRetractionHandle UHLARTISubsystem::SendDirectedInteraction(InteractionClassHandle const& InteractionClass, ObjectInstanceHandle const& ObjectInstance, ParameterHandleValueMap const& ParameterValues,
-	VariableLengthData const& UserSuppliedTag, LogicalTime const& Time)
+MessageRetractionHandle UHLARTISubsystem::SendDirectedInteraction(const InteractionClassHandle& InteractionClass, const ObjectInstanceHandle& ObjectInstance, const ParameterHandleValueMap& ParameterValues,
+	const VariableLengthData& UserSuppliedTag, const LogicalTime& Time)
 {
 	if (IsRTIValidAndConnected())
 	{
@@ -523,7 +566,7 @@ MessageRetractionHandle UHLARTISubsystem::SendDirectedInteraction(InteractionCla
 	}
 }
 
-void UHLARTISubsystem::DeleteObjectInstance(ObjectInstanceHandle const& ObjectInstance, VariableLengthData const& UserSuppliedTag)
+void UHLARTISubsystem::DeleteObjectInstance(const ObjectInstanceHandle& ObjectInstance, const VariableLengthData& UserSuppliedTag)
 {
 	if (IsRTIValidAndConnected())
 	{
@@ -536,7 +579,7 @@ void UHLARTISubsystem::DeleteObjectInstance(ObjectInstanceHandle const& ObjectIn
 	}
 }
 
-MessageRetractionHandle UHLARTISubsystem::DeleteObjectInstance(ObjectInstanceHandle const& ObjectInstance, VariableLengthData const& UserSuppliedTag, LogicalTime const& Time)
+MessageRetractionHandle UHLARTISubsystem::DeleteObjectInstance(const ObjectInstanceHandle& ObjectInstance, const VariableLengthData& UserSuppliedTag, const LogicalTime& Time)
 {
 	if (IsRTIValidAndConnected())
 	{
@@ -550,84 +593,84 @@ MessageRetractionHandle UHLARTISubsystem::DeleteObjectInstance(ObjectInstanceHan
 	}
 }
 
-void UHLARTISubsystem::LocalDeleteObjectInstance(ObjectInstanceHandle const& ObjectInstance)
+void UHLARTISubsystem::LocalDeleteObjectInstance(const ObjectInstanceHandle& ObjectInstance)
 {
 }
 
-void UHLARTISubsystem::RequestAttributeValueUpdate(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, VariableLengthData const& UserSuppliedTag)
+void UHLARTISubsystem::RequestAttributeValueUpdate(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes, const VariableLengthData& UserSuppliedTag)
 {
 }
 
-void UHLARTISubsystem::RequestAttributeValueUpdate(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes, VariableLengthData const& UserSuppliedTag)
+void UHLARTISubsystem::RequestAttributeValueUpdate(const ObjectClassHandle& ObjectClass, const AttributeHandleSet& Attributes, const VariableLengthData& UserSuppliedTag)
 {
 }
 
-void UHLARTISubsystem::RequestAttributeTransportationTypeChange(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, TransportationTypeHandle const& TransportationType)
+void UHLARTISubsystem::RequestAttributeTransportationTypeChange(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes, const TransportationTypeHandle& TransportationType)
 {
 }
 
-void UHLARTISubsystem::ChangeDefaultAttributeTransportationType(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes, TransportationTypeHandle const& TransportationType)
+void UHLARTISubsystem::ChangeDefaultAttributeTransportationType(const ObjectClassHandle& ObjectClass, const AttributeHandleSet& Attributes, const TransportationTypeHandle& TransportationType)
 {
 }
 
-void UHLARTISubsystem::QueryAttributeTransportationType(ObjectInstanceHandle const& ObjectInstance, AttributeHandle const& Attribute)
+void UHLARTISubsystem::QueryAttributeTransportationType(const ObjectInstanceHandle& ObjectInstance, const AttributeHandle& Attribute)
 {
 }
 
-void UHLARTISubsystem::RequestInteractionTransportationTypeChange(InteractionClassHandle const& InteractionClass, TransportationTypeHandle const& TransportationType)
+void UHLARTISubsystem::RequestInteractionTransportationTypeChange(const InteractionClassHandle& InteractionClass, const TransportationTypeHandle& TransportationType)
 {
 }
 
-void UHLARTISubsystem::QueryInteractionTransportationType(FederateHandle const& Federate, InteractionClassHandle const& InteractionClass)
+void UHLARTISubsystem::QueryInteractionTransportationType(const FederateHandle& Federate, const InteractionClassHandle& InteractionClass)
 {
 }
 
-void UHLARTISubsystem::UnconditionalAttributeOwnershipDivestiture(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, VariableLengthData const& UserSuppliedTag)
+void UHLARTISubsystem::UnconditionalAttributeOwnershipDivestiture(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes, const VariableLengthData& UserSuppliedTag)
 {
 }
 
-void UHLARTISubsystem::NegotiatedAttributeOwnershipDivestiture(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, VariableLengthData const& UserSuppliedTag)
+void UHLARTISubsystem::NegotiatedAttributeOwnershipDivestiture(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes, const VariableLengthData& UserSuppliedTag)
 {
 }
 
-void UHLARTISubsystem::ConfirmDivestiture(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& confirmedAttributes, VariableLengthData const& UserSuppliedTag)
+void UHLARTISubsystem::ConfirmDivestiture(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& confirmedAttributes, const VariableLengthData& UserSuppliedTag)
 {
 }
 
-void UHLARTISubsystem::AttributeOwnershipAcquisition(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& desiredAttributes, VariableLengthData const& UserSuppliedTag)
+void UHLARTISubsystem::AttributeOwnershipAcquisition(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& desiredAttributes, const VariableLengthData& UserSuppliedTag)
 {
 }
 
-void UHLARTISubsystem::AttributeOwnershipAcquisitionIfAvailable(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& desiredAttributes, VariableLengthData const& UserSuppliedTag)
+void UHLARTISubsystem::AttributeOwnershipAcquisitionIfAvailable(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& desiredAttributes, const VariableLengthData& UserSuppliedTag)
 {
 }
 
-void UHLARTISubsystem::AttributeOwnershipReleaseDenied(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, VariableLengthData const& UserSuppliedTag)
+void UHLARTISubsystem::AttributeOwnershipReleaseDenied(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes, const VariableLengthData& UserSuppliedTag)
 {
 }
 
-void UHLARTISubsystem::AttributeOwnershipDivestitureIfWanted(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, VariableLengthData const& UserSuppliedTag, AttributeHandleSet& divestedAttributes)
+void UHLARTISubsystem::AttributeOwnershipDivestitureIfWanted(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes, const VariableLengthData& UserSuppliedTag, const AttributeHandleSet& divestedAttributes)
 {
 }
 
-void UHLARTISubsystem::CancelNegotiatedAttributeOwnershipDivestiture(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes)
+void UHLARTISubsystem::CancelNegotiatedAttributeOwnershipDivestiture(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes)
 {
 }
 
-void UHLARTISubsystem::CancelAttributeOwnershipAcquisition(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes)
+void UHLARTISubsystem::CancelAttributeOwnershipAcquisition(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes)
 {
 }
 
-void UHLARTISubsystem::QueryAttributeOwnership(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes)
+void UHLARTISubsystem::QueryAttributeOwnership(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes)
 {
 }
 
-bool UHLARTISubsystem::IsAttributeOwnedByFederate(ObjectInstanceHandle const& ObjectInstance, AttributeHandle const& Attribute)
+bool UHLARTISubsystem::IsAttributeOwnedByFederate(const ObjectInstanceHandle& ObjectInstance, const AttributeHandle& Attribute)
 {
 	return false;
 }
 
-void UHLARTISubsystem::EnableTimeRegulation(LogicalTimeInterval const& Lookahead)
+void UHLARTISubsystem::EnableTimeRegulation(const LogicalTimeInterval& Lookahead)
 {
 }
 
@@ -643,7 +686,7 @@ void UHLARTISubsystem::DisableTimeConstrained()
 {
 }
 
-void UHLARTISubsystem::TimeAdvanceRequest(LogicalTime const& Time)
+void UHLARTISubsystem::TimeAdvanceRequest(const LogicalTime& Time)
 {
 	if (IsRTIValidAndConnected())
 	{
@@ -657,19 +700,19 @@ void UHLARTISubsystem::TimeAdvanceRequest(LogicalTime const& Time)
 	}
 }
 
-void UHLARTISubsystem::TimeAdvanceRequestAvailable(LogicalTime const& Time)
+void UHLARTISubsystem::TimeAdvanceRequestAvailable(const LogicalTime& Time)
 {
 }
 
-void UHLARTISubsystem::NextMessageRequest(LogicalTime const& Time)
+void UHLARTISubsystem::NextMessageRequest(const LogicalTime& Time)
 {
 }
 
-void UHLARTISubsystem::NextMessageRequestAvailable(LogicalTime const& Time)
+void UHLARTISubsystem::NextMessageRequestAvailable(const LogicalTime& Time)
 {
 }
 
-void UHLARTISubsystem::FlushQueueRequest(LogicalTime const& Time)
+void UHLARTISubsystem::FlushQueueRequest(const LogicalTime& Time)
 {
 }
 
@@ -695,7 +738,7 @@ bool UHLARTISubsystem::QueryLITS(LogicalTime& Time)
 	return false;
 }
 
-void UHLARTISubsystem::ModifyLookahead(LogicalTimeInterval const& Lookahead)
+void UHLARTISubsystem::ModifyLookahead(const LogicalTimeInterval& Lookahead)
 {
 }
 
@@ -703,80 +746,80 @@ void UHLARTISubsystem::QueryLookahead(LogicalTimeInterval& interval)
 {
 }
 
-void UHLARTISubsystem::Retract(MessageRetractionHandle const& retraction)
+void UHLARTISubsystem::Retract(const MessageRetractionHandle& retraction)
 {
 }
 
-void UHLARTISubsystem::ChangeAttributeOrderType(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSet const& Attributes, OrderType OrderType)
+void UHLARTISubsystem::ChangeAttributeOrderType(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes, OrderType OrderType)
 {
 }
 
-void UHLARTISubsystem::ChangeDefaultAttributeOrderType(ObjectClassHandle const& ObjectClass, AttributeHandleSet const& Attributes, OrderType OrderType)
+void UHLARTISubsystem::ChangeDefaultAttributeOrderType(const ObjectClassHandle& ObjectClass, const AttributeHandleSet& Attributes, OrderType OrderType)
 {
 }
 
-void UHLARTISubsystem::ChangeInteractionOrderType(InteractionClassHandle const& InteractionClass, OrderType OrderType)
+void UHLARTISubsystem::ChangeInteractionOrderType(const InteractionClassHandle& InteractionClass, OrderType OrderType)
 {
 }
 
-RegionHandle UHLARTISubsystem::CreateRegion(DimensionHandleSet const& Dimensions)
+RegionHandle UHLARTISubsystem::CreateRegion(const DimensionHandleSet& Dimensions)
 {
 	return RegionHandle();
 }
 
-void UHLARTISubsystem::CommitRegionModifications(RegionHandleSet const& Regions)
+void UHLARTISubsystem::CommitRegionModifications(const RegionHandleSet& Regions)
 {
 }
 
-void UHLARTISubsystem::DeleteRegion(RegionHandle const& Region)
+void UHLARTISubsystem::DeleteRegion(const RegionHandle& Region)
 {
 }
 
-ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstanceWithRegions(ObjectClassHandle const& ObjectClass, AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions)
-{
-	return ObjectInstanceHandle();
-}
-
-ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstanceWithRegions(ObjectClassHandle const& ObjectClass, AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions, FString ObjectInstanceName)
+ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstanceWithRegions(const ObjectClassHandle& ObjectClass, const AttributeHandleSetRegionHandleSetPairVector& AttributesAndRegions)
 {
 	return ObjectInstanceHandle();
 }
 
-void UHLARTISubsystem::AssociateRegionsForUpdates(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions)
+ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstanceWithRegions(const ObjectClassHandle& ObjectClass, const AttributeHandleSetRegionHandleSetPairVector& AttributesAndRegions, FString ObjectInstanceName)
+{
+	return ObjectInstanceHandle();
+}
+
+void UHLARTISubsystem::AssociateRegionsForUpdates(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSetRegionHandleSetPairVector& AttributesAndRegions)
 {
 }
 
-void UHLARTISubsystem::UnassociateRegionsForUpdates(ObjectInstanceHandle const& ObjectInstance, AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions)
+void UHLARTISubsystem::UnassociateRegionsForUpdates(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSetRegionHandleSetPairVector& AttributesAndRegions)
 {
 }
 
-void UHLARTISubsystem::SubscribeObjectClassAttributesWithRegions(ObjectClassHandle const& ObjectClass, AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions, bool Active, FString UpdateRateDesignator)
+void UHLARTISubsystem::SubscribeObjectClassAttributesWithRegions(const ObjectClassHandle& ObjectClass, const AttributeHandleSetRegionHandleSetPairVector& AttributesAndRegions, bool Active, FString UpdateRateDesignator)
 {
 }
 
-void UHLARTISubsystem::UnsubscribeObjectClassAttributesWithRegions(ObjectClassHandle const& ObjectClass, AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions)
+void UHLARTISubsystem::UnsubscribeObjectClassAttributesWithRegions(const ObjectClassHandle& ObjectClass, const AttributeHandleSetRegionHandleSetPairVector& AttributesAndRegions)
 {
 }
 
-void UHLARTISubsystem::SubscribeInteractionClassWithRegions(InteractionClassHandle const& InteractionClass, RegionHandleSet const& Regions, bool Active)
+void UHLARTISubsystem::SubscribeInteractionClassWithRegions(const InteractionClassHandle& InteractionClass, const RegionHandleSet& Regions, bool Active)
 {
 }
 
-void UHLARTISubsystem::UnsubscribeInteractionClassWithRegions(InteractionClassHandle const& InteractionClass, RegionHandleSet const& Regions)
+void UHLARTISubsystem::UnsubscribeInteractionClassWithRegions(const InteractionClassHandle& InteractionClass, const RegionHandleSet& Regions)
 {
 }
 
-void UHLARTISubsystem::SendInteractionWithRegions(InteractionClassHandle const& InteractionClass, ParameterHandleValueMap const& ParameterValues, RegionHandleSet const& Regions, VariableLengthData const& UserSuppliedTag)
+void UHLARTISubsystem::SendInteractionWithRegions(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues, const RegionHandleSet& Regions, const VariableLengthData& UserSuppliedTag)
 {
 }
 
-MessageRetractionHandle UHLARTISubsystem::SendInteractionWithRegions(InteractionClassHandle const& InteractionClass, ParameterHandleValueMap const& ParameterValues, RegionHandleSet const& Regions,
-	VariableLengthData const& UserSuppliedTag, LogicalTime const& Time)
+MessageRetractionHandle UHLARTISubsystem::SendInteractionWithRegions(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues, const RegionHandleSet& Regions,
+	const VariableLengthData& UserSuppliedTag, const LogicalTime& Time)
 {
 	return MessageRetractionHandle();
 }
 
-void UHLARTISubsystem::RequestAttributeValueUpdateWithRegions(ObjectClassHandle const& ObjectClass, AttributeHandleSetRegionHandleSetPairVector const& AttributesAndRegions, VariableLengthData const& UserSuppliedTag)
+void UHLARTISubsystem::RequestAttributeValueUpdateWithRegions(const ObjectClassHandle& ObjectClass, const AttributeHandleSetRegionHandleSetPairVector& AttributesAndRegions, const VariableLengthData& UserSuppliedTag)
 {
 }
 
@@ -785,7 +828,7 @@ FederateHandle UHLARTISubsystem::GetFederateHandle(FString FederateName)
 	return FederateHandle();
 }
 
-FString UHLARTISubsystem::GetFederateName(FederateHandle const& Federate)
+FString UHLARTISubsystem::GetFederateName(const FederateHandle& Federate)
 {
 	return FString();
 }
@@ -804,7 +847,7 @@ ObjectClassHandle UHLARTISubsystem::GetObjectClassHandle(FString ObjectClassName
 	}
 }
 
-FString UHLARTISubsystem::GetObjectClassName(ObjectClassHandle const& ObjectClass)
+FString UHLARTISubsystem::GetObjectClassName(const ObjectClassHandle& ObjectClass)
 {
 	if (IsRTIValidAndConnected())
 	{
@@ -818,7 +861,7 @@ FString UHLARTISubsystem::GetObjectClassName(ObjectClassHandle const& ObjectClas
 	}
 }
 
-ObjectClassHandle UHLARTISubsystem::GetKnownObjectClassHandle(ObjectInstanceHandle const& ObjectInstance)
+ObjectClassHandle UHLARTISubsystem::GetKnownObjectClassHandle(const ObjectInstanceHandle& ObjectInstance)
 {
 	return ObjectClassHandle();
 }
@@ -837,12 +880,12 @@ ObjectInstanceHandle UHLARTISubsystem::GetObjectInstanceHandle(FString ObjectIns
 	}
 }
 
-FString UHLARTISubsystem::GetObjectInstanceName(ObjectInstanceHandle const& ObjectInstance)
+FString UHLARTISubsystem::GetObjectInstanceName(const ObjectInstanceHandle& ObjectInstance)
 {
 	return FString();
 }
 
-AttributeHandle UHLARTISubsystem::GetAttributeHandle(ObjectClassHandle const& ObjectClass, FString AttributeName)
+AttributeHandle UHLARTISubsystem::GetAttributeHandle(const ObjectClassHandle& ObjectClass, FString AttributeName)
 {
 	if (IsRTIValidAndConnected())
 	{
@@ -856,7 +899,7 @@ AttributeHandle UHLARTISubsystem::GetAttributeHandle(ObjectClassHandle const& Ob
 	}
 }
 
-FString UHLARTISubsystem::GetAttributeName(ObjectClassHandle const& ObjectClass, AttributeHandle const& Attribute)
+FString UHLARTISubsystem::GetAttributeName(const ObjectClassHandle& ObjectClass, const AttributeHandle& Attribute)
 {
 	return FString();
 }
@@ -866,27 +909,45 @@ double UHLARTISubsystem::GetUpdateRateValue(FString UpdateRateDesignator)
 	return 0.0;
 }
 
-double UHLARTISubsystem::GetUpdateRateValueForAttribute(ObjectInstanceHandle const& ObjectInstance, AttributeHandle const& Attribute)
+double UHLARTISubsystem::GetUpdateRateValueForAttribute(const ObjectInstanceHandle& ObjectInstance, const AttributeHandle& Attribute)
 {
 	return 0.0;
 }
 
 InteractionClassHandle UHLARTISubsystem::GetInteractionClassHandle(FString InteractionClassName)
 {
-	return InteractionClassHandle();
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->getInteractionClassHandle(std::wstring(*InteractionClassName));
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Get interaction class handle failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
-FString UHLARTISubsystem::GetInteractionClassName(InteractionClassHandle const& InteractionClass)
+FString UHLARTISubsystem::GetInteractionClassName(const InteractionClassHandle& InteractionClass)
 {
 	return FString();
 }
 
-ParameterHandle UHLARTISubsystem::GetParameterHandle(InteractionClassHandle const& InteractionClass, FString ParameterName)
+ParameterHandle UHLARTISubsystem::GetParameterHandle(const InteractionClassHandle& InteractionClass, FString ParameterName)
 {
-	return ParameterHandle();
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->getParameterHandle(InteractionClass, std::wstring(*ParameterName));
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Get parameter handle failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
-FString UHLARTISubsystem::GetParameterName(InteractionClassHandle const& InteractionClass, ParameterHandle const& Parameter)
+FString UHLARTISubsystem::GetParameterName(const InteractionClassHandle& InteractionClass, const ParameterHandle& Parameter)
 {
 	return FString();
 }
@@ -906,17 +967,17 @@ TransportationTypeHandle UHLARTISubsystem::GetTransportationTypeHandle(FString T
 	return TransportationTypeHandle();
 }
 
-FString UHLARTISubsystem::GetTransportationTypeName(TransportationTypeHandle const& TransportationType)
+FString UHLARTISubsystem::GetTransportationTypeName(const TransportationTypeHandle& TransportationType)
 {
 	return FString();
 }
 
-DimensionHandleSet UHLARTISubsystem::GetAvailableDimensionsForObjectClass(ObjectClassHandle const& ObjectClass)
+DimensionHandleSet UHLARTISubsystem::GetAvailableDimensionsForObjectClass(const ObjectClassHandle& ObjectClass)
 {
 	return DimensionHandleSet();
 }
 
-DimensionHandleSet UHLARTISubsystem::GetAvailableDimensionsForInteractionClass(InteractionClassHandle const& InteractionClass)
+DimensionHandleSet UHLARTISubsystem::GetAvailableDimensionsForInteractionClass(const InteractionClassHandle& InteractionClass)
 {
 	return DimensionHandleSet();
 }
@@ -926,27 +987,27 @@ DimensionHandle UHLARTISubsystem::GetDimensionHandle(FString DimensionName)
 	return DimensionHandle();
 }
 
-FString UHLARTISubsystem::GetDimensionName(DimensionHandle const& Dimension)
+FString UHLARTISubsystem::GetDimensionName(const DimensionHandle& Dimension)
 {
 	return FString();
 }
 
-unsigned long UHLARTISubsystem::GetDimensionUpperBound(DimensionHandle const& Dimension)
+unsigned long UHLARTISubsystem::GetDimensionUpperBound(const DimensionHandle& Dimension)
 {
 	return 0;
 }
 
-DimensionHandleSet UHLARTISubsystem::GetDimensionHandleSet(RegionHandle const& Region)
+DimensionHandleSet UHLARTISubsystem::GetDimensionHandleSet(const RegionHandle& Region)
 {
 	return DimensionHandleSet();
 }
 
-RangeBounds UHLARTISubsystem::GetRangeBounds(RegionHandle const& Region, DimensionHandle const& Dimension)
+RangeBounds UHLARTISubsystem::GetRangeBounds(const RegionHandle& Region, const DimensionHandle& Dimension)
 {
 	return RangeBounds();
 }
 
-void UHLARTISubsystem::SetRangeBounds(RegionHandle const& Region, DimensionHandle const& Dimension, RangeBounds const& RangeBounds)
+void UHLARTISubsystem::SetRangeBounds(const RegionHandle& Region, const DimensionHandle& Dimension, const RangeBounds& RangeBounds)
 {
 }
 
@@ -955,22 +1016,22 @@ unsigned long UHLARTISubsystem::NormalizeServiceGroup(ServiceGroup ServiceGroup)
 	return 0;
 }
 
-unsigned long UHLARTISubsystem::NormalizeFederateHandle(FederateHandle const& Federate)
+unsigned long UHLARTISubsystem::NormalizeFederateHandle(const FederateHandle& Federate)
 {
 	return 0;
 }
 
-unsigned long UHLARTISubsystem::NormalizeObjectClassHandle(ObjectClassHandle const& ObjectClass)
+unsigned long UHLARTISubsystem::NormalizeObjectClassHandle(const ObjectClassHandle& ObjectClass)
 {
 	return 0;
 }
 
-unsigned long UHLARTISubsystem::NormalizeInteractionClassHandle(InteractionClassHandle const& InteractionClass)
+unsigned long UHLARTISubsystem::NormalizeInteractionClassHandle(const InteractionClassHandle& InteractionClass)
 {
 	return 0;
 }
 
-unsigned long UHLARTISubsystem::NormalizeObjectInstanceHandle(ObjectInstanceHandle const& ObjectInstance)
+unsigned long UHLARTISubsystem::NormalizeObjectInstanceHandle(const ObjectInstanceHandle& ObjectInstance)
 {
 	return 0;
 }
@@ -1104,47 +1165,47 @@ std::unique_ptr<LogicalTimeFactory> UHLARTISubsystem::GetTimeFactory()
 	return std::unique_ptr<LogicalTimeFactory>();
 }
 
-FederateHandle UHLARTISubsystem::DecodeFederateHandle(VariableLengthData const& EncodedValue)
+FederateHandle UHLARTISubsystem::DecodeFederateHandle(const VariableLengthData& EncodedValue)
 {
 	return FederateHandle();
 }
 
-ObjectClassHandle UHLARTISubsystem::DecodeObjectClassHandle(VariableLengthData const& EncodedValue)
+ObjectClassHandle UHLARTISubsystem::DecodeObjectClassHandle(const VariableLengthData& EncodedValue)
 {
 	return ObjectClassHandle();
 }
 
-InteractionClassHandle UHLARTISubsystem::DecodeInteractionClassHandle(VariableLengthData const& EncodedValue)
+InteractionClassHandle UHLARTISubsystem::DecodeInteractionClassHandle(const VariableLengthData& EncodedValue)
 {
 	return InteractionClassHandle();
 }
 
-ObjectInstanceHandle UHLARTISubsystem::DecodeObjectInstanceHandle(VariableLengthData const& EncodedValue)
+ObjectInstanceHandle UHLARTISubsystem::DecodeObjectInstanceHandle(const VariableLengthData& EncodedValue)
 {
 	return ObjectInstanceHandle();
 }
 
-AttributeHandle UHLARTISubsystem::DecodeAttributeHandle(VariableLengthData const& EncodedValue)
+AttributeHandle UHLARTISubsystem::DecodeAttributeHandle(const VariableLengthData& EncodedValue)
 {
 	return AttributeHandle();
 }
 
-ParameterHandle UHLARTISubsystem::DecodeParameterHandle(VariableLengthData const& EncodedValue)
+ParameterHandle UHLARTISubsystem::DecodeParameterHandle(const VariableLengthData& EncodedValue)
 {
 	return ParameterHandle();
 }
 
-DimensionHandle UHLARTISubsystem::DecodeDimensionHandle(VariableLengthData const& EncodedValue)
+DimensionHandle UHLARTISubsystem::DecodeDimensionHandle(const VariableLengthData& EncodedValue)
 {
 	return DimensionHandle();
 }
 
-MessageRetractionHandle UHLARTISubsystem::DecodeMessageRetractionHandle(VariableLengthData const& EncodedValue)
+MessageRetractionHandle UHLARTISubsystem::DecodeMessageRetractionHandle(const VariableLengthData& EncodedValue)
 {
 	return MessageRetractionHandle();
 }
 
-RegionHandle UHLARTISubsystem::DecodeRegionHandle(VariableLengthData const& EncodedValue)
+RegionHandle UHLARTISubsystem::DecodeRegionHandle(const VariableLengthData& EncodedValue)
 {
 	return RegionHandle();
 }
@@ -1172,8 +1233,8 @@ ObjectClassHandle UHLARTISubsystem::FindOrAddObjectClassHandle(FString ObjectCla
 			//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
 			catch ([[maybe_unused]] const Exception& ex)
 			{
-				//UE_LOG(LogRTISubsystem, Warning, TEXT("Failed to add new object name and class to lookup map due to %s."), *FString(ex.what().c_str()));
-				UE_LOG(LogRTISubsystem, Warning, TEXT("Failed to add new object name and class to lookup map."));
+				//UE_LOG(LogRTISubsystem, Warning, TEXT("Failed to add new object class and name to lookup map due to %s."), *FString(ex.what().c_str()));
+				UE_LOG(LogRTISubsystem, Warning, TEXT("Failed to add new object class and name to lookup map."));
 				return ObjectClassHandle();
 			}
 		}
@@ -1182,6 +1243,7 @@ ObjectClassHandle UHLARTISubsystem::FindOrAddObjectClassHandle(FString ObjectCla
 	}
 	else
 	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Failed to add new object class and name to lookup map."));
 		throw NotConnected(std::wstring(L"RTI not connected"));
 	}
 }
@@ -1219,6 +1281,7 @@ FString UHLARTISubsystem::FindOrAddObjectClassName(rti1516_2025::ObjectClassHand
 	}
 	else
 	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Failed to add new object name and class to lookup map."));
 		throw NotConnected(std::wstring(L"RTI not connected"));
 	}
 }

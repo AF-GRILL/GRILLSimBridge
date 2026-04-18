@@ -66,3 +66,8 @@ void UHLAReceiveComponent::HandleAttributeUpdate(AttributeHandle AttributeToUpda
 		//Contains multiple data types. Primitives, other structs, arrays...
 	}
 }
+
+void UHLAReceiveComponent::HandleDirectedInteraction(TArray<TypeDecoder::HLADecodedValue> ParameterValues)
+{
+	//TODO: Finish fleshing this out. Should I pass in parameter handles or interaction handle with the values?
+}

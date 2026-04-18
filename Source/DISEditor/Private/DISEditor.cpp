@@ -6,7 +6,7 @@
 #include "Misc/MessageDialog.h"
 #include "AssetTypeActions_Base.h"
 #include "DISEnumerationMappingsFactory.h"
-#include "HLAObjectHandleMappingsFactory.h"
+#include "HLASubscriptionMappingsFactory.h"
 
 #include "ToolMenus.h"
 #include "LevelEditor.h"
@@ -27,8 +27,8 @@ void FDISEditorModule::StartupModule()
 	TSharedRef<IAssetTypeActions> ACT_UDISEnumerationMappingsDatabase = MakeShareable(new UDISEnumerationMappingsDatabase);
 	AssetTools.RegisterAssetTypeActions(ACT_UDISEnumerationMappingsDatabase);
 
-	TSharedRef<IAssetTypeActions> ACT_UHLAHLAObjectHandleMappingsDatabase = MakeShareable(new UHLAObjectHandleMappingsDatabase);
-	AssetTools.RegisterAssetTypeActions(ACT_UHLAHLAObjectHandleMappingsDatabase);
+	TSharedRef<IAssetTypeActions> ACT_UHLAHLASubscriptionMappingsDatabase = MakeShareable(new UHLASubscriptionMappingsDatabase);
+	AssetTools.RegisterAssetTypeActions(ACT_UHLAHLASubscriptionMappingsDatabase);
 }
 
 void FDISEditorModule::ShutdownModule()

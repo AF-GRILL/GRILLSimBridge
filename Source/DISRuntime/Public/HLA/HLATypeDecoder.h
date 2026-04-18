@@ -91,6 +91,14 @@ public:
 	 * @throws std::runtime_error If the AttributeToDecode was not contained in the FOM XML, if the DataToDecode was of unknown type, or if an unexpected error occurred
 	 */
 	TypeDecoder::HLADecodedValue DecodeAttribute(const HLAObjectAttribute& AttributeToDecode, const rti1516_2025::VariableLengthData& DataToDecode);
+	/**
+	 * Decodes the given VariableLengthData into an HLADecodedValue.
+	 * @param ParameterToDecode The associated parameter information for the DataToDecode. Used to lookup decoding info from the FOM XML registry.
+	 * @param DataToDecode The HLA VariableLengthData to decode.
+	 * @return The decoded DataToDecode in a generic HLADecodedValue type.
+	 * @throws std::runtime_error If the ParameterToDecode was not contained in the FOM XML, if the DataToDecode was of unknown type, or if an unexpected error occurred
+	 */
+	TypeDecoder::HLADecodedValue DecodeParameter(const HLAInteractionParameter& ParameterToDecode, const rti1516_2025::VariableLengthData& DataToDecode);
 
 private:
 	HLABaseType FindDataType(const std::string& DataTypeToFind);

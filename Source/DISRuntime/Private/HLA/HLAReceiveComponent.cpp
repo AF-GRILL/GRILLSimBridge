@@ -48,7 +48,7 @@ void UHLAReceiveComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 }
 
-void UHLAReceiveComponent::HandleAttributeUpdate(AttributeHandle AttributeToUpdate, std::string AttributeName, TypeDecoder::HLADecodedValue DecodedValue)
+void UHLAReceiveComponent::HandleAttributeUpdate(const AttributeHandle& AttributeToUpdate, std::string AttributeName, TypeDecoder::HLADecodedValue DecodedValue)
 {
 	//TODO: Figure out functionality to give to user for utilizing decoded values and attributes to update... Should any of this be sent to BPs?  --> Eventually end user will have to tell how to decode info....
 	std::string decodedValueString = TypeDecoder::DecodedValueToString(DecodedValue);
@@ -67,7 +67,7 @@ void UHLAReceiveComponent::HandleAttributeUpdate(AttributeHandle AttributeToUpda
 	}
 }
 
-void UHLAReceiveComponent::HandleDirectedInteraction(TArray<TypeDecoder::HLADecodedValue> ParameterValues)
+void UHLAReceiveComponent::HandleDirectedInteraction(const InteractionClassHandle& InteractionClass, TArray<TypeDecoder::HLADecodedValue> ParameterValues)
 {
-	//TODO: Finish fleshing this out. Should I pass in parameter handles or interaction handle with the values?
+	//TODO: Figure out how to pass generic interactions to Unreal Engine for handling. Maybe use the interaction class to figure out what function event to call?
 }

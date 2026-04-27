@@ -18,7 +18,7 @@ UHLASendComponent::UHLASendComponent()
 	PrimaryComponentTick.bCanEverTick = true;
 }
 
-void UHLASendComponent::ProvideAttributeValueUpdates(AttributeHandleSet const& Attributes)
+void UHLASendComponent::ProvideAttributeValueUpdates(const AttributeHandleSet& Attributes)
 {
 	for (AttributeHandle attribute : Attributes)
 	{
@@ -57,7 +57,7 @@ void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecut
 			AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
 			for (const FString& attributeName : AttributesToPublish)
 			{
-				//TODO: Think about storing the attribute handles for later lookup.
+				//TODO: Think about storing the attribute handles for latest publishing data. Would help with ProvideAttributeUpdates
 				//TODO: Think about storing the most recent value for each handle. Type T? HLADecodedValue?
 				try
 				{
@@ -77,7 +77,7 @@ void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecut
 			Initialized = true;
 
 			//Register the sender as a Federate object
-			GetWorld()->GetSubsystem<UHLAFederateSubsystem>()->ObjectInstanceActorMap.Add(HlaObjectInstanceHandle, GetOwner());
+			GetWorld()->GetSubsystem<UHLAFederateSubsystem>()->ObjectInstanceActorMap.Add(*HlaObjectInstanceHandle, GetOwner());
 		}
 		//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
 		catch ([[maybe_unused]] const Exception& ex)

@@ -1,6 +1,6 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
-#include "HLA/HlaTypeDecoder.h"
+#include "HLA/HLATypeDecoder.h"
 #include "HLA/HLATypeRegistry.h"
 
 #include <RTI/encoding/BasicDataElements.h>

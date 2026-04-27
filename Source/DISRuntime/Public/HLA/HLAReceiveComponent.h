@@ -28,8 +28,8 @@ public:
 
 	virtual void InitializeComponent() override;
 
-	void HandleAttributeUpdate(rti1516_2025::AttributeHandle AttributeToUpdate, std::string AttributeName, TypeDecoder::HLADecodedValue DecodedValue);
-	void HandleDirectedInteraction(TArray<TypeDecoder::HLADecodedValue> ParameterValues);
+	void HandleAttributeUpdate(const rti1516_2025::AttributeHandle& AttributeToUpdate, std::string AttributeName, TypeDecoder::HLADecodedValue DecodedValue);
+	void HandleDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, TArray<TypeDecoder::HLADecodedValue> ParameterValues);
 
 	rti1516_2025::ObjectInstanceHandle* HlaObjectInstanceHandle;
 

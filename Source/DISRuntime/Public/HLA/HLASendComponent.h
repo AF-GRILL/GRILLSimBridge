@@ -30,7 +30,7 @@ public:
 	// Sets default values for this component's properties
 	UHLASendComponent();
 
-	void ProvideAttributeValueUpdates(rti1516_2025::AttributeHandleSet const& Attributes);
+	void ProvideAttributeValueUpdates(const rti1516_2025::AttributeHandleSet& Attributes);
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings", 
 		meta = (Tooltip = "The full FOM class name for this HLA Object. Example object name: HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human"))

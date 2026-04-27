@@ -11,6 +11,7 @@
 #include "CoreMinimal.h"
 #include "Async/Future.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "HLAMapHandleHashing.h"
 #include "HLARTISubsystem.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRTISubsystem, Log, All);
@@ -108,7 +109,7 @@ public:
     void ReleaseMultipleObjectInstanceNames(TArray<FString> ObjectInstanceNames);
     rti1516_2025::ObjectInstanceHandle RegisterObjectInstance(FString ObjectClassName);
     rti1516_2025::ObjectInstanceHandle RegisterObjectInstance(const rti1516_2025::ObjectClassHandle& ObjectClassHandle);
-    //ObjectInstanceHandle RegisterObjectInstance(rti1516_2025::ObjectClassHandle& ObjectClass, FString ObjectInstanceName);
+    rti1516_2025::ObjectInstanceHandle RegisterObjectInstance(const rti1516_2025::ObjectClassHandle& ObjectClass, FString ObjectInstanceName);
     void UpdateAttributeValues(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleValueMap& AttributeValues, const rti1516_2025::VariableLengthData& UserSuppliedTag);
     rti1516_2025::MessageRetractionHandle UpdateAttributeValues(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleValueMap& AttributeValues, const rti1516_2025::VariableLengthData& UserSuppliedTag, const rti1516_2025::LogicalTime& Time);
     void SendInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues, const rti1516_2025::VariableLengthData& UserSuppliedTag);
@@ -278,7 +279,7 @@ public:
 public:
 	TSharedPtr<rti1516_2025::RTIambassador> RtiAmbassador;
     TMap<FString, rti1516_2025::ObjectClassHandle> ObjectClassHandlesMap;
-    TMap<rti1516_2025::ObjectClassHandle*, FString> ObjectClassNamesMap;
+    TMap<rti1516_2025::ObjectClassHandle, FString> ObjectClassNamesMap;
     bool RtiConnected = false;
     bool JoinedExecution = false;
 };

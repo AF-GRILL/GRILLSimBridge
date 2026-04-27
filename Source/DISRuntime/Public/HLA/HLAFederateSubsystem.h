@@ -6,7 +6,9 @@
 
 #include "CoreMinimal.h"
 #include "HLATypeRegistryDefs.h"
+#include "HLAMapHandleHashing.h"
 #include "HLAEnumsAndStructs.h"
+#include "HLATypeDecoderValues.h"
 #include "HLAFederateSubsystem.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogFederateSubsystem, Log, All);
@@ -62,19 +64,19 @@ public:
 	void AddFomXmlToRegistry(FString FilePath);
 	void AddObjectHandleActorMapping(FString RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor, TArray<FString> AttributesToSubscribeTo);
 	void AddInteractionParameterMapping(FString InteractionClassName, TArray<FString> ParametersToHandle);
-	void HandleAttributeUpdate(rti1516_2025::ObjectInstanceHandle ObjectToUpdate, rti1516_2025::AttributeHandle AttributeToUpdate, rti1516_2025::VariableLengthData UpdatedValue);
+	void HandleAttributeUpdate(const rti1516_2025::ObjectInstanceHandle& ObjectToUpdate, const rti1516_2025::AttributeHandle& AttributeToUpdate, const rti1516_2025::VariableLengthData& UpdatedValue);
 	void ProvideAttributeValueUpdate(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes);
 	void ReceiveInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 	void ReceiveDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
-	void SpawnNewHLAEntity(rti1516_2025::ObjectInstanceHandle NewObjectInstance, rti1516_2025::ObjectClassHandle ObjectClass, std::wstring ObjectInstanceName);
-	bool AddHLAEntityToMap(rti1516_2025::ObjectInstanceHandle* NewObjectInstanceHandle, AActor* NewActor, FString NewObjectInstanceName);
-	bool RemoveHLAEntityFromMap(rti1516_2025::ObjectInstanceHandle* ObjectInstanceToRemove);
+	void SpawnNewHLAEntity(const rti1516_2025::ObjectInstanceHandle& NewObjectInstance, const rti1516_2025::ObjectClassHandle& ObjectClass, std::wstring ObjectInstanceName);
+	bool AddHLAEntityToMap(const rti1516_2025::ObjectInstanceHandle& NewObjectInstanceHandle, AActor* NewActor, FString NewObjectInstanceName);
+	bool RemoveHLAEntityFromMap(const rti1516_2025::ObjectInstanceHandle* ObjectInstanceToRemove);
 
 	void ConnectToRtiAndFederationExecution(FRtiConfiguration RtiConnection, FFederationExecution FedEx);
 
 	TSharedPtr<HLAFederateAmbassador> FederateAmbassador;
-	TMap<rti1516_2025::ObjectClassHandle*, TSoftClassPtr<AActor>> ObjectHandleClassMap;
-	TMap<rti1516_2025::ObjectInstanceHandle*, AActor*> ObjectInstanceActorMap;
+	TMap<rti1516_2025::ObjectClassHandle, TSoftClassPtr<AActor>> ObjectHandleClassMap;
+	TMap<rti1516_2025::ObjectInstanceHandle, AActor*> ObjectInstanceActorMap;
 	bool FederateConnected = false;
 
 protected:
@@ -85,8 +87,10 @@ private:
 	UFUNCTION()
 		void HandleFederationExecutionUpdated(bool InFederationExecution);
 
-	TMap<rti1516_2025::AttributeHandle*, HLAObjectAttribute> AttributeHandleMap;
-	TMap<rti1516_2025::ParameterHandle*, HLAInteractionParameter> ParameterHandleMap;
+	TArray<TypeDecoder::HLADecodedValue> DecodeInteractionParameters(const rti1516_2025::ParameterHandleValueMap& ParameterValues);
+
+	TMap<rti1516_2025::AttributeHandle, HLAObjectAttribute> AttributeHandleMap;
+	TMap<rti1516_2025::ParameterHandle, HLAInteractionParameter> ParameterHandleMap;
 
 	UWorld* WorldRef;
 	UHLARTISubsystem* RtiSubsystem;

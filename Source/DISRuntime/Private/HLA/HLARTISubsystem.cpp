@@ -373,42 +373,142 @@ void UHLARTISubsystem::PublishObjectClassAttributes(const ObjectClassHandle& Obj
 
 void UHLARTISubsystem::UnpublishObjectClass(const ObjectClassHandle& ObjectClass)
 {
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->unpublishObjectClass(ObjectClass);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Unpublish object class failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
 void UHLARTISubsystem::UnpublishObjectClassAttributes(const ObjectClassHandle& ObjectClass, const AttributeHandleSet& Attributes)
 {
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->unpublishObjectClassAttributes(ObjectClass, Attributes);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Unpublish object class attributes failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
 void UHLARTISubsystem::PublishInteractionClass(const InteractionClassHandle& InteractionClass)
 {
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->publishInteractionClass(InteractionClass);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Publish interaction class failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
 void UHLARTISubsystem::UnpublishInteractionClass(const InteractionClassHandle& InteractionClass)
 {
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->unpublishInteractionClass(InteractionClass);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Unpublish interaction class failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
 void UHLARTISubsystem::PublishObjectClassDirectedInteractions(const ObjectClassHandle& ObjectClass, const InteractionClassHandleSet& InteractionClasses)
 {
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->publishObjectClassDirectedInteractions(ObjectClass, InteractionClasses);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Publish object class directed interactions failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
 void UHLARTISubsystem::UnpublishObjectClassDirectedInteractions(const ObjectClassHandle& ObjectClass)
 {
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->unpublishObjectClassDirectedInteractions(ObjectClass);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Unpublish object class directed interactions failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
 void UHLARTISubsystem::UnpublishObjectClassDirectedInteractions(const ObjectClassHandle& ObjectClass, const InteractionClassHandleSet& InteractionClasses)
 {
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->unpublishObjectClassDirectedInteractions(ObjectClass, InteractionClasses);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Unpublish object class directed interactions failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
 void UHLARTISubsystem::SubscribeObjectClassAttributes(const ObjectClassHandle& ObjectClass, const AttributeHandleSet& Attributes, bool Active, FString UpdateRateDesignator)
 {
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->subscribeObjectClassAttributes(ObjectClass, Attributes, Active, std::wstring(*UpdateRateDesignator));
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Subscribe object class attributes failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
 void UHLARTISubsystem::UnsubscribeObjectClass(const ObjectClassHandle& ObjectClass)
 {
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->unsubscribeObjectClass(ObjectClass);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Unsubscribe object class failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
 void UHLARTISubsystem::UnsubscribeObjectClassAttributes(const ObjectClassHandle& ObjectClass, const AttributeHandleSet& Attributes)
 {
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->unsubscribeObjectClassAttributes(ObjectClass, Attributes);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Unsubscribe object class attributes failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
 void UHLARTISubsystem::SubscribeInteractionClass(const InteractionClassHandle& InteractionClass, bool Active)
@@ -427,18 +527,58 @@ void UHLARTISubsystem::SubscribeInteractionClass(const InteractionClassHandle& I
 
 void UHLARTISubsystem::UnsubscribeInteractionClass(const InteractionClassHandle& InteractionClass)
 {
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->unsubscribeInteractionClass(InteractionClass);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Unsubscribe interaction class failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
 void UHLARTISubsystem::SubscribeObjectClassDirectedInteractions(const ObjectClassHandle& ObjectClass, const InteractionClassHandleSet& InteractionClasses, bool Universally)
 {
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->subscribeObjectClassDirectedInteractions(ObjectClass, InteractionClasses, Universally);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Subscribe directed interactions failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
 void UHLARTISubsystem::UnsubscribeObjectClassDirectedInteractions(const ObjectClassHandle& ObjectClass)
 {
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->unsubscribeObjectClassDirectedInteractions(ObjectClass);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Unsubscribe directed interactions failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
 void UHLARTISubsystem::UnsubscribeObjectClassDirectedInteractions(const ObjectClassHandle& ObjectClass, const InteractionClassHandleSet& InteractionClasses)
 {
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->unsubscribeObjectClassDirectedInteractions(ObjectClass, InteractionClasses);
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Unsubscribe directed interactions failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
 }
 
 void UHLARTISubsystem::ReserveObjectInstanceName(FString ObjectInstanceName)
@@ -487,19 +627,19 @@ ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstance(const ObjectClassH
 	}
 }
 
-//ObjectInstanceHandle UHlaRtiSubsystem::RegisterObjectInstance(const ObjectClassHandle& ObjectClass, FString ObjectInstanceName)
-//{
-//	if (IsRTIValidAndConnected())
-//	{
-//		return RtiAmbassador->registerObjectInstance(ObjectClass, std::wstring(*ObjectInstanceName));
-//	}
-//	else
-//	{
-//		//RtiAmbassador did not get created
-//		UE_LOG(LogRtiAmbassador, Error, TEXT("HLA RtiAmbassador did not get properly created. Register object instance failed!"));
-//		throw NotConnected(std::wstring(L"RTI not connected"));
-//	}
-//}
+ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstance(const ObjectClassHandle& ObjectClass, FString ObjectInstanceName)
+{
+	if (IsRTIValidAndConnected())
+	{
+		return RtiAmbassador->registerObjectInstance(ObjectClass, std::wstring(*ObjectInstanceName));
+	}
+	else
+	{
+		//RtiAmbassador did not get created
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Register object instance failed!"));
+		throw NotConnected(std::wstring(L"RTI not connected"));
+	}
+}
 
 void UHLARTISubsystem::UpdateAttributeValues(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleValueMap& AttributeValues, const VariableLengthData& UserSuppliedTag)
 {
@@ -1223,9 +1363,9 @@ ObjectClassHandle UHLARTISubsystem::FindOrAddObjectClassHandle(FString ObjectCla
 				ObjectClassHandle newClassHandle = RtiAmbassador->getObjectClassHandle(std::wstring(*ObjectClassName));
 				ObjectClassHandlesMap.Add(ObjectClassName, newClassHandle);
 
-				if (!ObjectClassNamesMap.Contains(&newClassHandle))
+				if (!ObjectClassNamesMap.Contains(newClassHandle))
 				{
-					ObjectClassNamesMap.Add(&newClassHandle, ObjectClassName);
+					ObjectClassNamesMap.Add(newClassHandle, ObjectClassName);
 				}
 
 				return newClassHandle;
@@ -1248,18 +1388,18 @@ ObjectClassHandle UHLARTISubsystem::FindOrAddObjectClassHandle(FString ObjectCla
 	}
 }
 
-FString UHLARTISubsystem::FindOrAddObjectClassName(rti1516_2025::ObjectClassHandle ObjectClassHandle)
+FString UHLARTISubsystem::FindOrAddObjectClassName(ObjectClassHandle ObjectClassHandle)
 {
 	if (IsRTIValidAndConnected())
 	{
-		FString* className = ObjectClassNamesMap.Find(&ObjectClassHandle);
+		FString* className = ObjectClassNamesMap.Find(ObjectClassHandle);
 
 		if (className == nullptr)
 		{
 			try
 			{
 				FString newClassName = FString(RtiAmbassador->getObjectClassName(ObjectClassHandle).c_str());
-				ObjectClassNamesMap.Add(&ObjectClassHandle, newClassName);
+				ObjectClassNamesMap.Add(ObjectClassHandle, newClassName);
 
 				if (!ObjectClassHandlesMap.Contains(newClassName))
 				{

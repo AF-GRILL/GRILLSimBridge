@@ -8,7 +8,6 @@
 #include "HLA/HLARTISubsystem.h"
 #include "HLA/HLAFomManager.h"
 #include "HLA/HLATypeDecoder.h"
-#include "HLA/HLATypeDecoderValues.h"
 #include "HLA/HLASubscriptionMappings.h"
 #include "DistributedGameManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -114,14 +113,14 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 	}
 
 	//Try to find the existing actor, and overwrite if necessary
-	TSoftClassPtr<AActor>* existingSoftClassReference = ObjectHandleClassMap.Find(&objectHandle);
+	TSoftClassPtr<AActor>* existingSoftClassReference = ObjectHandleClassMap.Find(objectHandle);
 
 	if (existingSoftClassReference != nullptr && *existingSoftClassReference != nullptr)
 	{
 		UE_LOG(LogFederateSubsystem, Warning, TEXT("An object handle mapping already exists for %s and is currently linked to %s. This object handle will now point to: %s"), *RtiObjectClassName, *existingSoftClassReference->GetAssetName(), *AssociatedActor.GetAssetName());
 	}
 
-	ObjectHandleClassMap.Add(&objectHandle, AssociatedActor);
+	ObjectHandleClassMap.Add(objectHandle, AssociatedActor);
 
 	//Load object info from the registry
 	auto objectRegistryEntry = FomManager->Registry->Objects.find(std::string(TCHAR_TO_UTF8(*RtiObjectClassName)));
@@ -140,7 +139,7 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 			{
 				if (const auto& attributeRegistryEntry = objectRegistryEntry->second.Attributes.find(std::string(TCHAR_TO_UTF8(*attributeName))); attributeRegistryEntry != objectRegistryEntry->second.Attributes.end())
 				{
-					AttributeHandleMap[&newAttributeHandle] = attributeRegistryEntry->second;
+					AttributeHandleMap[newAttributeHandle] = attributeRegistryEntry->second;
 				}
 			}
 		}
@@ -200,7 +199,7 @@ void UHLAFederateSubsystem::AddInteractionParameterMapping(FString InteractionCl
 			{
 				if (const auto& parameterRegistryEntry = interactionRegistryEntry->second.Parameters.find(std::string(TCHAR_TO_UTF8(*parameterName))); parameterRegistryEntry != interactionRegistryEntry->second.Parameters.end())
 				{
-					ParameterHandleMap[&newParameterHandle] = parameterRegistryEntry->second;
+					ParameterHandleMap[newParameterHandle] = parameterRegistryEntry->second;
 				}
 			}
 		}
@@ -243,9 +242,9 @@ void UHLAFederateSubsystem::HandleOnHLAEntityDestroyed(AActor* DestroyedActor)
 	}
 }
 
-void UHLAFederateSubsystem::HandleAttributeUpdate(ObjectInstanceHandle ObjectToUpdate, AttributeHandle AttributeToUpdate, VariableLengthData UpdatedValue)
+void UHLAFederateSubsystem::HandleAttributeUpdate(const ObjectInstanceHandle& ObjectToUpdate, const AttributeHandle& AttributeToUpdate, const VariableLengthData& UpdatedValue)
 {
-	if (const auto& associatedActor = ObjectInstanceActorMap.Find(&ObjectToUpdate); associatedActor != nullptr && *associatedActor != nullptr)
+	if (const auto& associatedActor = ObjectInstanceActorMap.Find(ObjectToUpdate); associatedActor != nullptr && *associatedActor != nullptr)
 	{
 		//If an actor was found, relay information to the associated component
 		UHLAReceiveComponent* HLAComponent = IHLAInterface::Execute_GetActorHLAReceiveComponent(*associatedActor);
@@ -254,7 +253,7 @@ void UHLAFederateSubsystem::HandleAttributeUpdate(ObjectInstanceHandle ObjectToU
 		{
 			try
 			{
-				const HLAObjectAttribute& attributeRegistryEntry = AttributeHandleMap.FindRef(&AttributeToUpdate);
+				const HLAObjectAttribute& attributeRegistryEntry = AttributeHandleMap.FindRef(AttributeToUpdate);
 
 				TypeDecoder::HLADecodedValue decodedAttribute = Decoder->DecodeAttribute(attributeRegistryEntry, UpdatedValue);
 
@@ -270,7 +269,7 @@ void UHLAFederateSubsystem::HandleAttributeUpdate(ObjectInstanceHandle ObjectToU
 
 void UHLAFederateSubsystem::ProvideAttributeValueUpdate(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes)
 {
-	if (const auto& associatedActor = ObjectInstanceActorMap.Find(&ObjectInstance); associatedActor != nullptr && *associatedActor != nullptr)
+	if (const auto& associatedActor = ObjectInstanceActorMap.Find(ObjectInstance); associatedActor != nullptr && *associatedActor != nullptr)
 	{
 		//If an actor was found, relay information to the associated component
 		UHLASendComponent* HLAComponent = IHLAInterface::Execute_GetActorHLASendComponent(*associatedActor);
@@ -282,51 +281,60 @@ void UHLAFederateSubsystem::ProvideAttributeValueUpdate(const ObjectInstanceHand
 	}
 }
 
-void UHLAFederateSubsystem::ReceiveInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues)
+TArray<TypeDecoder::HLADecodedValue> UHLAFederateSubsystem::DecodeInteractionParameters(const ParameterHandleValueMap& ParameterValues)
 {
-	//TODO: This function
+	TArray<TypeDecoder::HLADecodedValue> interactionParameterValues;
+	for (const auto& parameter : ParameterValues)
+	{
+		try
+		{
+			ParameterHandle pHandle = parameter.first;
+			VariableLengthData pData = parameter.second;
+
+			const HLAInteractionParameter& parameterRegistryEntry = ParameterHandleMap.FindRef(pHandle);
+
+			TypeDecoder::HLADecodedValue decodedInteraction = Decoder->DecodeParameter(parameterRegistryEntry, pData);
+			interactionParameterValues.Add(decodedInteraction);
+		}
+		catch (std::runtime_error er)
+		{
+			UE_LOG(LogFederateSubsystem, Error, TEXT("Error when trying to decode received attribute update! Error message: "), *FString(er.what()));
+		}
+	}
+
+	return interactionParameterValues;
 }
 
-void UHLAFederateSubsystem::ReceiveDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::ParameterHandleValueMap& ParameterValues)
+void UHLAFederateSubsystem::ReceiveInteraction(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues)
 {
-	if (const auto& associatedActor = ObjectInstanceActorMap.Find(&ObjectInstance); associatedActor != nullptr && *associatedActor != nullptr)
+	TArray<TypeDecoder::HLADecodedValue> interactionParameterValues = DecodeInteractionParameters(ParameterValues);
+
+	//TODO: Figure out how to pass generic interactions to Unreal Engine for handling. Maybe use the interaction class to figure out what function event to call?
+}
+
+void UHLAFederateSubsystem::ReceiveDirectedInteraction(const InteractionClassHandle& InteractionClass, const ObjectInstanceHandle& ObjectInstance, const ParameterHandleValueMap& ParameterValues)
+{
+	if (const auto& associatedActor = ObjectInstanceActorMap.Find(ObjectInstance); associatedActor != nullptr && *associatedActor != nullptr)
 	{
-		TArray<TypeDecoder::HLADecodedValue> interactionParameterValues;
-		for (const auto& parameter : ParameterValues)
-		{
-			try
-			{
-				ParameterHandle pHandle = parameter.first;
-				VariableLengthData pData = parameter.second;
-
-				const HLAInteractionParameter& parameterRegistryEntry = ParameterHandleMap.FindRef(&pHandle);
-
-				TypeDecoder::HLADecodedValue decodedInteraction = Decoder->DecodeParameter(parameterRegistryEntry, pData);
-				interactionParameterValues.Add(decodedInteraction);
-			}
-			catch (std::runtime_error er)
-			{
-				UE_LOG(LogFederateSubsystem, Error, TEXT("Error when trying to decode received attribute update! Error message: "), *FString(er.what()));
-			}
-		}
+		TArray<TypeDecoder::HLADecodedValue> interactionParameterValues = DecodeInteractionParameters(ParameterValues);
 
 		//If an actor was found, relay information to the associated component
 		UHLAReceiveComponent* HLAComponent = IHLAInterface::Execute_GetActorHLAReceiveComponent(*associatedActor);
 
 		if (HLAComponent != nullptr)
 		{
-			HLAComponent->HandleDirectedInteraction(interactionParameterValues);
+			HLAComponent->HandleDirectedInteraction(InteractionClass, interactionParameterValues);
 		}
 	}
 }
 
-void UHLAFederateSubsystem::SpawnNewHLAEntity(ObjectInstanceHandle NewObjectInstance, ObjectClassHandle ObjectClass, std::wstring ObjectInstanceName)
+void UHLAFederateSubsystem::SpawnNewHLAEntity(const ObjectInstanceHandle& NewObjectInstance, const ObjectClassHandle& ObjectClass, std::wstring ObjectInstanceName)
 {
 	FString objectInstanceName = FString(ObjectInstanceName.c_str());
 
 	UClass* associatedClass = nullptr;
 
-	if (const auto& associatedSoftClassReference = ObjectHandleClassMap.Find(&ObjectClass); associatedSoftClassReference != nullptr)
+	if (const auto& associatedSoftClassReference = ObjectHandleClassMap.Find(ObjectClass); associatedSoftClassReference != nullptr)
 	{
 		associatedClass = associatedSoftClassReference->LoadSynchronous();
 
@@ -355,7 +363,7 @@ void UHLAFederateSubsystem::SpawnNewHLAEntity(ObjectInstanceHandle NewObjectInst
 		if (spawnedActor != nullptr)
 		{
 			//Add actor to the map
-			AddHLAEntityToMap(&NewObjectInstance, spawnedActor, objectInstanceName);
+			AddHLAEntityToMap(NewObjectInstance, spawnedActor, objectInstanceName);
 			spawnedActor->OnDestroyed.AddDynamic(this, &UHLAFederateSubsystem::HandleOnHLAEntityDestroyed);
 
 			//Get DIS Component of the newly spawned actor
@@ -374,7 +382,7 @@ void UHLAFederateSubsystem::SpawnNewHLAEntity(ObjectInstanceHandle NewObjectInst
 	}
 }
 
-bool UHLAFederateSubsystem::AddHLAEntityToMap(ObjectInstanceHandle* NewObjectInstanceHandle, AActor* NewActor, FString NewObjectInstanceName)
+bool UHLAFederateSubsystem::AddHLAEntityToMap(const ObjectInstanceHandle& NewObjectInstanceHandle, AActor* NewActor, FString NewObjectInstanceName)
 {
 	bool successful = false;
 
@@ -397,9 +405,9 @@ bool UHLAFederateSubsystem::AddHLAEntityToMap(ObjectInstanceHandle* NewObjectIns
 	return successful;
 }
 
-bool UHLAFederateSubsystem::RemoveHLAEntityFromMap(ObjectInstanceHandle* ObjectInstanceToRemove)
+bool UHLAFederateSubsystem::RemoveHLAEntityFromMap(const ObjectInstanceHandle* ObjectInstanceToRemove)
 {
-	const int AmountRemoved = ObjectInstanceActorMap.Remove(ObjectInstanceToRemove);
+	const int AmountRemoved = ObjectInstanceActorMap.Remove(*ObjectInstanceToRemove);
 	return (AmountRemoved > 0);
 }
 

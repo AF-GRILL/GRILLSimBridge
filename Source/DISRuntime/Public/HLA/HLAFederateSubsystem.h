@@ -89,6 +89,7 @@ private:
 
 	TArray<TypeDecoder::HLADecodedValue> DecodeInteractionParameters(const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 
+	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandleSet> ObjectAttributeHandleSetMap;
 	TMap<rti1516_2025::AttributeHandle, HLAObjectAttribute> AttributeHandleMap;
 	TMap<rti1516_2025::ParameterHandle, HLAInteractionParameter> ParameterHandleMap;
 

@@ -31,17 +31,13 @@ void UDISReceiveComponent::InitializeComponent()
 
 	if (IsValid(DisEntityManager))
 	{
-		auto const* FoundInitConditions = DisEntityManager->InitialEntityConditions.Find(GetOwner());
-		if (FoundInitConditions)
+		auto const* foundInitConditions = DisEntityManager->InitialEntityConditions.Find(GetOwner());
+		if (foundInitConditions)
 		{
-			FInitialDISConditions initDISConditions = *FoundInitConditions;
+			FInitialDISConditions initDISConditions = *foundInitConditions;
 			SpawnedFromNetwork = initDISConditions.SpawnedFromNetwork;
 
-			UpdateCommonEntityStateInfo(initDISConditions.EntityStatePDU);
-
-			EntityType = initDISConditions.EntityStatePDU.EntityType;
-			EntityForceID = initDISConditions.EntityStatePDU.ForceID;
-			EntityMarking = initDISConditions.EntityStatePDU.Marking;
+			HandleEntityStatePDU(initDISConditions.EntityStatePDU);
 
 			DisEntityManager->InitialEntityConditions.Remove(GetOwner());
 		}

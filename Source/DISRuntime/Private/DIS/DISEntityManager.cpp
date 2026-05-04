@@ -404,10 +404,10 @@ void UDISEntityManager::SpawnNewEntityFromEntityState(FEntityStatePDU EntityStat
 			//Get DIS Component of the newly spawned actor
 			UDISReceiveComponent* DISComponent = IDISInterface::Execute_GetActorDISReceiveComponent(spawnedActor);
 
+			//Once the component and its associated actor are fully set up, broadcast the received entity state event
 			if (DISComponent != nullptr)
 			{
-				DISComponent->SpawnedFromNetwork = true;
-				DISComponent->HandleEntityStatePDU(EntityStatePDUIn);
+				DISComponent->OnReceivedEntityStatePDU.Broadcast(EntityStatePDUIn);
 			}
 		}
 	}

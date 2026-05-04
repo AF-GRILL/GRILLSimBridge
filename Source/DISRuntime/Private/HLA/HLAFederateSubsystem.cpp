@@ -9,6 +9,7 @@
 #include "HLA/HLAFomManager.h"
 #include "HLA/HLATypeDecoder.h"
 #include "HLA/HLASubscriptionMappings.h"
+#include "HLA/HLABridge.h"
 #include "DistributedGameManager.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -93,18 +94,18 @@ void UHLAFederateSubsystem::AddFomXmlToRegistry(FString FilePath)
 
 void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor, TArray<FString> AttributesToSubscribeTo)
 {
-	ObjectClassHandle objectHandle;
-	try
+	auto getObjectClassResult = HLASafeCall<ObjectClassHandle>([&]()
+		{
+			return RtiSubsystem->GetObjectClassHandle(RtiObjectClassName);
+		});
+
+	if (!getObjectClassResult.result.success)
 	{
-		objectHandle = RtiSubsystem->GetObjectClassHandle(RtiObjectClassName);
-	}
-	//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
-	catch ([[maybe_unused]] const Exception& ex)
-	{
-		//UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle to Actor mapping was not added due to: %s"), *FString(ex.what().c_str()));
-		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle to Actor mapping was not added."));
+		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle to Actor mapping was not added due to %s!"), getObjectClassResult.result.errorMessage);
 		return;
 	}
+
+	ObjectClassHandle objectHandle = getObjectClassResult.value;
 
 	if (objectHandle == ObjectClassHandle())
 	{
@@ -129,55 +130,58 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 	AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
 	for (const FString& attributeName : AttributesToSubscribeTo)
 	{
-		try
-		{
-			AttributeHandle newAttributeHandle = RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
-			attributeHandlesSet.insert(newAttributeHandle);
-
-			//Look up attribute in registry and store in map for future decoding 
-			if (objectRegistryEntry != FomManager->Registry->Objects.end())
+		auto getAttributeHandleResult = HLASafeCall<AttributeHandle>([&]()
 			{
-				if (const auto& attributeRegistryEntry = objectRegistryEntry->second.Attributes.find(std::string(TCHAR_TO_UTF8(*attributeName))); attributeRegistryEntry != objectRegistryEntry->second.Attributes.end())
-				{
-					AttributeHandleMap[newAttributeHandle] = attributeRegistryEntry->second;
-				}
+				return RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
+			});
+
+		if (!getAttributeHandleResult.result.success)
+		{
+			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Attribute %s for object %s was not subscribed to due to %s!"), *attributeName, *RtiObjectClassName, getAttributeHandleResult.result.errorMessage);
+			return;
+		}
+
+		AttributeHandle newAttributeHandle = getAttributeHandleResult.value;
+		attributeHandlesSet.insert(newAttributeHandle);
+
+		//Look up attribute in registry and store in map for future decoding 
+		if (objectRegistryEntry != FomManager->Registry->Objects.end())
+		{
+			if (const auto& attributeRegistryEntry = objectRegistryEntry->second.Attributes.find(std::string(TCHAR_TO_UTF8(*attributeName))); attributeRegistryEntry != objectRegistryEntry->second.Attributes.end())
+			{
+				AttributeHandleMap[newAttributeHandle] = attributeRegistryEntry->second;
 			}
 		}
-		//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
-		catch ([[maybe_unused]] const Exception& ex)
-		{
-			//UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Attribute %s for object %s was not subscribed to due to: %s"), *attributeName, *RtiObjectClassName, *FString(ex.what().c_str()));
-			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Attribute %s for object %s was not subscribed to."), *attributeName, *RtiObjectClassName);
-		}
 	}
 
+	ObjectAttributeHandleSetMap.Add(objectHandle, attributeHandlesSet);
+
 	//Subscribe to object attributes
-	try
+	auto subscribeResult = HLASafeCall([&]()
+		{
+			RtiSubsystem->SubscribeObjectClassAttributes(objectHandle, attributeHandlesSet);
+		});
+
+	if (!subscribeResult.success)
 	{
-		RtiSubsystem->SubscribeObjectClassAttributes(objectHandle, attributeHandlesSet);
-	}
-	//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
-	catch ([[maybe_unused]] const Exception& ex)
-	{
-		//UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to object class attributes for object %s due to: %s"), *RtiObjectClassName, *FString(ex.what().c_str()));
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to object class attributes for object %s."), *RtiObjectClassName);
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to object class attributes for object %s due to %s!"), *RtiObjectClassName, subscribeResult.errorMessage);
 	}
 }
 
 void UHLAFederateSubsystem::AddInteractionParameterMapping(FString InteractionClassName, TArray<FString> ParametersToSubscribeTo)
 {
-	InteractionClassHandle interactionHandle;
-	try
+	auto getInteractionResult = HLASafeCall<InteractionClassHandle>([&]()
+		{
+			return RtiSubsystem->GetInteractionClassHandle(InteractionClassName);
+		});
+
+	if (!getInteractionResult.result.success)
 	{
-		interactionHandle = RtiSubsystem->GetInteractionClassHandle(InteractionClassName);
-	}
-	//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
-	catch ([[maybe_unused]] const Exception& ex)
-	{
-		//UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction Class Handle was not found due to: %s"), *FString(ex.what().c_str()));
-		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction Class Handle was not found."));
+		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction Class Handle was not found due to %s!"), getInteractionResult.result.errorMessage);
 		return;
 	}
+
+	InteractionClassHandle interactionHandle = getInteractionResult.value;
 
 	if (interactionHandle == InteractionClassHandle())
 	{
@@ -190,37 +194,38 @@ void UHLAFederateSubsystem::AddInteractionParameterMapping(FString InteractionCl
 
 	for (const FString& parameterName : ParametersToSubscribeTo)
 	{
-		try
-		{
-			ParameterHandle newParameterHandle = RtiSubsystem->GetParameterHandle(interactionHandle, parameterName);
-
-			//Look up interaction parameter in registry and store in map for future decoding 
-			if (interactionRegistryEntry != FomManager->Registry->Interactions.end())
+		auto getParameterHandleResult = HLASafeCall<ParameterHandle>([&]()
 			{
-				if (const auto& parameterRegistryEntry = interactionRegistryEntry->second.Parameters.find(std::string(TCHAR_TO_UTF8(*parameterName))); parameterRegistryEntry != interactionRegistryEntry->second.Parameters.end())
-				{
-					ParameterHandleMap[newParameterHandle] = parameterRegistryEntry->second;
-				}
-			}
-		}
-		//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
-		catch ([[maybe_unused]] const Exception& ex)
+				return RtiSubsystem->GetParameterHandle(interactionHandle, parameterName);
+			});
+
+		if (!getParameterHandleResult.result.success)
 		{
-			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction parameter %s for interaction %s was not found due to: %s"), *parameterName, *InteractionClassName, *FString(ex.what().c_str()));
-			//UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction parameter %s for interaction %s was not found."), *parameterName, *InteractionClassName);
+			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction parameter %s for interaction %s was not found due to %s!"), *parameterName, *InteractionClassName, getParameterHandleResult.result.errorMessage);
+			return;
+		}
+
+		ParameterHandle newParameterHandle = getParameterHandleResult.value;
+
+		//Look up interaction parameter in registry and store in map for future decoding 
+		if (interactionRegistryEntry != FomManager->Registry->Interactions.end())
+		{
+			if (const auto& parameterRegistryEntry = interactionRegistryEntry->second.Parameters.find(std::string(TCHAR_TO_UTF8(*parameterName))); parameterRegistryEntry != interactionRegistryEntry->second.Parameters.end())
+			{
+				ParameterHandleMap[newParameterHandle] = parameterRegistryEntry->second;
+			}
 		}
 	}
 
 	//Subscribe to interaction class
-	try
+	auto subscribeResult = HLASafeCall([&]()
+		{
+			RtiSubsystem->SubscribeInteractionClass(interactionHandle);
+		});
+
+	if (!subscribeResult.success)
 	{
-		RtiSubsystem->SubscribeInteractionClass(interactionHandle);
-	}
-	//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
-	catch ([[maybe_unused]] const Exception& ex)
-	{
-		//UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to interaction handle %s due to: %s"), *InteractionClassName, *FString(ex.what().c_str()));
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to interaction handle %s."), *InteractionClassName);
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to interaction handle %s due to %s!"), *InteractionClassName, subscribeResult.errorMessage);
 	}
 }
 
@@ -354,8 +359,8 @@ void UHLAFederateSubsystem::SpawnNewHLAEntity(const ObjectInstanceHandle& NewObj
 		//Defer spawning of the actor. Allows an uncompleted actor reference to be used to add a tag to prior to finishing spawning of the actor.
 		AActor* spawnedActor = WorldRef->SpawnActorDeferred<AActor>(associatedClass, spawnTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 
+		//Store the ObjectInstanceHandle and that this object was spawned from the network -- This gets used later by the HLAReceiveComponent
 		FInitialHLAConditions initialHLAConditions = FInitialHLAConditions(NewObjectInstance, true);
-		//Store the initial received ESPDU -- This gets used by the DISReceiveComponents later to set initial conditions when initializing themselves
 		InitialEntityConditions.Add(spawnedActor, initialHLAConditions);
 
 		UGameplayStatics::FinishSpawningActor(spawnedActor, spawnTransform);
@@ -366,12 +371,11 @@ void UHLAFederateSubsystem::SpawnNewHLAEntity(const ObjectInstanceHandle& NewObj
 			AddHLAEntityToMap(NewObjectInstance, spawnedActor, objectInstanceName);
 			spawnedActor->OnDestroyed.AddDynamic(this, &UHLAFederateSubsystem::HandleOnHLAEntityDestroyed);
 
-			//Get DIS Component of the newly spawned actor
-			UHLAReceiveComponent* HLAComponent = IHLAInterface::Execute_GetActorHLAReceiveComponent(spawnedActor);
-
-			if (HLAComponent != nullptr)
+			//After spawning, request all attributes that are subscribed to for the object class
+			if (const auto& objectAttributes = ObjectAttributeHandleSetMap.Find(ObjectClass); objectAttributes != nullptr)
 			{
-				HLAComponent->SpawnedFromNetwork = true;
+				VariableLengthData userTag;
+				RtiSubsystem->RequestAttributeValueUpdate(NewObjectInstance, *objectAttributes, userTag);
 			}
 		}
 	}

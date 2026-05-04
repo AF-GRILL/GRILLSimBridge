@@ -19,19 +19,19 @@ void UHLAReceiveComponent::InitializeComponent()
 {
 	Super::InitializeComponent();
 
-	UHLAFederateSubsystem* HlaFedSubsystem = GetWorld()->GetSubsystem<UHLAFederateSubsystem>();
+	UHLAFederateSubsystem* hlaFedSubsystem = GetWorld()->GetSubsystem<UHLAFederateSubsystem>();
 
-	if (IsValid(HlaFedSubsystem))
+	if (IsValid(hlaFedSubsystem))
 	{
-		auto const* FoundInitConditions = HlaFedSubsystem->InitialEntityConditions.Find(GetOwner());
-		if (FoundInitConditions)
+		auto const* foundInitConditions = hlaFedSubsystem->InitialEntityConditions.Find(GetOwner());
+		if (foundInitConditions)
 		{
-			FInitialHLAConditions initHLAConditions = *FoundInitConditions;
+			FInitialHLAConditions initHLAConditions = *foundInitConditions;
 			SpawnedFromNetwork = initHLAConditions.SpawnedFromNetwork;
 
 			HlaObjectInstanceHandle = &initHLAConditions.HlaObjectInstanceHandle;
 
-			HlaFedSubsystem->InitialEntityConditions.Remove(GetOwner());
+			hlaFedSubsystem->InitialEntityConditions.Remove(GetOwner());
 		}
 	}
 }

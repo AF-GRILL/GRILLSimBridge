@@ -14,15 +14,21 @@ void FDISRuntimeModule::StartupModule()
 
 	if (GrillDIS)
 	{
-		//Append the location of the OpenDIS6.dll within the plugin folder
-		FString openDISPluginDir = GrillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\dis\\OpenDIS6.dll");
-		DisDllHandle = FPlatformProcess::GetDllHandle(*openDISPluginDir);
-		//Append the location of the HLA librti1516_2025vc143.dll within the plugin folder
-		FString hlaRtiPluginDir = GrillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\hla\\librti1516_2025vc143.dll");
-		HlaRtiDllHandle = FPlatformProcess::GetDllHandle(*hlaRtiPluginDir);
-		//Append the location of the HLA libfedtime1516_2025vc143.dll within the plugin folder
-		FString hlaFedPluginDir = GrillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\hla\\libfedtime1516_2025vc143.dll");
-		HlaFedDllHandle = FPlatformProcess::GetDllHandle(*hlaFedPluginDir);
+		//Get the path to the DIS binaries folder and add it to DLL search path
+		FString DisBinariesDir = GrillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\dis");
+		FPlatformProcess::PushDllDirectory(*DisBinariesDir);
+
+		//Load the DIS DLLs
+		DisDllHandle = FPlatformProcess::GetDllHandle(TEXT("OpenDIS6.dll"));
+
+		//Get the path to the HLA binaries folder and add it to DLL search path
+		FString HlaBinariesDir = GrillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\hla");
+		FPlatformProcess::PushDllDirectory(*HlaBinariesDir);
+
+		//Load FedProClient DLLs
+		HlaRtiDllHandle = FPlatformProcess::GetDllHandle(TEXT("librti1516_2025vc143.dll"));
+		HlaFedDllHandle = FPlatformProcess::GetDllHandle(TEXT("libfedtime1516_2025vc143.dll"));
+		HlaShimHandle = FPlatformProcess::GetDllHandle(TEXT("HLAShim.dll"));
 	}
 }
 
@@ -33,10 +39,10 @@ void FDISRuntimeModule::ShutdownModule()
 
 	//Free the loaded OpenDIS6 DLL
 	FPlatformProcess::FreeDllHandle(DisDllHandle);
-	//Free the loaded HLA RTI DLL
+	//Free the loaded HLA FedProClient DLLs
 	FPlatformProcess::FreeDllHandle(HlaRtiDllHandle);
-	//Free the loaded HLA Fed DLL
 	FPlatformProcess::FreeDllHandle(HlaFedDllHandle);
+	FPlatformProcess::FreeDllHandle(HlaShimHandle);
 }
 
 #undef LOCTEXT_NAMESPACE

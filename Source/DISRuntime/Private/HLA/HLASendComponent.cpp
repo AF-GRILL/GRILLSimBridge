@@ -3,6 +3,7 @@
 #include "HLA/HLASendComponent.h"
 #include "HLA/HLARTISubsystem.h"
 #include "HLA/HLAFederateSubsystem.h"
+#include "HLA/HLABridge.h"
 
 #include "Kismet/GameplayStatics.h"
 
@@ -45,46 +46,60 @@ void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecut
 {
 	if (InFederationExecution && !Initialized)
 	{
-		try
-		{
-			ObjectClassHandle objectHandle = RtiSubsystem->GetObjectClassHandle(ObjectClassName);
-			if (objectHandle == ObjectClassHandle())
+		auto getObjectClassResult = HLASafeCall<ObjectClassHandle>([&]()
 			{
-				UE_LOG(LogHLASendComponent, Error, TEXT("HLA Object Class Handle was not found. HLA Send Component not initialized."));
+				return RtiSubsystem->GetObjectClassHandle(ObjectClassName);
+			});
+
+		if (!getObjectClassResult.result.success)
+		{
+			UE_LOG(LogHLASendComponent, Error, TEXT("HLA Send Component initialization failed due to %s!"), getObjectClassResult.result.errorMessage);
+			return;
+		}
+
+		ObjectClassHandle objectHandle = getObjectClassResult.value;
+		if (objectHandle == ObjectClassHandle())
+		{
+			UE_LOG(LogHLASendComponent, Error, TEXT("HLA Object Class Handle was not found. HLA Send Component not initialized."));
+			return;
+		}
+
+		AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
+		for (const FString& attributeName : AttributesToPublish)
+		{
+			//TODO: Think about storing the attribute handles for latest publishing data. Would help with ProvideAttributeUpdates
+			//TODO: Think about storing the most recent value for each handle. Type T? HLADecodedValue?
+			auto attributeHandleResult = HLASafeCall<AttributeHandle>([&]()
+				{
+					return RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
+				});
+
+			if (!attributeHandleResult.result.success)
+			{
+				UE_LOG(LogHLASendComponent, Error, TEXT("HLA Object Attribute %s for object %s was not initialized for publishing due to %s!"), *attributeName, *ObjectClassName, attributeHandleResult.result.errorMessage);
 				return;
 			}
 
-			AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
-			for (const FString& attributeName : AttributesToPublish)
+			AttributeHandle newAttributeHandle = attributeHandleResult.value;
+			attributeHandlesSet.insert(newAttributeHandle);
+		}
+
+		auto publishObjectClassResult = HLASafeCall([&]()
 			{
-				//TODO: Think about storing the attribute handles for latest publishing data. Would help with ProvideAttributeUpdates
-				//TODO: Think about storing the most recent value for each handle. Type T? HLADecodedValue?
-				try
-				{
-					AttributeHandle newAttributeHandle = RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
-					attributeHandlesSet.insert(newAttributeHandle);
-				}
-				//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
-				catch ([[maybe_unused]] const Exception& ex)
-				{
-					//UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Attribute %s for object %s was not initialize for publishing: %s"), *attributeName, *ObjectClassName, *FString(ex.what().c_str()));
-					UE_LOG(LogHLASendComponent, Error, TEXT("HLA Object Attribute %s for object %s was not initialize for publishing."), *attributeName, *ObjectClassName);
-				}
-			}
+				RtiSubsystem->PublishObjectClassAttributes(objectHandle, attributeHandlesSet);
+			});
 
-			RtiSubsystem->PublishObjectClassAttributes(objectHandle, attributeHandlesSet);
-			HlaObjectInstanceHandle = new ObjectInstanceHandle(RtiSubsystem->RegisterObjectInstance(objectHandle));
-			Initialized = true;
-
-			//Register the sender as a Federate object
-			GetWorld()->GetSubsystem<UHLAFederateSubsystem>()->ObjectInstanceActorMap.Add(*HlaObjectInstanceHandle, GetOwner());
-		}
-		//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
-		catch ([[maybe_unused]] const Exception& ex)
+		if (!publishObjectClassResult.success)
 		{
-			//UE_LOG(LogHLASendComponent, Error, TEXT("HLA Send Component initialization failed due to: %s!"), *FString(ex.what().c_str()));
-			UE_LOG(LogHLASendComponent, Error, TEXT("HLA Send Component initialization failed."));
+			UE_LOG(LogHLASendComponent, Error, TEXT("HLA Send Component initialization failed due to %s!"), publishObjectClassResult.errorMessage);
+			return;
 		}
+
+		HlaObjectInstanceHandle = new ObjectInstanceHandle(RtiSubsystem->RegisterObjectInstance(objectHandle));
+		Initialized = true;
+
+		//Register the sender as a Federate object
+		GetWorld()->GetSubsystem<UHLAFederateSubsystem>()->ObjectInstanceActorMap.Add(*HlaObjectInstanceHandle, GetOwner());
 	}
 }
 
@@ -96,20 +111,22 @@ void UHLASendComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 
 void UHLASendComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	try
+	if (HlaObjectInstanceHandle)
 	{
-		if (HlaObjectInstanceHandle)
+		VariableLengthData tag;
+		auto result = HLASafeCall([&]()
+			{
+				RtiSubsystem->DeleteObjectInstance(*HlaObjectInstanceHandle, tag);
+			});
+
+		if (!result.success)
 		{
-			VariableLengthData tag;
-			RtiSubsystem->DeleteObjectInstance(*HlaObjectInstanceHandle, tag);
+			UE_LOG(LogHLASendComponent, Error, TEXT("HLA Send Component delete object instance failed due to %s!"), result.errorMessage);
+		}
+		else
+		{
 			Initialized = false;
 		}
-	}
-	//TODO: Fix the use of Exception class members causing a crash and make log statement print additional details
-	catch ([[maybe_unused]] const Exception& ex)
-	{
-		//UE_LOG(LogHLASendComponent, Error, TEXT("HLA Send Component delete object instance failed due to: %s!"), *FString(ex.what().c_str()));
-		UE_LOG(LogHLASendComponent, Error, TEXT("HLA Send Component delete object instance failed."));
 	}
 
 	Super::EndPlay(EndPlayReason);

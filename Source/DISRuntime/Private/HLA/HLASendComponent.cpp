@@ -27,7 +27,6 @@ void UHLASendComponent::ProvideAttributeValueUpdates(const AttributeHandleSet& A
 	}
 }
 
-
 // Called when the game starts
 void UHLASendComponent::BeginPlay()
 {
@@ -131,4 +130,3 @@ void UHLASendComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 	Super::EndPlay(EndPlayReason);
 }
-

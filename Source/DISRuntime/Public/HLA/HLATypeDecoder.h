@@ -11,7 +11,6 @@
 
 //Forward declarations
 class HLATypeRegistry;
-
 namespace rti1516_2025
 {
 	class VariableLengthData;

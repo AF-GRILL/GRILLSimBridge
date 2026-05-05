@@ -3,9 +3,16 @@
 #include "HLA/HLAFederateAmbassador.h"
 #include "HLA/HLAFederateSubsystem.h"
 
+DEFINE_LOG_CATEGORY(LogFederateAmbassador);
+
+using namespace rti1516_2025;
 using namespace std;
 
-HLAFederateAmbassador::HLAFederateAmbassador(UHLAFederateSubsystem *FedSubsystem)
+HLAFederateAmbassador::HLAFederateAmbassador()
+{
+}
+
+void HLAFederateAmbassador::UpdateFederateSubsystem(UHLAFederateSubsystem* FedSubsystem)
 {
 	FederateSubsystem = FedSubsystem;
 }
@@ -128,30 +135,49 @@ void HLAFederateAmbassador::multipleObjectInstanceNameReservationFailed(const st
 
 void HLAFederateAmbassador::discoverObjectInstance(const ObjectInstanceHandle& objectInstance, const ObjectClassHandle& objectClass, const std::wstring& objectInstanceName, const FederateHandle& producingFederate)
 {
-	FederateSubsystem->SpawnNewHLAEntity(objectInstance, objectClass, objectInstanceName);
+	if (FederateSubsystem)
+	{
+		FederateSubsystem->SpawnNewHLAEntity(objectInstance, objectClass, objectInstanceName);
+	}
+	else
+	{
+
+	}
 }
 
 void HLAFederateAmbassador::provideAttributeValueUpdate(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes, const VariableLengthData& userSuppliedTag)
 {
-	FederateSubsystem->ProvideAttributeValueUpdate(objectInstance, attributes);
+	if (FederateSubsystem)
+	{
+		FederateSubsystem->ProvideAttributeValueUpdate(objectInstance, attributes);
+	}
 }
 
 void HLAFederateAmbassador::reflectAttributeValues(const ObjectInstanceHandle& objectInstance, const AttributeHandleValueMap& attributeValues, const VariableLengthData& userSuppliedTag, const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate, const RegionHandleSet* optionalSentRegions)
 {
-	for (const auto& pair : attributeValues)
+	if (FederateSubsystem)
 	{
-		FederateSubsystem->HandleAttributeUpdate(objectInstance, pair.first, pair.second);
+		for (const auto& pair : attributeValues)
+		{
+			FederateSubsystem->HandleAttributeUpdate(objectInstance, pair.first, pair.second);
+		}
 	}
 }
 
 void HLAFederateAmbassador::receiveInteraction(const InteractionClassHandle& interactionClass, const ParameterHandleValueMap& parameterValues, const VariableLengthData& userSuppliedTag, const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate, const RegionHandleSet* optionalSentRegions)
 {
-	FederateSubsystem->ReceiveInteraction(interactionClass, parameterValues);
+	if (FederateSubsystem)
+	{
+		FederateSubsystem->ReceiveInteraction(interactionClass, parameterValues);
+	}
 }
 
 void HLAFederateAmbassador::receiveDirectedInteraction(const InteractionClassHandle& interactionClass, const ObjectInstanceHandle& objectInstance, const ParameterHandleValueMap& parameterValues, const VariableLengthData& userSuppliedTag, const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate)
 {
-	FederateSubsystem->ReceiveDirectedInteraction(interactionClass, objectInstance, parameterValues);
+	if (FederateSubsystem)
+	{
+		FederateSubsystem->ReceiveDirectedInteraction(interactionClass, objectInstance, parameterValues);
+	}
 }
 
 void HLAFederateAmbassador::removeObjectInstance(const ObjectInstanceHandle& objectInstance, const VariableLengthData& userSuppliedTag, const FederateHandle& producingFederate)

@@ -7,17 +7,15 @@
 #include "CoreMinimal.h"
 #include "HLATypeRegistryDefs.h"
 #include "HLAMapHandleHashing.h"
-#include "HLAEnumsAndStructs.h"
 #include "HLATypeDecoderValues.h"
 #include "HLAFederateSubsystem.generated.h"
 
-DECLARE_LOG_CATEGORY_EXTERN(LogFederateSubsystem, Log, All);
-
 //Forward declarations
-class HLAFederateAmbassador;
 class UHLARTISubsystem;
 class HLAFomManager;
 class HLATypeDecoder;
+
+DECLARE_LOG_CATEGORY_EXTERN(LogFederateSubsystem, Log, All);
 
 USTRUCT()
 struct FInitialHLAConditions
@@ -41,8 +39,6 @@ struct FInitialHLAConditions
 		this->SpawnedFromNetwork = SpawnedFromNetwork;
 	}
 };
-
-//TODO: Should the Federate subsystem and RTI subsystem be combined? Initially kept separate to maintain all RTI info in between level swaps but Federate actor references need reset/remade after level swap...
 
 /**
  *
@@ -72,9 +68,6 @@ public:
 	bool AddHLAEntityToMap(const rti1516_2025::ObjectInstanceHandle& NewObjectInstanceHandle, AActor* NewActor, FString NewObjectInstanceName);
 	bool RemoveHLAEntityFromMap(const rti1516_2025::ObjectInstanceHandle* ObjectInstanceToRemove);
 
-	void ConnectToRtiAndFederationExecution(FRtiConfiguration RtiConnection, FFederationExecution FedEx);
-
-	TSharedPtr<HLAFederateAmbassador> FederateAmbassador;
 	TMap<rti1516_2025::ObjectClassHandle, TSoftClassPtr<AActor>> ObjectHandleClassMap;
 	TMap<rti1516_2025::ObjectInstanceHandle, AActor*> ObjectInstanceActorMap;
 	bool FederateConnected = false;

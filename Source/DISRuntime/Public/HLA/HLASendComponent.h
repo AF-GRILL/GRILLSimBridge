@@ -8,14 +8,14 @@
 #include "Components/ActorComponent.h"
 #include "HLASendComponent.generated.h"
 
-DECLARE_LOG_CATEGORY_EXTERN(LogHLASendComponent, Log, All);
-
 //Forward declarations
 class UHLARTISubsystem;
 namespace rti1516_2025
 {
 	class ObjectInstanceHandle;
 }
+
+DECLARE_LOG_CATEGORY_EXTERN(LogHLASendComponent, Log, All);
 
 /**
  * The HLASendComponent handles basic sending HLA functionality.

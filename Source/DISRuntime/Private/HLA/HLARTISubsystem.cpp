@@ -1,6 +1,8 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 #include "HLA/HLARTISubsystem.h"
+#include "HLA/HLAFederateAmbassador.h"
+#include "HLA/HLAFederateSubsystem.h"
 #include "HLA/HLABridge.h"
 #include "Async/Async.h"
 
@@ -22,6 +24,16 @@ void UHLARTISubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		//RtiAmbassador did not get created
 		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created!"));
 	}
+
+	FedAmbassador = MakeShared<HLAFederateAmbassador>();
+}
+
+void UHLARTISubsystem::NotifyFederateSubsystemReady(UHLAFederateSubsystem* FedSubsystem)
+{
+	if (FedAmbassador)
+	{
+		FedAmbassador->UpdateFederateSubsystem(FedSubsystem);
+	}
 }
 
 void UHLARTISubsystem::Deinitialize()
@@ -36,12 +48,12 @@ bool UHLARTISubsystem::IsRTIValidAndConnected()
 	return RtiAmbassador.IsValid() && RtiConnected;
 }
 
-TFuture<bool> UHLARTISubsystem::ConnectRTI(TSharedPtr<FederateAmbassador> FedAmbassador, RtiConfiguration Configuration)
+TFuture<bool> UHLARTISubsystem::ConnectRTI(RtiConfiguration Configuration)
 {
 	TSharedRef<TPromise<bool>> promise = MakeShared<TPromise<bool>>();
 	TFuture<bool> future = promise->GetFuture();
 
-	if (RtiAmbassador.IsValid() && !RtiConnected)
+	if (RtiAmbassador.IsValid() && !RtiConnected && FedAmbassador)
 	{
 		TWeakObjectPtr<UHLARTISubsystem> weakThis = this;
 
@@ -119,6 +131,22 @@ TFuture<bool> UHLARTISubsystem::ConnectRTI(TSharedPtr<FederateAmbassador> FedAmb
 	}
 
 	return future;
+}
+
+void UHLARTISubsystem::ConnectRtiAndJoinFederationExecution(FRtiConfiguration RtiConfig, FFederationExecution FedEx)
+{
+	TWeakObjectPtr<UHLARTISubsystem> weakThis = this;
+	ConnectRTI(RtiConfig.GetConfiguration())
+		.Next([weakThis, localFedEx = FedEx](const bool ConnectionSuccesful)
+			{
+				AsyncTask(ENamedThreads::GameThread, [weakThis, localFedEx, ConnectionSuccesful]()
+					{
+						if (ConnectionSuccesful)
+						{
+							weakThis->CreateOrJoinFederationExecution(localFedEx.FederationName, localFedEx.FederateType, localFedEx.FederateName, localFedEx.AdditionalFomModules);
+						}
+					});
+			});
 }
 
 void UHLARTISubsystem::DisconnectRTI()

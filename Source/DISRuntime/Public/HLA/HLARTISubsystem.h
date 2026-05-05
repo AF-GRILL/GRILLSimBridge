@@ -11,8 +11,13 @@
 #include "CoreMinimal.h"
 #include "Async/Future.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "HLAEnumsAndStructs.h"
 #include "HLAMapHandleHashing.h"
 #include "HLARTISubsystem.generated.h"
+
+//Forward declarations
+class HLAFederateAmbassador;
+class UHLAFederateSubsystem;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRTISubsystem, Log, All);
 
@@ -42,8 +47,10 @@ public:
     FFederationExecutionStateUpdated OnFederationExecutionUpdated;
 
     bool IsRTIValidAndConnected();
+    void NotifyFederateSubsystemReady(UHLAFederateSubsystem* FedSubsystem);
 
-    TFuture<bool> ConnectRTI(TSharedPtr<rti1516_2025::FederateAmbassador> FedAmbassador, rti1516_2025::RtiConfiguration Configuration);
+    TFuture<bool> ConnectRTI(rti1516_2025::RtiConfiguration Configuration);
+    void ConnectRtiAndJoinFederationExecution(FRtiConfiguration RtiConnection, FFederationExecution FedEx);
 
     UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void DisconnectRTI();
@@ -273,6 +280,7 @@ public:
     // TMap Services //
     ///////////////////
 
+    TSharedPtr<HLAFederateAmbassador> FedAmbassador;
     rti1516_2025::ObjectClassHandle FindOrAddObjectClassHandle(FString ObjectClassName);
     FString FindOrAddObjectClassName(rti1516_2025::ObjectClassHandle ObjectClassHandle);
 

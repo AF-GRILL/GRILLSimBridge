@@ -1,7 +1,6 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 #include "HLA/HLAFederateSubsystem.h"
-#include "HLA/HLAFederateAmbassador.h"
 #include "HLA/HLAReceiveComponent.h"
 #include "HLA/HLASendComponent.h"
 #include "HLA/HLAInterface.h"
@@ -21,7 +20,6 @@ void UHLAFederateSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 
-	FederateAmbassador = MakeShared<HLAFederateAmbassador>(this);
 	FomManager = new HLAFomManager();
 	if (FomManager->Registry)
 	{
@@ -41,6 +39,7 @@ void UHLAFederateSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	WorldRef = &InWorld;
 
 	RtiSubsystem = WorldRef->GetGameInstance()->GetSubsystem<UHLARTISubsystem>();
+	RtiSubsystem->NotifyFederateSubsystemReady(this);
 	RtiSubsystem->OnFederationExecutionUpdated.AddDynamic(this, &UHLAFederateSubsystem::HandleFederationExecutionUpdated);
 
 	if (RtiSubsystem->JoinedExecution)
@@ -86,6 +85,11 @@ void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationEx
 
 void UHLAFederateSubsystem::AddFomXmlToRegistry(FString FilePath)
 {
+	if (!FomManager)
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM Manager was not properly initialized. FOM XML was not added to registry."));
+		return;
+	}
 	if (!FomManager->LoadFomXmlIntoRegistry(std::string(TCHAR_TO_UTF8(*FilePath))))
 	{
 		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM XML at %s contained an unexpected node structure! Data from it was not have been fully loaded in."), *FilePath);
@@ -94,6 +98,12 @@ void UHLAFederateSubsystem::AddFomXmlToRegistry(FString FilePath)
 
 void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor, TArray<FString> AttributesToSubscribeTo)
 {
+	if (!FomManager)
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM Manager was not properly initialized. Object handle actor mapping was not added."));
+		return;
+	}
+
 	auto getObjectClassResult = HLASafeCall<ObjectClassHandle>([&]()
 		{
 			return RtiSubsystem->GetObjectClassHandle(RtiObjectClassName);
@@ -170,6 +180,12 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 
 void UHLAFederateSubsystem::AddInteractionParameterMapping(FString InteractionClassName, TArray<FString> ParametersToSubscribeTo)
 {
+	if (!FomManager)
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM Manager was not properly initialized. Interaction mapping was not added."));
+		return;
+	}
+
 	auto getInteractionResult = HLASafeCall<InteractionClassHandle>([&]()
 		{
 			return RtiSubsystem->GetInteractionClassHandle(InteractionClassName);
@@ -249,6 +265,12 @@ void UHLAFederateSubsystem::HandleOnHLAEntityDestroyed(AActor* DestroyedActor)
 
 void UHLAFederateSubsystem::HandleAttributeUpdate(const ObjectInstanceHandle& ObjectToUpdate, const AttributeHandle& AttributeToUpdate, const VariableLengthData& UpdatedValue)
 {
+	if (!Decoder)
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Type decoder was not properly initialized. Failed to handle attribute update."));
+		return;
+	}
+
 	if (const auto& associatedActor = ObjectInstanceActorMap.Find(ObjectToUpdate); associatedActor != nullptr && *associatedActor != nullptr)
 	{
 		//If an actor was found, relay information to the associated component
@@ -288,6 +310,12 @@ void UHLAFederateSubsystem::ProvideAttributeValueUpdate(const ObjectInstanceHand
 
 TArray<TypeDecoder::HLADecodedValue> UHLAFederateSubsystem::DecodeInteractionParameters(const ParameterHandleValueMap& ParameterValues)
 {
+	if (!Decoder)
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Type decoder was not properly initialized. Failed to decode interaction parameters."));
+		return TArray<TypeDecoder::HLADecodedValue>();
+	}
+
 	TArray<TypeDecoder::HLADecodedValue> interactionParameterValues;
 	for (const auto& parameter : ParameterValues)
 	{
@@ -303,7 +331,7 @@ TArray<TypeDecoder::HLADecodedValue> UHLAFederateSubsystem::DecodeInteractionPar
 		}
 		catch (std::runtime_error er)
 		{
-			UE_LOG(LogFederateSubsystem, Error, TEXT("Error when trying to decode received attribute update! Error message: "), *FString(er.what()));
+			UE_LOG(LogFederateSubsystem, Error, TEXT("Error when trying to decode received interaction parameters! Error message: "), *FString(er.what()));
 		}
 	}
 
@@ -413,22 +441,4 @@ bool UHLAFederateSubsystem::RemoveHLAEntityFromMap(const ObjectInstanceHandle* O
 {
 	const int AmountRemoved = ObjectInstanceActorMap.Remove(*ObjectInstanceToRemove);
 	return (AmountRemoved > 0);
-}
-
-void UHLAFederateSubsystem::ConnectToRtiAndFederationExecution(FRtiConfiguration RtiConfig, FFederationExecution FedEx)
-{
-	if (RtiSubsystem && FederateAmbassador)
-	{
-		RtiSubsystem->ConnectRTI(FederateAmbassador, RtiConfig.GetConfiguration())
-			.Next([localRtiSub = RtiSubsystem, localFedEx = FedEx](const bool ConnectionSuccesful)
-				{
-					AsyncTask(ENamedThreads::GameThread, [localRtiSub, localFedEx, ConnectionSuccesful]()
-						{
-							if (ConnectionSuccesful)
-							{
-								localRtiSub->CreateOrJoinFederationExecution(localFedEx.FederationName, localFedEx.FederateType, localFedEx.FederateName, localFedEx.AdditionalFomModules);
-							}
-						});
-				});
-	}
 }

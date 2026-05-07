@@ -15,6 +15,8 @@ class UDISEntityManager;
 class UDISClassEnumMappings;
 class UHLASubscriptionMappings;
 
+//TODO: Add a mode so user can set what distributed system they want to use (DIS, HLA, Both). Eventually GRID. Maybe make it a byte flag or something
+
 DECLARE_LOG_CATEGORY_EXTERN(LogDistributedGameManager, Log, All);
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FDISSettingsUpdated, int32, NewExerciseID, int32, NewSiteID, int32, NewApplicationID);

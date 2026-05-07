@@ -6,6 +6,8 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "HLAMapHandleHashing.h"
+#include "HLATypeDecoder.h"
 #include "HLASendComponent.generated.h"
 
 //Forward declarations
@@ -39,6 +41,7 @@ public:
 		meta = (Tooltip = "The FOM attributes of the given class name for this HLA Object to publish. Example attribute types: Health, Marking, Spatial"))
 	TArray<FString> AttributesToPublish;
 
+	TMap<rti1516_2025::AttributeHandle, rti1516_2025::VariableLengthData> MostRecentAttributeValues;
 	rti1516_2025::ObjectInstanceHandle* HlaObjectInstanceHandle;
 
 protected:

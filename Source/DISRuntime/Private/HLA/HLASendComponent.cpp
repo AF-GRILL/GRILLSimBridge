@@ -21,9 +21,23 @@ UHLASendComponent::UHLASendComponent()
 
 void UHLASendComponent::ProvideAttributeValueUpdates(const AttributeHandleSet& Attributes)
 {
+	AttributeHandleValueMap attributeValuesToSend;
 	for (AttributeHandle attribute : Attributes)
 	{
-		//TODO: Get most recent values of published attributes
+		VariableLengthData handleData = MostRecentAttributeValues.FindRef(attribute);
+		attributeValuesToSend[attribute] = handleData;
+	}
+
+	VariableLengthData userTag;
+	auto result = HLASafeCall([&]()
+		{
+			RtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
+		});
+
+	if (!result.success)
+	{
+		UE_LOG(LogHLASendComponent, Error, TEXT("Failed to provide attribute value updates for object %s due to %s!"), *ObjectClassName, result.errorMessage);
+		return;
 	}
 }
 

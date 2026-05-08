@@ -148,7 +148,7 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 		if (!getAttributeHandleResult.result.success)
 		{
 			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Attribute %s for object %s was not subscribed to due to %s!"), *attributeName, *RtiObjectClassName, getAttributeHandleResult.result.errorMessage);
-			return;
+			continue;
 		}
 
 		AttributeHandle newAttributeHandle = getAttributeHandleResult.value;
@@ -218,7 +218,7 @@ void UHLAFederateSubsystem::AddInteractionParameterMapping(FString InteractionCl
 		if (!getParameterHandleResult.result.success)
 		{
 			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction parameter %s for interaction %s was not found due to %s!"), *parameterName, *InteractionClassName, getParameterHandleResult.result.errorMessage);
-			return;
+			continue;
 		}
 
 		ParameterHandle newParameterHandle = getParameterHandleResult.value;

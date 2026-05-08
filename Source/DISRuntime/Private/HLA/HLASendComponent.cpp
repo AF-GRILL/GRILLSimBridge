@@ -24,6 +24,7 @@ void UHLASendComponent::ProvideAttributeValueUpdates(const AttributeHandleSet& A
 	AttributeHandleValueMap attributeValuesToSend;
 	for (AttributeHandle attribute : Attributes)
 	{
+		//TODO: Need to add to the MostRecentAttributeValues map somewhere. Preferably where the user publishes data through
 		VariableLengthData handleData = MostRecentAttributeValues.FindRef(attribute);
 		attributeValuesToSend[attribute] = handleData;
 	}
@@ -80,8 +81,6 @@ void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecut
 		AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
 		for (const FString& attributeName : AttributesToPublish)
 		{
-			//TODO: Think about storing the attribute handles for latest publishing data. Would help with ProvideAttributeUpdates
-			//TODO: Think about storing the most recent value for each handle. Type T? HLADecodedValue?
 			auto attributeHandleResult = HLASafeCall<AttributeHandle>([&]()
 				{
 					return RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
@@ -90,10 +89,11 @@ void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecut
 			if (!attributeHandleResult.result.success)
 			{
 				UE_LOG(LogHLASendComponent, Error, TEXT("HLA Object Attribute %s for object %s was not initialized for publishing due to %s!"), *attributeName, *ObjectClassName, attributeHandleResult.result.errorMessage);
-				return;
+				continue;
 			}
 
 			AttributeHandle newAttributeHandle = attributeHandleResult.value;
+			AttributeNameToHandleMap.Add(attributeName, newAttributeHandle);
 			attributeHandlesSet.insert(newAttributeHandle);
 		}
 

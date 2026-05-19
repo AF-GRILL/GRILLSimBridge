@@ -93,9 +93,10 @@ struct FDetonationPDU : public FWarfareFamilyPDU
 
 		//Articulation Parameters
 		ArticulationParameters.Empty();
-		for (int i = 0; i < DetonationPDUIn.getNumberOfArticulationParameters(); i++)
+		const auto& artParams = DetonationPDUIn.getArticulationParameters();
+		for (const auto& artParamElement : artParams)
 		{
-			ArticulationParameters.Add(DetonationPDUIn.getArticulationParameters()[i]);
+			ArticulationParameters.Add(artParamElement);
 		}
 	}
 

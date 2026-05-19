@@ -50,9 +50,10 @@ struct FSignalPDU : public FRadioCommunicationsFamilyPDU
 		Samples = SignalPDUIn.getSamples();
 
 		Data.Empty();
-		for (int i = 0; i < SignalPDUIn.getDataLength(); i++)
+		const auto& data = SignalPDUIn.getData();
+		for (const auto& dataElement : data)
 		{
-			Data.Add(SignalPDUIn.getData()[i]);
+			Data.Add(dataElement);
 		}
 	}
 

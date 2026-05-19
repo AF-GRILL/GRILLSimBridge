@@ -107,9 +107,10 @@ struct FEntityStatePDU : public FEntityInformationFamilyPDU
 
 		//Articulation Parameters
 		ArticulationParameters.Empty();
-		for (int i = 0; i < EntityStatePDUIn.getNumberOfArticulationParameters(); i++)
+		const auto& artParams = EntityStatePDUIn.getArticulationParameters();
+		for (const auto& artParamElement : artParams)
 		{
-			ArticulationParameters.Add(EntityStatePDUIn.getArticulationParameters()[i]);
+			ArticulationParameters.Add(artParamElement);
 		}
 	}
 

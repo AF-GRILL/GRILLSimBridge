@@ -49,10 +49,11 @@ struct FElectromagneticEmissionsPDU : public FDistributedEmissionsFamilyPDU
 		PaddingForEmissionsPDU = ElectromagneticEmissionsPDUIn.getPaddingForEmissionsPdu();
 
 		Systems.Empty();
-		for (int i = 0; i < ElectromagneticEmissionsPDUIn.getNumberOfSystems(); i++)
+		const auto& systems = ElectromagneticEmissionsPDUIn.getSystems();
+		for (const auto& systemElement : systems)
 		{
 			FElectromagneticEmissionSystemData System;
-			System.SetupFromOpenDIS(ElectromagneticEmissionsPDUIn.getSystems()[i]);
+			System.SetupFromOpenDIS(systemElement);
 			Systems.Add(System);
 		}
 	}

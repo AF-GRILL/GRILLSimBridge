@@ -77,9 +77,11 @@ struct FEntityStateUpdatePDU : public FEntityInformationFamilyPDU
 		EntityAppearance = EntityStateUpdatePDUIn.getEntityAppearance();
 
 		//Articulation Parameters
-		for (int i = 0; i < EntityStateUpdatePDUIn.getNumberOfArticulationParameters(); i++)
+		ArticulationParameters.Empty();
+		const auto& artParams = EntityStateUpdatePDUIn.getArticulationParameters();
+		for (const auto& artParamElement : artParams)
 		{
-			ArticulationParameters.Add(EntityStateUpdatePDUIn.getArticulationParameters()[i]);
+			ArticulationParameters.Add(artParamElement);
 		}
 	}
 

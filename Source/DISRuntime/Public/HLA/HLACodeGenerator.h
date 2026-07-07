@@ -1,0 +1,59 @@
+// Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "HLATypeRegistryDefs.h"
+
+DECLARE_LOG_CATEGORY_EXTERN(LogHLACodeGen, Log, All);
+
+class HLATypeRegistry;
+
+/**
+ * 
+ */
+class DISRUNTIME_API HLACodeGenerator
+{
+public:
+	HLACodeGenerator();
+	~HLACodeGenerator();
+
+	static FString HashFile(const FString& FilePath);
+	static FString ReadStoredHash(const FString& OutputDir);
+
+	void GenerateFOMCode(const HLATypeRegistry& Registry, const FString& FOMFullFilePath);
+
+	TArray<FString> ObjectClassWhitelist;
+	TArray<FString> ObjectClassBlacklist;
+	TArray<FString> InteractionWhitelist;
+	TArray<FString> InteractionBlacklist;
+
+private:
+	FString CreateDefaultOutputDirectory() const;
+	void CleanseGeneratedFiles(FString OutputDir) const;
+	FString HLABasicTypeToCppType(const HLABasicType& BasicType) const;
+	FString HLABasicTypeToAccessor(const HLABasicType& BasicType) const;
+	FString ResolveAccessor(const HLABaseType& BaseType) const;
+	FString ResolveToCppDeclaration(const HLATypeRegistry& Registry, const HLABaseType& BaseType, bool IfArrayAppendTArray = true) const;
+	FString ResolveStructFieldToOverloadAssignment(const HLATypeRegistry& Registry, const HLABaseType& BaseType, const FString& VariableName) const;
+	TArray<FString> TopologicalSortDataTypes(const HLATypeRegistry& Registry) const;
+	void VisitDataType(const FString& Name, TMap<FString, TSet<FString>>& DataTypeDeps, TSet<FString>& Visited, TArray<FString>& Sorted) const;
+	FString SanitizeIdentifier(const FString& NameToSanitize) const;
+	FString SanitizePascal(const FString& RawName) const;
+	bool ShouldSkipObjectClass(const HLAObject& ObjClass) const;
+	bool ShouldSkipInteractionClass(const HLAInteraction& IntClass) const;
+	FString EmitFileHeader(const TArray<FString>& Includes) const;
+	FString EmitEnum(const HLAEnumType& EnumType) const;
+	FString EmitArray(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType) const;
+	FString EmitStruct(const HLATypeRegistry& Registry, const HLAFixedType& FixedType) const;
+	FString EmitVariant(const HLATypeRegistry& Registry, const HLAVariantType& Variant) const;
+	template<typename Map>
+	void EmitClass(const HLATypeRegistry& Registry, const FString& FOMClassName, const Map& FieldData, const FString& ParentClassName, const FString& GeneratedPrefix,
+		const FString& FactoryClassName, const FString& AccessorFunctionName, FString& OutHeader, FString& OutSource) const;
+	void EmitPostDecodeField(const HLATypeRegistry& Registry, FString& Out, const FString& AccessorFunctionName, const FString& FieldName, const FString& FieldDataType) const;
+
+	void WriteFile(const FString& OutputDir, const FString& RelativePath, const FString& Content) const;
+	void WriteMetaFile(const HLATypeRegistry& Registry, const FString& OutputDir, const FString& FOMFullFilePath) const;
+
+	static const TSet<FString> ReservedKeywords;
+};

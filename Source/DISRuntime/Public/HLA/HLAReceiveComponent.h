@@ -8,8 +8,10 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "HLATypeRegistryDefs.h"
-#include "HLATypeDecoderValues.h"
 #include "HLAReceiveComponent.generated.h"
+
+//Forward declarations
+class UHLAValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAReceiveComponent, Log, All);
 
@@ -28,8 +30,8 @@ public:
 
 	virtual void InitializeComponent() override;
 
-	void HandleAttributeUpdate(const rti1516_2025::AttributeHandle& AttributeToUpdate, std::string AttributeName, TypeDecoder::HLADecodedValue DecodedValue);
-	void HandleDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, TArray<TypeDecoder::HLADecodedValue> ParameterValues);
+	void HandleAttributeUpdate(const rti1516_2025::AttributeHandle& AttributeToUpdate, FString AttributeName, UHLAValue* DecodedValue);
+	void HandleDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, TArray<UHLAValue*> ParameterValues);
 
 	rti1516_2025::ObjectInstanceHandle* HlaObjectInstanceHandle;
 

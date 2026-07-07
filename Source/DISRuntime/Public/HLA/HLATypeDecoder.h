@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "HLATypeDecoderValues.h"
+#include "HLAValue.h"
 #include "HLATypeRegistryDefs.h"
 
 #include <stdexcept>
@@ -89,7 +89,7 @@ public:
 	 * @return The decoded DataToDecode in a generic HLADecodedValue type.
 	 * @throws std::runtime_error If the AttributeToDecode was not contained in the FOM XML, if the DataToDecode was of unknown type, or if an unexpected error occurred
 	 */
-	TypeDecoder::HLADecodedValue DecodeAttribute(const HLAObjectAttribute& AttributeToDecode, const rti1516_2025::VariableLengthData& DataToDecode);
+	UHLAValue* DecodeAttribute(const HLAObjectAttribute& AttributeToDecode, const rti1516_2025::VariableLengthData& DataToDecode);
 	/**
 	 * Decodes the given VariableLengthData into an HLADecodedValue.
 	 * @param ParameterToDecode The associated parameter information for the DataToDecode. Used to lookup decoding info from the FOM XML registry.
@@ -97,18 +97,17 @@ public:
 	 * @return The decoded DataToDecode in a generic HLADecodedValue type.
 	 * @throws std::runtime_error If the ParameterToDecode was not contained in the FOM XML, if the DataToDecode was of unknown type, or if an unexpected error occurred
 	 */
-	TypeDecoder::HLADecodedValue DecodeParameter(const HLAInteractionParameter& ParameterToDecode, const rti1516_2025::VariableLengthData& DataToDecode);
+	UHLAValue* DecodeParameter(const HLAInteractionParameter& ParameterToDecode, const rti1516_2025::VariableLengthData& DataToDecode);
 
 private:
-	HLABaseType FindDataType(const std::string& DataTypeToFind);
-	TypeDecoder::HLADecodedValue FindAndDecodeDataType(const std::string& DataTypeToFind, ByteReader& Reader);
-	TypeDecoder::HLADecodedValue DecodeDataType(HLABaseType& DataTypeToDecode, ByteReader& Reader);
-	TypeDecoder::HLADecodedValue DecodeBasicDataType(const HLABasicType& BasicTypeToDecode, ByteReader& Reader);
-	TypeDecoder::HLADecodedValue DecodeSimpleDataType(const HLASimpleType& SimpleTypeToDecode, ByteReader& Reader);
-	TypeDecoder::HLADecodedValue DecodeEnumDataType(const HLAEnumType& EnumTypeToDecode, ByteReader& Reader);
-	TypeDecoder::HLADecodedValue DecodeArrayDataType(const HLAArrayType& ArrayTypeToDecode, ByteReader& Reader);
-	TypeDecoder::HLADecodedValue DecodeFixedDataType(const HLAFixedType& FixedTypeToDecode, ByteReader& Reader);
-	TypeDecoder::HLADecodedValue DecodeVariantDataType(const HLAVariantType& VariantTypeToDecode, ByteReader& Reader);
+	UHLAValue* FindAndDecodeDataType(const FString& DataTypeToFind, ByteReader& Reader);
+	UHLAValue* DecodeDataType(const HLABaseType& DataTypeToDecode, ByteReader& Reader);
+	UHLAValue* DecodeBasicDataType(const HLABasicType& BasicTypeToDecode, ByteReader& Reader);
+	UHLAValue* DecodeSimpleDataType(const HLASimpleType& SimpleTypeToDecode, ByteReader& Reader);
+	UHLAValue* DecodeEnumDataType(const HLAEnumType& EnumTypeToDecode, ByteReader& Reader);
+	UHLAValue* DecodeArrayDataType(const HLAArrayType& ArrayTypeToDecode, ByteReader& Reader);
+	UHLAValue* DecodeFixedDataType(const HLAFixedType& FixedTypeToDecode, ByteReader& Reader);
+	UHLAValue* DecodeVariantDataType(const HLAVariantType& VariantTypeToDecode, ByteReader& Reader);
 
 	HLATypeRegistry& Registry;
 };

@@ -17,7 +17,8 @@ class DISRUNTIME_API HLAFomManager
 public:
 	HLAFomManager();
 
-	bool LoadFomXmlIntoRegistry(std::string XmlSourcePath);
+	bool LoadFomXmlIntoRegistry(FString XmlSourcePath);
+	void GenerateFomDataTypes(FString FomFullFilePath);
 
 	std::unique_ptr<HLATypeRegistry> Registry;
 

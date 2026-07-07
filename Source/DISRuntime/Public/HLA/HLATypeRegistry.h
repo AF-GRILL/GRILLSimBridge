@@ -17,12 +17,14 @@ public:
 	HLATypeRegistry();
 	~HLATypeRegistry();
 
-    std::unordered_map<std::string, HLAObject> Objects;
-    std::unordered_map<std::string, HLAInteraction> Interactions;
-    std::unordered_map<std::string, HLABasicType> BasicTypes;
-    std::unordered_map<std::string, HLASimpleType> SimpleTypes;
-    std::unordered_map<std::string, HLAEnumType> EnumTypes;
-    std::unordered_map<std::string, HLAArrayType> ArrayTypes;
-    std::unordered_map<std::string, HLAFixedType> FixedTypes;
-    std::unordered_map<std::string, HLAVariantType> VariantTypes;
+    const HLABaseType& FindDataType(const FString& DataTypeToFind) const;
+
+    TMap<FString, HLAObject> Objects;
+    TMap<FString, HLAInteraction> Interactions;
+    TMap<FString, HLABasicType> BasicTypes;
+    TMap<FString, HLASimpleType> SimpleTypes;
+    TMap<FString, HLAEnumType> EnumTypes;
+    TMap<FString, HLAArrayType> ArrayTypes;
+    TMap<FString, HLAFixedType> FixedTypes;
+    TMap<FString, HLAVariantType> VariantTypes;
 };

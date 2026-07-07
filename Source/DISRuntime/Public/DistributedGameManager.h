@@ -114,9 +114,6 @@ protected:
 		meta = (DisplayName = "Auto Connect Send Sockets", EditCondition = "AutoConnectSendAddresses"))
 		TArray<FSendSocketInfo> SendSocketsToSetup;
 
-	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA", 
-		meta = (DisplayName = "FOM XML File Paths", FilePathFilter="xml"))
-		TArray<FFilePath> FomXmlFilePaths;
 	//Whether or not to auto connect to an RTI
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA|Networking")
 		bool AutoConnectRTI;

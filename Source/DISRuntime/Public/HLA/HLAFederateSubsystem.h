@@ -5,15 +5,16 @@
 #include <RTI/TypeDefs.h>
 
 #include "CoreMinimal.h"
+#include "DISRuntime.h"
 #include "HLATypeRegistryDefs.h"
 #include "HLAMapHandleHashing.h"
-#include "HLATypeDecoderValues.h"
 #include "HLAFederateSubsystem.generated.h"
 
 //Forward declarations
 class UHLARTISubsystem;
 class HLAFomManager;
 class HLATypeDecoder;
+class UHLAValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogFederateSubsystem, Log, All);
 
@@ -57,7 +58,6 @@ public:
 
 	TMap<AActor*, FInitialHLAConditions> InitialEntityConditions;
 
-	void AddFomXmlToRegistry(FString FilePath);
 	void AddObjectHandleActorMapping(FString RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor, TArray<FString> AttributesToSubscribeTo);
 	void AddInteractionParameterMapping(FString InteractionClassName, TArray<FString> ParametersToHandle);
 	void HandleAttributeUpdate(const rti1516_2025::ObjectInstanceHandle& ObjectToUpdate, const rti1516_2025::AttributeHandle& AttributeToUpdate, const rti1516_2025::VariableLengthData& UpdatedValue);
@@ -80,7 +80,7 @@ private:
 	UFUNCTION()
 		void HandleFederationExecutionUpdated(bool InFederationExecution);
 
-	TArray<TypeDecoder::HLADecodedValue> DecodeInteractionParameters(const rti1516_2025::ParameterHandleValueMap& ParameterValues);
+	TArray<UHLAValue*> DecodeInteractionParameters(const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 
 	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandleSet> ObjectAttributeHandleSetMap;
 	TMap<rti1516_2025::AttributeHandle, HLAObjectAttribute> AttributeHandleMap;
@@ -88,6 +88,6 @@ private:
 
 	UWorld* WorldRef;
 	UHLARTISubsystem* RtiSubsystem;
-	HLAFomManager* FomManager = nullptr;
+	HLAFomManager* FomManager;
 	HLATypeDecoder* Decoder = nullptr;
 };

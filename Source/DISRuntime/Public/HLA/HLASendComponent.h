@@ -41,7 +41,6 @@ public:
 		meta = (Tooltip = "The FOM attributes of the given class name for this HLA Object to publish. Example attribute types: Health, Marking, Spatial"))
 	TArray<FString> AttributesToPublish;
 
-	TMap<rti1516_2025::AttributeHandle, rti1516_2025::VariableLengthData> MostRecentAttributeValues;
 	rti1516_2025::ObjectInstanceHandle* HlaObjectInstanceHandle;
 
 protected:
@@ -56,4 +55,6 @@ private:
 
 	UHLARTISubsystem* RtiSubsystem;
 	bool Initialized = false;
+	TMap<FString, rti1516_2025::AttributeHandle> AttributeNameToHandleMap;
+	TMap<rti1516_2025::AttributeHandle, rti1516_2025::VariableLengthData> MostRecentAttributeValues;
 };

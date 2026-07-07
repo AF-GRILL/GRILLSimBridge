@@ -7,7 +7,6 @@
 #include "DIS/DISClassEnumMappings.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
-#include "HLA/HLAFederateSubsystem.h"
 #include "HLA/HLARTISubsystem.h"
 
 DEFINE_LOG_CATEGORY(LogDistributedGameManager);
@@ -66,13 +65,6 @@ void ADistributedGameManager::BeginPlay()
 			int SocketID;
 			udpProcessor->OpenSendSocket(socket.SocketSettings, SocketID, socket.IpAddress, socket.Port);
 		}
-	}
-
-	UHLAFederateSubsystem* hlaFedSubsystem = GetWorld()->GetSubsystem<UHLAFederateSubsystem>();
-
-	for (FFilePath filePath : FomXmlFilePaths)
-	{
-		hlaFedSubsystem->AddFomXmlToRegistry(filePath.FilePath);
 	}
 
 	if (AutoConnectRTI)

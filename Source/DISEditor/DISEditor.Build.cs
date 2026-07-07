@@ -29,7 +29,8 @@ public class DISEditor : ModuleRules
                 "CoreUObject",
                 "Engine",
                 "Slate",
-                "SlateCore"
+                "SlateCore",
+                "PropertyEditor"
 				// ... add private dependencies that you statically link with here ...	
 			}
             );

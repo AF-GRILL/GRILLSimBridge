@@ -9,6 +9,7 @@
 #include "HLA/HLATypeDecoder.h"
 #include "HLA/HLASubscriptionMappings.h"
 #include "HLA/HLABridge.h"
+#include "HLA/HLAValue.h"
 #include "DistributedGameManager.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -20,7 +21,7 @@ void UHLAFederateSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 
-	FomManager = new HLAFomManager();
+	FomManager = &FDISRuntimeModule::Get().GetFomManager();
 	if (FomManager->Registry)
 	{
 		Decoder = new HLATypeDecoder(*FomManager->Registry);
@@ -83,19 +84,6 @@ void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationEx
 	}
 }
 
-void UHLAFederateSubsystem::AddFomXmlToRegistry(FString FilePath)
-{
-	if (!FomManager)
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM Manager was not properly initialized. FOM XML was not added to registry."));
-		return;
-	}
-	if (!FomManager->LoadFomXmlIntoRegistry(std::string(TCHAR_TO_UTF8(*FilePath))))
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM XML at %s contained an unexpected node structure! Data from it was not have been fully loaded in."), *FilePath);
-	}
-}
-
 void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor, TArray<FString> AttributesToSubscribeTo)
 {
 	if (!FomManager)
@@ -134,7 +122,7 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 	ObjectHandleClassMap.Add(objectHandle, AssociatedActor);
 
 	//Load object info from the registry
-	auto objectRegistryEntry = FomManager->Registry->Objects.find(std::string(TCHAR_TO_UTF8(*RtiObjectClassName)));
+	auto objectRegistryEntry = FomManager->Registry->Objects.Find(*RtiObjectClassName);
 
 	//Get all attribute handles that need subscribed to
 	AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
@@ -155,11 +143,11 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 		attributeHandlesSet.insert(newAttributeHandle);
 
 		//Look up attribute in registry and store in map for future decoding 
-		if (objectRegistryEntry != FomManager->Registry->Objects.end())
+		if (objectRegistryEntry)
 		{
-			if (const auto& attributeRegistryEntry = objectRegistryEntry->second.Attributes.find(std::string(TCHAR_TO_UTF8(*attributeName))); attributeRegistryEntry != objectRegistryEntry->second.Attributes.end())
+			if (const auto& attributeRegistryEntry = objectRegistryEntry->Attributes.Find(*attributeName); attributeRegistryEntry)
 			{
-				AttributeHandleMap[newAttributeHandle] = attributeRegistryEntry->second;
+				AttributeHandleMap.Add(newAttributeHandle, *attributeRegistryEntry);
 			}
 		}
 	}
@@ -206,7 +194,7 @@ void UHLAFederateSubsystem::AddInteractionParameterMapping(FString InteractionCl
 	}
 
 	//Load interaction info from the registry
-	auto interactionRegistryEntry = FomManager->Registry->Interactions.find(std::string(TCHAR_TO_UTF8(*InteractionClassName)));
+	auto interactionRegistryEntry = FomManager->Registry->Interactions.Find(*InteractionClassName);
 
 	for (const FString& parameterName : ParametersToSubscribeTo)
 	{
@@ -224,11 +212,11 @@ void UHLAFederateSubsystem::AddInteractionParameterMapping(FString InteractionCl
 		ParameterHandle newParameterHandle = getParameterHandleResult.value;
 
 		//Look up interaction parameter in registry and store in map for future decoding 
-		if (interactionRegistryEntry != FomManager->Registry->Interactions.end())
+		if (interactionRegistryEntry)
 		{
-			if (const auto& parameterRegistryEntry = interactionRegistryEntry->second.Parameters.find(std::string(TCHAR_TO_UTF8(*parameterName))); parameterRegistryEntry != interactionRegistryEntry->second.Parameters.end())
+			if (const auto& parameterRegistryEntry = interactionRegistryEntry->Parameters.Find(*parameterName); parameterRegistryEntry)
 			{
-				ParameterHandleMap[newParameterHandle] = parameterRegistryEntry->second;
+				ParameterHandleMap.Add(newParameterHandle, *parameterRegistryEntry);
 			}
 		}
 	}
@@ -282,7 +270,7 @@ void UHLAFederateSubsystem::HandleAttributeUpdate(const ObjectInstanceHandle& Ob
 			{
 				const HLAObjectAttribute& attributeRegistryEntry = AttributeHandleMap.FindRef(AttributeToUpdate);
 
-				TypeDecoder::HLADecodedValue decodedAttribute = Decoder->DecodeAttribute(attributeRegistryEntry, UpdatedValue);
+				UHLAValue* decodedAttribute = Decoder->DecodeAttribute(attributeRegistryEntry, UpdatedValue);
 
 				HLAComponent->HandleAttributeUpdate(AttributeToUpdate, attributeRegistryEntry.Name, decodedAttribute);
 			}
@@ -308,15 +296,15 @@ void UHLAFederateSubsystem::ProvideAttributeValueUpdate(const ObjectInstanceHand
 	}
 }
 
-TArray<TypeDecoder::HLADecodedValue> UHLAFederateSubsystem::DecodeInteractionParameters(const ParameterHandleValueMap& ParameterValues)
+TArray<UHLAValue*> UHLAFederateSubsystem::DecodeInteractionParameters(const ParameterHandleValueMap& ParameterValues)
 {
 	if (!Decoder)
 	{
 		UE_LOG(LogFederateSubsystem, Error, TEXT("Type decoder was not properly initialized. Failed to decode interaction parameters."));
-		return TArray<TypeDecoder::HLADecodedValue>();
+		return TArray<UHLAValue*>();
 	}
 
-	TArray<TypeDecoder::HLADecodedValue> interactionParameterValues;
+	TArray<UHLAValue*> interactionParameterValues;
 	for (const auto& parameter : ParameterValues)
 	{
 		try
@@ -326,7 +314,7 @@ TArray<TypeDecoder::HLADecodedValue> UHLAFederateSubsystem::DecodeInteractionPar
 
 			const HLAInteractionParameter& parameterRegistryEntry = ParameterHandleMap.FindRef(pHandle);
 
-			TypeDecoder::HLADecodedValue decodedInteraction = Decoder->DecodeParameter(parameterRegistryEntry, pData);
+			UHLAValue* decodedInteraction = Decoder->DecodeParameter(parameterRegistryEntry, pData);
 			interactionParameterValues.Add(decodedInteraction);
 		}
 		catch (std::runtime_error er)
@@ -340,7 +328,7 @@ TArray<TypeDecoder::HLADecodedValue> UHLAFederateSubsystem::DecodeInteractionPar
 
 void UHLAFederateSubsystem::ReceiveInteraction(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues)
 {
-	TArray<TypeDecoder::HLADecodedValue> interactionParameterValues = DecodeInteractionParameters(ParameterValues);
+	TArray<UHLAValue*> interactionParameterValues = DecodeInteractionParameters(ParameterValues);
 
 	//TODO: Figure out how to pass generic interactions to Unreal Engine for handling. Maybe use the interaction class to figure out what function event to call?
 }
@@ -349,7 +337,7 @@ void UHLAFederateSubsystem::ReceiveDirectedInteraction(const InteractionClassHan
 {
 	if (const auto& associatedActor = ObjectInstanceActorMap.Find(ObjectInstance); associatedActor != nullptr && *associatedActor != nullptr)
 	{
-		TArray<TypeDecoder::HLADecodedValue> interactionParameterValues = DecodeInteractionParameters(ParameterValues);
+		TArray<UHLAValue*> interactionParameterValues = DecodeInteractionParameters(ParameterValues);
 
 		//If an actor was found, relay information to the associated component
 		UHLAReceiveComponent* HLAComponent = IHLAInterface::Execute_GetActorHLAReceiveComponent(*associatedActor);

@@ -44,46 +44,49 @@ enum class HLATypeKind
 
 struct HLAObjectAttribute
 {
-    std::string Name;
-    std::string DataType; //reference to an HLAType
+    FString Name;
+    FString DataType; //reference to an HLAType
+    bool IsShared;
 };
 
 struct HLAObject
 {
-    std::string Name;
+    FString Name;
+    bool IsShared;
 
-    std::unordered_map<std::string, HLAObjectAttribute> Attributes;
+    TMap<FString, HLAObjectAttribute> Attributes;
 };
 
 struct HLAInteractionParameter
 {
-    std::string Name;
-    std::string DataType; //reference to an HLAType
+    FString Name;
+    FString DataType; //reference to an HLAType
 };
 
 struct HLAInteraction
 {
-    std::string Name;
+    FString Name;
+    bool IsShared;
 
-    std::unordered_map<std::string, HLAInteractionParameter> Parameters;
+    TMap<FString, HLAInteractionParameter> Parameters;
 };
 
 struct HLAFixedField
 {
-    std::string Name;
-    std::string DataType; //reference to another HLAType
+    FString Name;
+    FString DataType; //reference to another HLAType
 };
 
 struct HLAVariantAlternative
 {
-    std::string Name;
-    std::string Enumerator;
-    std::string DataType; //reference to another HLAType
+    FString Name;
+    FString Enumerator;
+    FString DataType; //reference to another HLAType
 };
 
 struct HLABaseType
 {
-    std::string Name;
+    FString Name;
 
     HLABaseType() : TypeKind(HLATypeKind::UNKNOWN) {}
 
@@ -117,14 +120,14 @@ struct HLASimpleType : HLABaseType
 struct HLAEnumType : HLABaseType
 {
     HLABasicType Representation;
-    std::unordered_map<int, std::string> EnumEntries;
+    TMap<int, FString> EnumEntries;
 
     HLAEnumType() : HLABaseType(HLATypeKind::ENUM) {}
 };
 
 struct HLAArrayType : HLABaseType
 {
-    std::string DataType;
+    FString DataType; //reference to another HLAType
     bool IsVariableArray;
     uint32_t FixedArrayCardinality;
 
@@ -140,8 +143,9 @@ struct HLAFixedType : HLABaseType
 
 struct HLAVariantType : HLABaseType
 {
-    std::string DataType;
-    std::unordered_map<std::string, HLAVariantAlternative> Alternatives;
+    FString DiscriminantName;
+    FString DiscriminantDataType; //reference to another HLAType
+    TMap<FString, HLAVariantAlternative> Alternatives;
 
     HLAVariantType() : HLABaseType(HLATypeKind::VARIANT_RECORD) {}
 };

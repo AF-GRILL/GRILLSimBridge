@@ -1,6 +1,7 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 #include "DISRuntime.h"
+#include "DISPluginSettings.h"
 #include "Interfaces/IPluginManager.h"
 #include "Windows/WindowsPlatformProcess.h"
 
@@ -29,6 +30,23 @@ void FDISRuntimeModule::StartupModule()
 		HlaRtiDllHandle = FPlatformProcess::GetDllHandle(TEXT("librti1516_2025vc143.dll"));
 		HlaFedDllHandle = FPlatformProcess::GetDllHandle(TEXT("libfedtime1516_2025vc143.dll"));
 		HlaShimHandle = FPlatformProcess::GetDllHandle(TEXT("HLAShim.dll"));
+
+		const UDISPluginSettings* DISSettings = GetDefault<UDISPluginSettings>();
+		FomManager = MakeUnique<HLAFomManager>();
+		InteractionFactory = NewObject<UHLAInteractionFactory>(GetTransientPackage());
+		InteractionFactory->AddToRoot();
+		InteractionFactory->FlushPendingRegistrations();
+		ObjectClassFactory = NewObject<UHLAObjectClassFactory>(GetTransientPackage());
+		ObjectClassFactory->AddToRoot();
+		ObjectClassFactory->FlushPendingRegistrations();
+
+		if (!DISSettings->FOMFilePath.FilePath.IsEmpty())
+		{
+			FomManager->LoadFomXmlIntoRegistry(DISSettings->FOMFilePath.FilePath);
+		}
+
+		//TODO: Check hash before generating
+		//FomManager->GenerateFomDataTypes(DISSettings->FOMFilePath.FilePath);
 	}
 }
 
@@ -37,12 +55,46 @@ void FDISRuntimeModule::ShutdownModule()
 	// This function may be called during shutdown to clean up your module.  For modules that support dynamic reloading,
 	// we call this function before unloading the module.
 
+	if (InteractionFactory.IsValid())
+	{
+		InteractionFactory->RemoveFromRoot();
+		InteractionFactory = nullptr;
+	}
+
+	if (ObjectClassFactory.IsValid())
+	{
+		ObjectClassFactory->RemoveFromRoot();
+		ObjectClassFactory = nullptr;
+	}
+
 	//Free the loaded OpenDIS6 DLL
 	FPlatformProcess::FreeDllHandle(DisDllHandle);
 	//Free the loaded HLA FedProClient DLLs
 	FPlatformProcess::FreeDllHandle(HlaRtiDllHandle);
 	FPlatformProcess::FreeDllHandle(HlaFedDllHandle);
 	FPlatformProcess::FreeDllHandle(HlaShimHandle);
+}
+
+FDISRuntimeModule& FDISRuntimeModule::Get()
+{
+	return FModuleManager::LoadModuleChecked<FDISRuntimeModule>("DISRuntime");
+}
+
+HLAFomManager& FDISRuntimeModule::GetFomManager()
+{
+	return *FomManager;
+}
+
+UHLAInteractionFactory& FDISRuntimeModule::GetInteractionFactory()
+{
+	check(InteractionFactory.IsValid());
+	return *InteractionFactory;
+}
+
+UHLAObjectClassFactory& FDISRuntimeModule::GetObjectClassFactory()
+{
+	check(ObjectClassFactory.IsValid());
+	return *ObjectClassFactory;
 }
 
 #undef LOCTEXT_NAMESPACE

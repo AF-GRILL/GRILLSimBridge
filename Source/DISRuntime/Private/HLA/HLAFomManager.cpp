@@ -1,6 +1,7 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 #include "HLA/HLAFomManager.h"
+#include "HLA/HLACodeGenerator.h"
 
 DEFINE_LOG_CATEGORY(LogFomManager);
 
@@ -16,7 +17,7 @@ HLAFomManager::HLAFomManager()
 
 void HLAFomManager::InitializeBasicDataTypes()
 {
-	auto add = [&](std::string name, HLAPrimitiveType primitiveType, HLASemantic semantic, int bitSize, bool bigEndian)
+	auto add = [&](FString name, HLAPrimitiveType primitiveType, HLASemantic semantic, int bitSize, bool bigEndian)
 		{
 			HLABasicType newType;
 			newType.Name = name;
@@ -25,7 +26,7 @@ void HLAFomManager::InitializeBasicDataTypes()
 			newType.PrimitiveType = primitiveType;
 			newType.Semantic = semantic;
 
-			Registry->BasicTypes[name] = newType;
+			Registry->BasicTypes.Add(name, newType);
 		};
 
 	add("HLAfloat32BE", HLAPrimitiveType::FLOAT, HLASemantic::NONE, 32, true);
@@ -55,17 +56,17 @@ void HLAFomManager::InitializeBasicDataTypes()
 
 void HLAFomManager::InitializeSimpleDataTypes()
 {
-	auto add = [&](std::string name, std::string representation)
+	auto add = [&](FString name, FString representation)
 		{
 			HLASimpleType newType;
-			newType.Name = name; 
-			
-			if (const auto& basicData = Registry->BasicTypes.find(representation); basicData != Registry->BasicTypes.end())
+			newType.Name = name;
+
+			if (const auto& basicData = Registry->BasicTypes.Find(representation); basicData)
 			{
-				newType.Representation = basicData->second;
+				newType.Representation = *basicData;
 			}
 
-			Registry->SimpleTypes[name] = newType;
+			Registry->SimpleTypes.Add(name, newType);
 		};
 
 	add("HLAbyte", "HLAoctet");
@@ -77,33 +78,33 @@ void HLAFomManager::InitializeSimpleDataTypes()
 
 void HLAFomManager::InitializeEnumDataTypes()
 {
-	auto add = [&](std::string name, std::string representation, std::unordered_map<int, std::string> enumEntries)
+	auto add = [&](FString name, FString representation, TMap<int, FString> enumEntries)
 		{
 			HLAEnumType newType;
 			newType.Name = name;
-						
-			if (const auto& basicData = Registry->BasicTypes.find(representation); basicData != Registry->BasicTypes.end())
+
+			if (const auto& basicData = Registry->BasicTypes.Find(representation); basicData)
 			{
-				newType.Representation = basicData->second;
+				newType.Representation = *basicData;
 			}
 
 			newType.EnumEntries = enumEntries;
 
-			Registry->EnumTypes[name] = newType;
+			Registry->EnumTypes.Add(name, newType);
 		};
 
-	add("HLAboolean", "HLAinteger32BE", std::unordered_map<int, std::string>{{0, "HLAfalse"}, { 1, "HLAtrue" }});
+	add("HLAboolean", "HLAinteger32BE", TMap<int, FString>{{0, "HLAfalse"}, { 1, "HLAtrue" }});
 }
 
 void HLAFomManager::InitializeArrayDataTypes()
 {
-	auto add = [&](std::string name, std::string dataType)
+	auto add = [&](FString name, FString dataType)
 		{
 			HLAArrayType newType;
 			newType.Name = name;
 			newType.DataType = dataType;
 
-			Registry->ArrayTypes[name] = newType;
+			Registry->ArrayTypes.Add(name, newType);
 		};
 
 	add("HLAASCIIstring", "HLAASCIIchar");
@@ -112,11 +113,11 @@ void HLAFomManager::InitializeArrayDataTypes()
 	add("HLAtoken", "HLAbyte");
 }
 
-bool HLAFomManager::LoadFomXmlIntoRegistry(std::string XmlSourcePath)
+bool HLAFomManager::LoadFomXmlIntoRegistry(FString XmlSourcePath)
 {
 	pugi::xml_document doc;
 
-	if (doc.load_file(XmlSourcePath.c_str()))
+	if (doc.load_file(*XmlSourcePath))
 	{
 		pugi::xml_node root = doc.child("objectModel");
 
@@ -139,6 +140,14 @@ bool HLAFomManager::LoadFomXmlIntoRegistry(std::string XmlSourcePath)
 	}
 }
 
+void HLAFomManager::GenerateFomDataTypes(FString FomFullFilePath)
+{
+	//TODO: Probably create this once. Not every time this function gets called. Also need to pass in whitelist data (or retrieve from editor settings inside generator)
+	HLACodeGenerator generator = HLACodeGenerator();
+
+	generator.GenerateFOMCode(*Registry, FomFullFilePath);
+}
+
 bool HLAFomManager::ParseFomObjects(pugi::xml_node StartNode)
 {
 	//Perform loose validation to make sure a valid key will be added to the registry
@@ -147,7 +156,10 @@ bool HLAFomManager::ParseFomObjects(pugi::xml_node StartNode)
 		return false;
 	}
 
-	HLAObject newObject{ StartNode.child("name").text().get() };
+	HLAObject newObject{
+		StartNode.child("name").text().get(),
+		FString(StartNode.child("sharing").text().get()) != "Neither"
+	};
 
 	bool allDataFullyParsed = true;
 
@@ -163,13 +175,14 @@ bool HLAFomManager::ParseFomObjects(pugi::xml_node StartNode)
 
 		HLAObjectAttribute newAttribute{
 			attributeNode.child("name").text().get(),
-			attributeNode.child("dataType").text().get() 
+			attributeNode.child("dataType").text().get(),
+			FString(attributeNode.child("sharing").text().get()) != "Neither"
 		};
 
-		newObject.Attributes[newAttribute.Name] = newAttribute;
+		newObject.Attributes.Add(newAttribute.Name, newAttribute);
 	}
 
-	Registry->Objects[newObject.Name] = newObject;
+	Registry->Objects.Add(newObject.Name, newObject);
 
 	//Recurse into children
 	for (pugi::xml_node childObjectClass : StartNode.children("objectClass"))
@@ -182,22 +195,22 @@ bool HLAFomManager::ParseFomObjects(pugi::xml_node StartNode)
 
 HLAPrimitiveType HLAFomManager::ParseBasicDataPrimitiveType(HLABasicType BasicDataNode)
 {
-	std::transform(BasicDataNode.Name.begin(), BasicDataNode.Name.end(), BasicDataNode.Name.begin(), [](unsigned char c) { return std::tolower(c); });
+	FString nodeName = BasicDataNode.Name.ToLower();
 
-	if (BasicDataNode.Name.find("integer") != std::string::npos)
+	if (nodeName.Contains("integer"))
 	{
-		bool unsignedInt = (BasicDataNode.Name.find("unsigned") != std::string::npos);
+		bool unsignedInt = (nodeName.Contains("unsigned"));
 
 		switch (BasicDataNode.BitSize)
 		{
-			case 8: return (unsignedInt) ? HLAPrimitiveType::UINT8 : HLAPrimitiveType::INT8;
-			case 16: return (unsignedInt) ? HLAPrimitiveType::UINT16 : HLAPrimitiveType::INT16;
-			case 32: return (unsignedInt) ? HLAPrimitiveType::UINT32 : HLAPrimitiveType::INT32;
-			case 64: return (unsignedInt) ? HLAPrimitiveType::UINT64 : HLAPrimitiveType::INT64;
-			default: return HLAPrimitiveType::UNKNOWN;
+		case 8: return (unsignedInt) ? HLAPrimitiveType::UINT8 : HLAPrimitiveType::INT8;
+		case 16: return (unsignedInt) ? HLAPrimitiveType::UINT16 : HLAPrimitiveType::INT16;
+		case 32: return (unsignedInt) ? HLAPrimitiveType::UINT32 : HLAPrimitiveType::INT32;
+		case 64: return (unsignedInt) ? HLAPrimitiveType::UINT64 : HLAPrimitiveType::INT64;
+		default: return HLAPrimitiveType::UNKNOWN;
 		}
 	}
-	else if (BasicDataNode.Name.find("float") != std::string::npos)
+	else if (nodeName.Contains("float"))
 	{
 		switch (BasicDataNode.BitSize)
 		{
@@ -205,17 +218,17 @@ HLAPrimitiveType HLAFomManager::ParseBasicDataPrimitiveType(HLABasicType BasicDa
 		case 64: return HLAPrimitiveType::DOUBLE;
 		}
 	}
-	else if (BasicDataNode.Name.find("byte") != std::string::npos ||
-		BasicDataNode.Name.find("octet") != std::string::npos ||
-		BasicDataNode.Name.find("ascii") != std::string::npos)
+	else if (nodeName.Contains("byte") ||
+		nodeName.Contains("octet") ||
+		nodeName.Contains("ascii"))
 	{
 		return HLAPrimitiveType::UINT8;
 	}
-	else if (BasicDataNode.Name.find("unicode") != std::string::npos)
+	else if (nodeName.Contains("unicode"))
 	{
 		return HLAPrimitiveType::UINT16;
 	}
-	else if (BasicDataNode.Name.find("boolean") != std::string::npos)
+	else if (nodeName.Contains("boolean"))
 	{
 		return HLAPrimitiveType::INT32;
 	}
@@ -240,10 +253,10 @@ bool HLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 		HLABasicType newType;
 		newType.Name = basicRecordNode.child("name").text().get();
 		newType.BitSize = basicRecordNode.child("size").text().as_int();
-		newType.BigEndian = std::string(basicRecordNode.child("endian").text().get()) == "Big";
+		newType.BigEndian = FString(basicRecordNode.child("endian").text().get()) == "Big";
 		newType.PrimitiveType = ParseBasicDataPrimitiveType(newType);
 
-		Registry->BasicTypes[newType.Name] = newType;
+		Registry->BasicTypes.Add(newType.Name, newType);
 	}
 
 	//simpleDataTypes
@@ -259,18 +272,18 @@ bool HLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 		HLASimpleType newType;
 		newType.Name = simpleRecordNode.child("name").text().get();
 
-		std::string representation = simpleRecordNode.child("representation").text().get();
-		
-		if (const auto& basicData = Registry->BasicTypes.find(representation); basicData != Registry->BasicTypes.end())
+		FString representation = simpleRecordNode.child("representation").text().get();
+
+		if (const auto& basicData = Registry->BasicTypes.Find(representation); basicData)
 		{
-			newType.Representation = basicData->second;
+			newType.Representation = *basicData;
 		}
 		else
 		{
-			UE_LOG(LogFomManager, Error, TEXT("Could not find Basic Type %s for Simple Record %s in given FOM XML."), *FString(representation.c_str()), *FString(newType.Name.c_str()));
+			UE_LOG(LogFomManager, Error, TEXT("Could not find Basic Type %s for Simple Record %s in given FOM XML."), *representation, *newType.Name);
 		}
 
-		Registry->SimpleTypes[newType.Name] = newType;
+		Registry->SimpleTypes.Add(newType.Name, newType);
 	}
 
 	//enumeratedDataTypes
@@ -286,15 +299,15 @@ bool HLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 		HLAEnumType newType;
 		newType.Name = enumRecordNode.child("name").text().get();
 
-		std::string representation = enumRecordNode.child("representation").text().get();
-		
-		if (const auto& basicData = Registry->BasicTypes.find(representation); basicData != Registry->BasicTypes.end())
+		FString representation = enumRecordNode.child("representation").text().get();
+
+		if (const auto& basicData = Registry->BasicTypes.Find(representation); basicData)
 		{
-			newType.Representation = basicData->second;
+			newType.Representation = *basicData;
 		}
 		else
 		{
-			UE_LOG(LogFomManager, Error, TEXT("Could not find Basic Type %s for Enum Record %s in given FOM XML."), *FString(representation.c_str()), *FString(newType.Name.c_str()));
+			UE_LOG(LogFomManager, Error, TEXT("Could not find Basic Type %s for Enum Record %s in given FOM XML."), *representation, *newType.Name);
 		}
 
 		//Parse all enum elements
@@ -307,13 +320,13 @@ bool HLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 				continue;
 			}
 
-			std::string name = enumEntryNode.child("name").text().get();
+			FString name = enumEntryNode.child("name").text().get();
 			int value = enumEntryNode.child("value").text().as_int();
 
-			newType.EnumEntries[value] = name;
+			newType.EnumEntries.Add(value, name);
 		}
 
-		Registry->EnumTypes[newType.Name] = newType;
+		Registry->EnumTypes.Add(newType.Name, newType);
 	}
 
 	//arrayDataTypes
@@ -329,14 +342,14 @@ bool HLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 		HLAArrayType newType;
 		newType.Name = arrayRecordNode.child("name").text().get();
 		newType.DataType = arrayRecordNode.child("dataType").text().get();
-		newType.IsVariableArray = std::string(arrayRecordNode.child("encoding").text().get()).find("variable") != std::string::npos;
+		newType.IsVariableArray = FString(arrayRecordNode.child("encoding").text().get()).Contains("variable");
 
 		if (!newType.IsVariableArray)
 		{
 			newType.FixedArrayCardinality = static_cast<uint32_t>(arrayRecordNode.child("cardinality").text().as_uint());
 		}
 
-		Registry->ArrayTypes[newType.Name] = newType;
+		Registry->ArrayTypes.Add(newType.Name, newType);
 	}
 
 	//fixedRecordDataTypes
@@ -363,7 +376,7 @@ bool HLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 			newType.Fields.push_back(newField);
 		}
 
-		Registry->FixedTypes[newType.Name] = newType;
+		Registry->FixedTypes.Add(newType.Name, newType);
 	}
 
 	//variantRecordDataTypes
@@ -378,7 +391,8 @@ bool HLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 
 		HLAVariantType newType;
 		newType.Name = variantRecordNode.child("name").text().get();
-		newType.DataType = variantRecordNode.child("dataType").text().get();
+		newType.DiscriminantName = variantRecordNode.child("discriminant").text().get();
+		newType.DiscriminantDataType = variantRecordNode.child("dataType").text().get();
 
 		//Parse all alternatives
 		for (pugi::xml_node alternativeNode : variantRecordNode.children("alternative"))
@@ -396,10 +410,10 @@ bool HLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 				alternativeNode.child("dataType").text().get()
 			};
 
-			newType.Alternatives[newAlternative.Enumerator] = newAlternative;
+			newType.Alternatives.Add(newAlternative.Enumerator, newAlternative);
 		}
 
-		Registry->VariantTypes[newType.Name] = newType;
+		Registry->VariantTypes.Add(newType.Name, newType);
 	}
 
 	return allDataFullyParsed;
@@ -413,7 +427,10 @@ bool HLAFomManager::ParseFomInteractions(pugi::xml_node StartNode)
 		return false;
 	}
 
-	HLAInteraction newInteraction{ StartNode.child("name").text().get() };
+	HLAInteraction newInteraction{
+		StartNode.child("name").text().get(),
+		FString(StartNode.child("sharing").text().get()) != "Neither"
+	};
 
 	//Parse attributes
 	for (pugi::xml_node parameterNode : StartNode.children("parameter"))
@@ -423,10 +440,10 @@ bool HLAFomManager::ParseFomInteractions(pugi::xml_node StartNode)
 			parameterNode.child("dataType").text().get()
 		};
 
-		newInteraction.Parameters[newParameter.Name] = newParameter;
+		newInteraction.Parameters.Add(newParameter.Name, newParameter);
 	}
 
-	Registry->Interactions[newInteraction.Name] = newInteraction;
+	Registry->Interactions.Add(newInteraction.Name, newInteraction);
 
 	bool allDataFullyParsed = true;
 

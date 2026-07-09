@@ -51,6 +51,7 @@ struct HLAObjectAttribute
 
 struct HLAObject
 {
+    FString FullName;
     FString Name;
     bool IsShared;
 
@@ -65,6 +66,7 @@ struct HLAInteractionParameter
 
 struct HLAInteraction
 {
+    FString FullName;
     FString Name;
     bool IsShared;
 

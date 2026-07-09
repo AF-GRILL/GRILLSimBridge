@@ -7,7 +7,9 @@
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLACodeGen, Log, All);
 
+//Forward declarations
 class HLATypeRegistry;
+class UDISPluginSettings;
 
 /**
  * 
@@ -19,14 +21,10 @@ public:
 	~HLACodeGenerator();
 
 	static FString HashFile(const FString& FilePath);
-	static FString ReadStoredHash(const FString& OutputDir);
+	static FString ReadStoredHash();
+	static bool CompareStoredHash(const FString& FilePathToCompareAgainst);
 
 	void GenerateFOMCode(const HLATypeRegistry& Registry, const FString& FOMFullFilePath);
-
-	TArray<FString> ObjectClassWhitelist;
-	TArray<FString> ObjectClassBlacklist;
-	TArray<FString> InteractionWhitelist;
-	TArray<FString> InteractionBlacklist;
 
 private:
 	FString CreateDefaultOutputDirectory() const;
@@ -40,8 +38,8 @@ private:
 	void VisitDataType(const FString& Name, TMap<FString, TSet<FString>>& DataTypeDeps, TSet<FString>& Visited, TArray<FString>& Sorted) const;
 	FString SanitizeIdentifier(const FString& NameToSanitize) const;
 	FString SanitizePascal(const FString& RawName) const;
-	bool ShouldSkipObjectClass(const HLAObject& ObjClass) const;
-	bool ShouldSkipInteractionClass(const HLAInteraction& IntClass) const;
+	bool ShouldSkipObjectClass(const UDISPluginSettings* DisSettings, const HLAObject& ObjClass) const;
+	bool ShouldSkipInteractionClass(const UDISPluginSettings* DisSettings, const HLAInteraction& IntClass) const;
 	FString EmitFileHeader(const TArray<FString>& Includes) const;
 	FString EmitEnum(const HLAEnumType& EnumType) const;
 	FString EmitArray(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType) const;

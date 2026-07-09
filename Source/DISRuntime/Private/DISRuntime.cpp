@@ -2,6 +2,7 @@
 
 #include "DISRuntime.h"
 #include "DISPluginSettings.h"
+#include "HLA/HLACodeGenerator.h"
 #include "Interfaces/IPluginManager.h"
 #include "Windows/WindowsPlatformProcess.h"
 
@@ -11,27 +12,27 @@ void FDISRuntimeModule::StartupModule()
 {
 	// This code will execute after your module is loaded into memory; the exact timing is specified in the .uplugin file per-module
 	//Get the location of the GRILL DIS Plugin folder
-	TSharedPtr<IPlugin> GrillDIS = IPluginManager::Get().FindPlugin("GRILLDISForUnreal");
+	TSharedPtr<IPlugin> grillDIS = IPluginManager::Get().FindPlugin("GRILLDISForUnreal");
 
-	if (GrillDIS)
+	if (grillDIS)
 	{
 		//Get the path to the DIS binaries folder and add it to DLL search path
-		FString DisBinariesDir = GrillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\dis");
-		FPlatformProcess::PushDllDirectory(*DisBinariesDir);
+		FString disBinariesDir = grillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\dis");
+		FPlatformProcess::PushDllDirectory(*disBinariesDir);
 
 		//Load the DIS DLLs
 		DisDllHandle = FPlatformProcess::GetDllHandle(TEXT("OpenDIS6.dll"));
 
 		//Get the path to the HLA binaries folder and add it to DLL search path
-		FString HlaBinariesDir = GrillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\hla");
-		FPlatformProcess::PushDllDirectory(*HlaBinariesDir);
+		FString hlaBinariesDir = grillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\hla");
+		FPlatformProcess::PushDllDirectory(*hlaBinariesDir);
 
 		//Load FedProClient DLLs
 		HlaRtiDllHandle = FPlatformProcess::GetDllHandle(TEXT("librti1516_2025vc143.dll"));
 		HlaFedDllHandle = FPlatformProcess::GetDllHandle(TEXT("libfedtime1516_2025vc143.dll"));
 		HlaShimHandle = FPlatformProcess::GetDllHandle(TEXT("HLAShim.dll"));
 
-		const UDISPluginSettings* DISSettings = GetDefault<UDISPluginSettings>();
+		const UDISPluginSettings* disSettings = GetDefault<UDISPluginSettings>();
 		FomManager = MakeUnique<HLAFomManager>();
 		InteractionFactory = NewObject<UHLAInteractionFactory>(GetTransientPackage());
 		InteractionFactory->AddToRoot();
@@ -40,13 +41,15 @@ void FDISRuntimeModule::StartupModule()
 		ObjectClassFactory->AddToRoot();
 		ObjectClassFactory->FlushPendingRegistrations();
 
-		if (!DISSettings->FOMFilePath.FilePath.IsEmpty())
+		FString fomFilePath = disSettings->FOMFilePath.FilePath;
+		if (!fomFilePath.IsEmpty())
 		{
-			FomManager->LoadFomXmlIntoRegistry(DISSettings->FOMFilePath.FilePath);
+			FomManager->ClearAndLoadNewFomXmlIntoRegistry(fomFilePath);
+			if (!HLACodeGenerator::CompareStoredHash(fomFilePath))
+			{
+				FomManager->GenerateFomCode(fomFilePath);
+			}
 		}
-
-		//TODO: Check hash before generating
-		//FomManager->GenerateFomDataTypes(DISSettings->FOMFilePath.FilePath);
 	}
 }
 
@@ -98,5 +101,5 @@ UHLAObjectClassFactory& FDISRuntimeModule::GetObjectClassFactory()
 }
 
 #undef LOCTEXT_NAMESPACE
-	
+
 IMPLEMENT_MODULE(FDISRuntimeModule, DISRuntime)

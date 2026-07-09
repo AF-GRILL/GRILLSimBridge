@@ -18,6 +18,7 @@ public:
 	~HLATypeRegistry();
 
     const HLABaseType& FindDataType(const FString& DataTypeToFind) const;
+    void ClearAllTypes();
 
     TMap<FString, HLAObject> Objects;
     TMap<FString, HLAInteraction> Interactions;

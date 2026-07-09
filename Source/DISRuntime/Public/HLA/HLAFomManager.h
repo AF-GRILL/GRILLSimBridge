@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "HLATypeRegistry.h"
+#include "HLACodeGenerator.h"
 #include "pugixml/pugixml.hpp"
 #include <memory>
 
@@ -17,8 +18,9 @@ class DISRUNTIME_API HLAFomManager
 public:
 	HLAFomManager();
 
-	bool LoadFomXmlIntoRegistry(FString XmlSourcePath);
-	void GenerateFomDataTypes(FString FomFullFilePath);
+	bool ClearAndLoadNewFomXmlIntoRegistry(const FString& FomFullFilePath);
+	bool LoadFomXmlIntoRegistry(const FString& FomFullFilePath);
+	void GenerateFomCode(const FString& FomFullFilePath);
 
 	std::unique_ptr<HLATypeRegistry> Registry;
 
@@ -28,8 +30,10 @@ private:
 	void InitializeEnumDataTypes();
 	void InitializeArrayDataTypes();
 
-	bool ParseFomObjects(pugi::xml_node StartNode);
-	bool ParseFomDataTypes(pugi::xml_node StartNode);
-	bool ParseFomInteractions(pugi::xml_node StartNode);
-	HLAPrimitiveType ParseBasicDataPrimitiveType(HLABasicType BasicDataNode);
+	bool ParseFomObjects(const pugi::xml_node& StartNode, const FString& RunningFullName);
+	bool ParseFomDataTypes(const pugi::xml_node& StartNode);
+	bool ParseFomInteractions(const pugi::xml_node& StartNode, const FString& RunningFullName);
+	HLAPrimitiveType ParseBasicDataPrimitiveType(const HLABasicType& BasicDataNode);
+
+	std::unique_ptr<HLACodeGenerator> CodeGenerator;
 };

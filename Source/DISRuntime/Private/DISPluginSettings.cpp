@@ -12,17 +12,36 @@ UDISPluginSettings::UDISPluginSettings(const FObjectInitializer& ObjectInitializ
 
 FName UDISPluginSettings::GetCategoryName() const
 {
-    return TEXT("Plugins");
+	return TEXT("Plugins");
 }
 
 FText UDISPluginSettings::GetSectionText() const
 {
-    return NSLOCTEXT("DISPlugin", "DISSettingsSection", "GRILL DIS Settings");
+	return NSLOCTEXT("DISPlugin", "DISSettingsSection", "GRILL DIS Settings");
 }
 
 void UDISPluginSettings::PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent)
 {
+	Super::PostEditChangeProperty(PropertyChangedEvent);
 
+	FName MemberPropertyName = (PropertyChangedEvent.MemberProperty != nullptr)
+		? PropertyChangedEvent.MemberProperty->GetFName()
+		: NAME_None;
+
+	if (MemberPropertyName == GET_MEMBER_NAME_CHECKED(UDISPluginSettings, FOMFilePath))
+	{
+		FilePathUpdated = true;
+	}
+	else
+	{
+		FiltersUpdated = true;
+	}
+}
+
+void UDISPluginSettings::SettingsApplied()
+{
+	FilePathUpdated = false;
+	FiltersUpdated = false;
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -11,26 +11,22 @@
 
 void FDISPluginSettingsCustomization::CustomizeDetails(IDetailLayoutBuilder& DetailBuilder)
 {
-	TArray<TWeakObjectPtr<UObject>> Objects;
-	DetailBuilder.GetObjectsBeingCustomized(Objects);
+    IDetailCategoryBuilder& category = DetailBuilder.EditCategory("HLA");
 
-    IDetailCategoryBuilder& Category = DetailBuilder.EditCategory("HLA");
+	TArray<TSharedRef<IPropertyHandle>> disSettingsProperties;
+	category.GetDefaultProperties(disSettingsProperties, true, true);
 
-	TArray<TSharedRef<IPropertyHandle>> DISSettingsProperties;
-	Category.GetDefaultProperties(DISSettingsProperties, true, true);
-
-	TSharedPtr<IPropertyHandle> GenerateFomDataTypesProperty = DetailBuilder.GetProperty(GET_MEMBER_NAME_CHECKED(UDISPluginSettings, GenerateFomDataTypesButton));
-	GenerateFomDataTypesProperty->MarkHiddenByCustomization();
+	TSharedPtr<IPropertyHandle> generateFomDataTypesProperty = DetailBuilder.GetProperty(GET_MEMBER_NAME_CHECKED(UDISPluginSettings, GenerateFomDataTypesButton));
+	generateFomDataTypesProperty->MarkHiddenByCustomization();
 
 	HLAFomManager& fomManager = FDISRuntimeModule::Get().GetFomManager();
-	const UDISPluginSettings* disSettings = GetDefault<UDISPluginSettings>();
+	UDISPluginSettings* disSettings = GetMutableDefault<UDISPluginSettings>();
 
-	for (TSharedPtr<IPropertyHandle> Property : DISSettingsProperties)
+	for (TSharedPtr<IPropertyHandle> property : disSettingsProperties)
 	{
-		if (Property->GetProperty() == GenerateFomDataTypesProperty->GetProperty())
+		if (property->GetProperty() == generateFomDataTypesProperty->GetProperty())
 		{
-			Category.AddCustomRow(LOCTEXT("GenerateFomDataTypesLabel", "Generate FOM Data Types"), false)
-				//TODO .IsEnabled(SetupForPlatformAttribute)
+			category.AddCustomRow(LOCTEXT("GenerateFomDataTypesLabel", "Generate FOM Data Types"), false)
 				.ValueContent()
 				[
 					SNew(SHorizontalBox)
@@ -40,9 +36,26 @@ void FDISPluginSettingsCustomization::CustomizeDetails(IDetailLayoutBuilder& Det
 							SNew(SButton)
 								.Text(LOCTEXT("GenerateFomDataTypesButton", "Generate FOM Data Types"))
 								.ToolTipText(LOCTEXT("GenerateFomDataTypesButton_Tooltip", "Generates data types for the FOM at the supplied path. Removes all generated FOM code and recreates it at the supplied path."))
+								.IsEnabled_Lambda([disSettings]()
+									{
+										return (disSettings->FilePathUpdated || disSettings->FiltersUpdated);
+									})
 								.OnClicked_Lambda([this, &fomManager, disSettings]() 
 									{
-										fomManager.GenerateFomDataTypes(disSettings->FOMFilePath.FilePath);
+										FString fomFilePath = disSettings->FOMFilePath.FilePath;
+										if (!HLACodeGenerator::CompareStoredHash(fomFilePath))
+										{
+											//Refresh the Registry and regenerate the code if the hashed file has changed
+											fomManager.ClearAndLoadNewFomXmlIntoRegistry(fomFilePath);
+											fomManager.GenerateFomCode(fomFilePath);
+										}
+										else if (disSettings->FiltersUpdated)
+										{
+											//Only regenerate the code if the classes/interactions to generate have been changed
+											fomManager.GenerateFomCode(fomFilePath);
+										}
+
+										disSettings->SettingsApplied();
 										return FReply::Handled();
 									})
 						]
@@ -50,7 +63,7 @@ void FDISPluginSettingsCustomization::CustomizeDetails(IDetailLayoutBuilder& Det
 		}
 		else
 		{
-			Category.AddProperty(Property);
+			category.AddProperty(property);
 		}
 	}
 }

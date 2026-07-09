@@ -1,18 +1,13 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 #include "HLA/HLAFomManager.h"
-#include "HLA/HLACodeGenerator.h"
 
 DEFINE_LOG_CATEGORY(LogFomManager);
 
 HLAFomManager::HLAFomManager()
 {
 	Registry = std::make_unique<HLATypeRegistry>();
-
-	InitializeBasicDataTypes();
-	InitializeSimpleDataTypes();
-	InitializeEnumDataTypes();
-	InitializeArrayDataTypes();
+	CodeGenerator = std::make_unique<HLACodeGenerator>();
 }
 
 void HLAFomManager::InitializeBasicDataTypes()
@@ -113,42 +108,51 @@ void HLAFomManager::InitializeArrayDataTypes()
 	add("HLAtoken", "HLAbyte");
 }
 
-bool HLAFomManager::LoadFomXmlIntoRegistry(FString XmlSourcePath)
+bool HLAFomManager::ClearAndLoadNewFomXmlIntoRegistry(const FString& FomFullFilePath)
+{
+	Registry->ClearAllTypes();
+
+	InitializeBasicDataTypes();
+	InitializeSimpleDataTypes();
+	InitializeEnumDataTypes();
+	InitializeArrayDataTypes();
+
+	return LoadFomXmlIntoRegistry(FomFullFilePath);
+}
+
+bool HLAFomManager::LoadFomXmlIntoRegistry(const FString& FomFullFilePath)
 {
 	pugi::xml_document doc;
 
-	if (doc.load_file(*XmlSourcePath))
+	bool allDataFullyParsed = false;
+
+	if (doc.load_file(*FomFullFilePath))
 	{
 		pugi::xml_node root = doc.child("objectModel");
 
 		if (!root)
 		{
-			return false;
+			return allDataFullyParsed;
 		}
 
-		bool allDataFullyParsed = true;
+		allDataFullyParsed = true;
 
-		allDataFullyParsed &= ParseFomObjects(root.select_node("objects/objectClass").node());
+		allDataFullyParsed &= ParseFomObjects(root.select_node("objects/objectClass").node(), TEXT(""));
 		allDataFullyParsed &= ParseFomDataTypes(root.child("dataTypes"));
-		allDataFullyParsed &= ParseFomInteractions(root.select_node("interactions/interactionClass").node());
+		allDataFullyParsed &= ParseFomInteractions(root.select_node("interactions/interactionClass").node(), TEXT(""));
 
-		return allDataFullyParsed;
 	}
-	else
-	{
-		return false;
-	}
+
+	return allDataFullyParsed;
 }
 
-void HLAFomManager::GenerateFomDataTypes(FString FomFullFilePath)
+void HLAFomManager::GenerateFomCode(const FString& FomFullFilePath)
 {
-	//TODO: Probably create this once. Not every time this function gets called. Also need to pass in whitelist data (or retrieve from editor settings inside generator)
-	HLACodeGenerator generator = HLACodeGenerator();
-
-	generator.GenerateFOMCode(*Registry, FomFullFilePath);
+	//TODO: Notify user that a project reload/recompile is necessary in order to view changes.
+	CodeGenerator->GenerateFOMCode(*Registry, FomFullFilePath);
 }
 
-bool HLAFomManager::ParseFomObjects(pugi::xml_node StartNode)
+bool HLAFomManager::ParseFomObjects(const pugi::xml_node& StartNode, const FString& RunningFullName)
 {
 	//Perform loose validation to make sure a valid key will be added to the registry
 	if (StartNode.empty() || StartNode.child("name").empty())
@@ -156,8 +160,16 @@ bool HLAFomManager::ParseFomObjects(pugi::xml_node StartNode)
 		return false;
 	}
 
+	FString newObjectName = StartNode.child("name").text().get();
+	FString updatedFullName = newObjectName;
+	if (!RunningFullName.IsEmpty())
+	{
+		updatedFullName = FString::Printf(TEXT("%s.%s"), *RunningFullName, *newObjectName);
+	}
+
 	HLAObject newObject{
-		StartNode.child("name").text().get(),
+		updatedFullName,
+		newObjectName,
 		FString(StartNode.child("sharing").text().get()) != "Neither"
 	};
 
@@ -182,18 +194,18 @@ bool HLAFomManager::ParseFomObjects(pugi::xml_node StartNode)
 		newObject.Attributes.Add(newAttribute.Name, newAttribute);
 	}
 
-	Registry->Objects.Add(newObject.Name, newObject);
+	Registry->Objects.Add(updatedFullName, newObject);
 
 	//Recurse into children
 	for (pugi::xml_node childObjectClass : StartNode.children("objectClass"))
 	{
-		allDataFullyParsed &= ParseFomObjects(childObjectClass);
+		allDataFullyParsed &= ParseFomObjects(childObjectClass, updatedFullName);
 	}
 
 	return allDataFullyParsed;
 }
 
-HLAPrimitiveType HLAFomManager::ParseBasicDataPrimitiveType(HLABasicType BasicDataNode)
+HLAPrimitiveType HLAFomManager::ParseBasicDataPrimitiveType(const HLABasicType& BasicDataNode)
 {
 	FString nodeName = BasicDataNode.Name.ToLower();
 
@@ -236,7 +248,7 @@ HLAPrimitiveType HLAFomManager::ParseBasicDataPrimitiveType(HLABasicType BasicDa
 	return HLAPrimitiveType::UNKNOWN;
 }
 
-bool HLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
+bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 {
 	bool allDataFullyParsed = true;
 
@@ -419,7 +431,7 @@ bool HLAFomManager::ParseFomDataTypes(pugi::xml_node StartNode)
 	return allDataFullyParsed;
 }
 
-bool HLAFomManager::ParseFomInteractions(pugi::xml_node StartNode)
+bool HLAFomManager::ParseFomInteractions(const pugi::xml_node& StartNode, const FString& RunningFullName)
 {
 	//Perform loose validation to make sure a valid key will be added to the registry
 	if (StartNode.empty() || StartNode.child("name").empty())
@@ -427,8 +439,16 @@ bool HLAFomManager::ParseFomInteractions(pugi::xml_node StartNode)
 		return false;
 	}
 
+	FString newInteractionName = StartNode.child("name").text().get();
+	FString updatedFullName = newInteractionName;
+	if (!RunningFullName.IsEmpty())
+	{
+		updatedFullName = FString::Printf(TEXT("%s.%s"), *RunningFullName, *newInteractionName);
+	}
+
 	HLAInteraction newInteraction{
-		StartNode.child("name").text().get(),
+		updatedFullName,
+		newInteractionName,
 		FString(StartNode.child("sharing").text().get()) != "Neither"
 	};
 
@@ -443,14 +463,14 @@ bool HLAFomManager::ParseFomInteractions(pugi::xml_node StartNode)
 		newInteraction.Parameters.Add(newParameter.Name, newParameter);
 	}
 
-	Registry->Interactions.Add(newInteraction.Name, newInteraction);
+	Registry->Interactions.Add(updatedFullName, newInteraction);
 
 	bool allDataFullyParsed = true;
 
 	//Recurse into children
 	for (pugi::xml_node childObjectClass : StartNode.children("interactionClass"))
 	{
-		allDataFullyParsed &= ParseFomInteractions(childObjectClass);
+		allDataFullyParsed &= ParseFomInteractions(childObjectClass, updatedFullName);
 	}
 
 	return allDataFullyParsed;

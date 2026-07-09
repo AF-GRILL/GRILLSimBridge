@@ -42,3 +42,15 @@ const HLABaseType& HLATypeRegistry::FindDataType(const FString& DataTypeToFind) 
 		throw std::runtime_error("Given data type was not contained in any of the given FOM XMLs. Unknown data type: " + std::string(TCHAR_TO_UTF8(*DataTypeToFind)));
 	}
 }
+
+void HLATypeRegistry::ClearAllTypes()
+{
+	Objects.Empty();
+	Interactions.Empty();
+	BasicTypes.Empty();
+	SimpleTypes.Empty();
+	EnumTypes.Empty();
+	ArrayTypes.Empty();
+	FixedTypes.Empty();
+	VariantTypes.Empty();
+}

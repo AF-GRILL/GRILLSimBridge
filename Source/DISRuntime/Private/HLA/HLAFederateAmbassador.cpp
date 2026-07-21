@@ -139,10 +139,6 @@ void HLAFederateAmbassador::discoverObjectInstance(const ObjectInstanceHandle& o
 	{
 		FederateSubsystem->SpawnNewHLAEntity(objectInstance, objectClass, objectInstanceName);
 	}
-	else
-	{
-
-	}
 }
 
 void HLAFederateAmbassador::provideAttributeValueUpdate(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes, const VariableLengthData& userSuppliedTag)

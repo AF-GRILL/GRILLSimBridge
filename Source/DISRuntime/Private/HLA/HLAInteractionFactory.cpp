@@ -2,7 +2,6 @@
 
 #include "HLA/HLAInteractionFactory.h"
 #include "DISRuntime.h"
-#include "HLA/HLAInteractionData.h"
 
 UHLAInteractionFactory& UHLAInteractionFactory::Get()
 {

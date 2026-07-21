@@ -49,13 +49,14 @@ void UHLAReceiveComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 }
 
-void UHLAReceiveComponent::HandleAttributeUpdate(const AttributeHandle& AttributeToUpdate, FString AttributeName, UHLAValue* DecodedValue)
+void UHLAReceiveComponent::HandleAttributeUpdate(const AttributeHandle& AttributeToUpdate, const FString& AttributeName, UHLAValue* DecodedValue)
 {
-	//TODO: Utilize given DecodedValue. Probably just pass to user to figure out stuff about...
+	//TODO: Should we update/store anything about the attributes on the component end prior to broadcasting?
+	OnReceivedAttributeUpdate.Broadcast(AttributeName, DecodedValue);
 }
 
-void UHLAReceiveComponent::HandleDirectedInteraction(const InteractionClassHandle& InteractionClass, TArray<UHLAValue*> ParameterValues)
+void UHLAReceiveComponent::HandleDirectedInteraction(const InteractionClassHandle& InteractionClass, const FString& InteractionClassName, TMap<FString, UHLAValue*> ParameterValues)
 {
-	//TODO: Figure out how to pass generic interactions to Unreal Engine for handling. Maybe use the interaction class to figure out what function event to call?
-	//TODO: Update to utilize a UHLAInteraction class rather than a UHLAValue
+	FInteractionData interactionToBroadcast = FInteractionData(InteractionClassName, ParameterValues);
+	OnReceivedDirectedInteraction.Broadcast(interactionToBroadcast);
 }

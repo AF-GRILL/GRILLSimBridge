@@ -5,9 +5,6 @@
 #include "CoreMinimal.h"
 #include "HLAInteractionFactory.generated.h"
 
-//Forward declarations
-class UHLAInteractionData;
-
 UCLASS()
 class DISRUNTIME_API UHLAInteractionFactory : public UObject
 {

@@ -14,6 +14,11 @@ namespace rti1516_2025
 	{
 		return static_cast<uint32>(h.hash());
 	}
+
+	uint32 GetTypeHash(const InteractionClassHandle& h)
+	{
+		return static_cast<uint32>(h.hash());
+	}
 	
 	uint32 GetTypeHash(const AttributeHandle& h)
 	{

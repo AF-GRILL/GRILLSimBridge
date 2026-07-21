@@ -2,7 +2,6 @@
 
 #include "HLA/HLAObjectClassFactory.h"
 #include "DISRuntime.h"
-#include "HLA/HLAObjectClassData.h"
 
 UHLAObjectClassFactory& UHLAObjectClassFactory::Get()
 {

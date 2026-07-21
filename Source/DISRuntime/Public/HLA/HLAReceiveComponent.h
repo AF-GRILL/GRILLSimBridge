@@ -8,12 +8,16 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "HLATypeRegistryDefs.h"
+#include "HLAEnumsAndStructs.h"
 #include "HLAReceiveComponent.generated.h"
 
 //Forward declarations
 class UHLAValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAReceiveComponent, Log, All);
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FReceivedAttributeUpdate, FString, AttributeName, UHLAValue*, AttributeData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedDirectedInteraction, FInteractionData, InteractionData);
 
 /**
  * The HLAReceiveComponent handles basic receiving HLA functionality.
@@ -30,15 +34,29 @@ public:
 
 	virtual void InitializeComponent() override;
 
-	void HandleAttributeUpdate(const rti1516_2025::AttributeHandle& AttributeToUpdate, FString AttributeName, UHLAValue* DecodedValue);
-	void HandleDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, TArray<UHLAValue*> ParameterValues);
+	void HandleAttributeUpdate(const rti1516_2025::AttributeHandle& AttributeToUpdate, const FString& AttributeName, UHLAValue* DecodedValue);
+	void HandleDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const FString& InteractionClassName, TMap<FString, UHLAValue*> ParameterValues);
+
+	/**
+	 * Called after an attribute update is received by the component.
+	 * Passes the attribute name and attribute data that was received as parameters.
+	 */
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Receive Component|Event")
+	FReceivedAttributeUpdate OnReceivedAttributeUpdate;
+
+	/**
+	 * Called after a directed interaction is received by the component.
+	 * Passes a struct containing the interaction class name and interaction parameter data that was received as parameters.
+	 */
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Receive Component|Event")
+	FReceivedDirectedInteraction OnReceivedDirectedInteraction;
 
 	rti1516_2025::ObjectInstanceHandle* HlaObjectInstanceHandle;
 
 	/**
 	 * Whether or not the associated entity was spawned by the network or not.
 	 */
-	UPROPERTY(BlueprintReadWrite, Category = "GRILL DIS|DIS|DIS Receive Component|DIS Info")
+	UPROPERTY(BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Receive Component|HLA Info")
 	bool SpawnedFromNetwork = false;
 
 protected:

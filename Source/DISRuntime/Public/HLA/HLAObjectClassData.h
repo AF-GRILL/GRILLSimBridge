@@ -9,27 +9,28 @@
 UCLASS(BlueprintType, Abstract)
 class DISRUNTIME_API UHLAObjectClassData : public UObject
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UPROPERTY(BlueprintReadOnly, Category="HLA")
-    FString ObjectClassName;
 
-    UPROPERTY(BlueprintReadOnly, Category="HLA")
-    FString ObjectInstanceName;
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UHLAValue* GetAttribute(const FString& AttributeName) const
+	{
+		if (const auto* Found = Attributes.Find(AttributeName))
+		{
+			return *Found;
+		}
+		return nullptr;
+	};
 
-    //Key = attribute name from FOM
-    UPROPERTY(BlueprintReadOnly, Category="HLA")
-    TMap<FString, UHLAValue*> Attributes;
+	UPROPERTY(BlueprintReadOnly, Category = "HLA")
+	FString ObjectClassName;
 
-    virtual void PostDecode() {};
+	UPROPERTY(BlueprintReadOnly, Category = "HLA")
+	FString ObjectInstanceName;
 
-    UFUNCTION(BlueprintCallable, Category="HLA")
-    UHLAValue* GetAttribute(const FString& AttributeName) const
-    {
-        if (const auto* Found = Attributes.Find(AttributeName))
-        {
-            return *Found;
-        }
-        return nullptr;
-    };
+private:
+	virtual void PostDecode() {};
+	
+	//Key = attribute name from FOM
+	TMap<FString, UHLAValue*> Attributes;
 };

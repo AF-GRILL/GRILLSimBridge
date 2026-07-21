@@ -216,7 +216,7 @@ FString HLACodeGenerator::ResolveAccessor(const HLABaseType& BaseType) const
 	case HLATypeKind::SIMPLE:
 		return FString::Printf(TEXT("%s"), *HLABasicTypeToAccessor(static_cast<const HLASimpleType&>(BaseType).Representation));
 	case HLATypeKind::ENUM:
-		return TEXT("->AsInt32()");
+		return TEXT("->AsEnumValue()");
 	default:
 		return FString();
 	}
@@ -293,8 +293,8 @@ FString HLACodeGenerator::ResolveStructFieldToOverloadAssignment(const HLATypeRe
 
 		//Enum representations over uint8 are not supported within Unreal Engine blueprints. Just represent as int32 in this case
 		operatorOverload += (enumType.Representation.BitSize > 8) ?
-			FString::Printf(TEXT("        %s = (*InValue->StructFields.Find(\"%s\"))->AsInt32();\n"), *VariableName, *cppType) :
-			FString::Printf(TEXT("        %s = static_cast<%s>((*InValue->StructFields.Find(\"%s\"))->AsInt32());\n"),
+			FString::Printf(TEXT("        %s = (*InValue->StructFields.Find(\"%s\"))->AsEnumValue();\n"), *VariableName, *VariableName) :
+			FString::Printf(TEXT("        %s = static_cast<%s>((*InValue->StructFields.Find(\"%s\"))->AsEnumValue());\n"),
 				*VariableName, *cppType, *VariableName);
 		break;
 	}
@@ -469,6 +469,7 @@ void HLACodeGenerator::VisitDataType(const FString& Name, TMap<FString, TSet<FSt
 
 void HLACodeGenerator::GenerateFOMCode(const HLATypeRegistry& Registry, const FString& FOMFullFilePath)
 {
+	//TODO: Add functions into all generated classes for serializing to bytes for sending HLA updates
 	const UDISPluginSettings* disSettings = GetDefault<UDISPluginSettings>();
 
 	FString enumBody, structBody, allSources;
@@ -807,7 +808,7 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 {
 	FString out;
 	FString name(Variant.Name);
-	FString discriminantName(Variant.DiscriminantDataType);
+	FString discriminantDataType(Variant.DiscriminantDataType);
 
 	out += FString::Printf(TEXT("//HLA Variant Record: %s\n"), *name);
 	out += TEXT("USTRUCT(BlueprintType)\n");
@@ -817,14 +818,20 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 	FString operatorOverload = TEXT("    void operator= (UHLAValue* InValue)\n")
 		TEXT("    {\n");
 
-	FString sanitizedEnumName = SanitizePascal(discriminantName);
+	FString sanitizedEnumName = SanitizePascal(discriminantDataType);
+
+	FString cppDiscriminantName = FString::Printf(TEXT("%s_Discriminant"), *SanitizeIdentifier(name));
 
 	//Discriminant - always typed
 	out += TEXT("    //Discriminant - check this before reading alternatives\n");
 	out += TEXT("    UPROPERTY(BlueprintReadWrite, Category=\"HLA\")\n");
-	out += FString::Printf(TEXT("    EHLA_%s %s_Discriminant{};\n\n"),
+	out += FString::Printf(TEXT("    EHLA_%s %s{};\n\n"),
 		*sanitizedEnumName,
-		*SanitizeIdentifier(name));
+		*cppDiscriminantName);
+
+	operatorOverload += FString::Printf(TEXT("        %s = static_cast<EHLA_%s>(InValue->AsEnumValue());\n"),
+		*cppDiscriminantName,
+		*sanitizedEnumName);
 
 	//Flat strategy - all alternatives present as named fields
 	for (auto& Alt : Variant.Alternatives)
@@ -837,7 +844,7 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 
 			out += FString::Printf(
 				TEXT("    //Active when %s == EHLA_%s::%s\n"),
-				*SanitizeIdentifier(discriminantName),
+				*SanitizeIdentifier(discriminantDataType),
 				*sanitizedEnumName,
 				*SanitizeIdentifier(Alt.Key));
 			out += TEXT("    UPROPERTY(BlueprintReadWrite, Category=\"HLA\")\n");
@@ -892,7 +899,8 @@ void HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FString&
 		}
 	}
 
-	OutHeader += TEXT("    virtual void PostDecode() override;\n};\n");
+	OutHeader += TEXT("private:\n")
+		TEXT("    virtual void PostDecode() override;\n};\n");
 
 	//Source file header
 	OutSource += EmitFileHeader({ FString::Printf(TEXT("%s.h"), *generatedClassName), TEXT("HLA/HLAValue.h"), FString::Printf(TEXT("HLA/%s.h"), *FactoryClassName) });
@@ -942,8 +950,8 @@ void HLACodeGenerator::EmitPostDecodeField(const HLATypeRegistry& Registry, FStr
 
 			//Enum representations over uint8 are not supported within Unreal Engine blueprints. Just represent as int32 in this case
 			Out += (enumType.Representation.BitSize > 8) ?
-				FString::Printf(TEXT("        %s = Val->AsInt32();\n\n"), *safeField) :
-				FString::Printf(TEXT("        %s = static_cast<%s>(Val->AsInt32());\n\n"),
+				FString::Printf(TEXT("        %s = Val->AsEnumValue();\n\n"), *safeField) :
+				FString::Printf(TEXT("        %s = static_cast<%s>(Val->AsEnumValue());\n\n"),
 					*safeField, *ResolveToCppDeclaration(Registry, attributeBaseType));
 			break;
 		}
@@ -985,17 +993,8 @@ void HLACodeGenerator::EmitPostDecodeField(const HLATypeRegistry& Registry, FStr
 			break;
 		}
 		case HLATypeKind::FIXED_RECORD:
-			Out += FString::Printf(TEXT("        %s = Val;\n\n"), *safeField);
-			break;
 		case HLATypeKind::VARIANT_RECORD:
-			//TODO: Look into decoding variant based on discriminant
-			//Discriminant-driven decode - emit a TODO comment and leave it for the user to implement if they want typed access
-			Out += FString::Printf(
-				TEXT("        {\n")
-				TEXT("            //TODO: decode variant %s by discriminant\n")
-				TEXT("            //%s = Val;\n")
-				TEXT("        }\n\n"),
-				*FieldName, *safeField, *SanitizePascal(FieldName));
+			Out += FString::Printf(TEXT("        %s = Val;\n\n"), *safeField);
 			break;
 		}
 	}

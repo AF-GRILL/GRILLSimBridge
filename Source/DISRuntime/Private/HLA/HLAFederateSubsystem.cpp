@@ -214,6 +214,8 @@ void UHLAFederateSubsystem::AddInteractionParameterMapping(FString InteractionCl
 		//Look up interaction parameter in registry and store in map for future decoding 
 		if (interactionRegistryEntry)
 		{
+			InteractionHandleMap.Add(interactionHandle, *interactionRegistryEntry);
+
 			if (const auto& parameterRegistryEntry = interactionRegistryEntry->Parameters.Find(*parameterName); parameterRegistryEntry)
 			{
 				ParameterHandleMap.Add(newParameterHandle, *parameterRegistryEntry);
@@ -296,15 +298,15 @@ void UHLAFederateSubsystem::ProvideAttributeValueUpdate(const ObjectInstanceHand
 	}
 }
 
-TArray<UHLAValue*> UHLAFederateSubsystem::DecodeInteractionParameters(const ParameterHandleValueMap& ParameterValues)
+TMap<FString, UHLAValue*> UHLAFederateSubsystem::DecodeInteractionParameters(const ParameterHandleValueMap& ParameterValues)
 {
 	if (!Decoder)
 	{
 		UE_LOG(LogFederateSubsystem, Error, TEXT("Type decoder was not properly initialized. Failed to decode interaction parameters."));
-		return TArray<UHLAValue*>();
+		return TMap<FString, UHLAValue*>();
 	}
 
-	TArray<UHLAValue*> interactionParameterValues;
+	TMap<FString, UHLAValue*> interactionParameterValues;
 	for (const auto& parameter : ParameterValues)
 	{
 		try
@@ -315,7 +317,7 @@ TArray<UHLAValue*> UHLAFederateSubsystem::DecodeInteractionParameters(const Para
 			const HLAInteractionParameter& parameterRegistryEntry = ParameterHandleMap.FindRef(pHandle);
 
 			UHLAValue* decodedInteraction = Decoder->DecodeParameter(parameterRegistryEntry, pData);
-			interactionParameterValues.Add(decodedInteraction);
+			interactionParameterValues.Add(parameterRegistryEntry.Name, decodedInteraction);
 		}
 		catch (std::runtime_error er)
 		{
@@ -328,23 +330,28 @@ TArray<UHLAValue*> UHLAFederateSubsystem::DecodeInteractionParameters(const Para
 
 void UHLAFederateSubsystem::ReceiveInteraction(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues)
 {
-	TArray<UHLAValue*> interactionParameterValues = DecodeInteractionParameters(ParameterValues);
+	TMap<FString, UHLAValue*> interactionParameterValues = DecodeInteractionParameters(ParameterValues);
 
-	//TODO: Figure out how to pass generic interactions to Unreal Engine for handling. Maybe use the interaction class to figure out what function event to call?
+	const HLAInteraction& interactionRegistryEntry = InteractionHandleMap.FindRef(InteractionClass);
+
+	FInteractionData interactionToBroadcast = FInteractionData(interactionRegistryEntry.FullName, interactionParameterValues);
+	OnReceivedInteraction.Broadcast(interactionToBroadcast);
 }
 
 void UHLAFederateSubsystem::ReceiveDirectedInteraction(const InteractionClassHandle& InteractionClass, const ObjectInstanceHandle& ObjectInstance, const ParameterHandleValueMap& ParameterValues)
 {
 	if (const auto& associatedActor = ObjectInstanceActorMap.Find(ObjectInstance); associatedActor != nullptr && *associatedActor != nullptr)
 	{
-		TArray<UHLAValue*> interactionParameterValues = DecodeInteractionParameters(ParameterValues);
+		TMap<FString, UHLAValue*> interactionParameterValues = DecodeInteractionParameters(ParameterValues);
 
 		//If an actor was found, relay information to the associated component
 		UHLAReceiveComponent* HLAComponent = IHLAInterface::Execute_GetActorHLAReceiveComponent(*associatedActor);
 
 		if (HLAComponent != nullptr)
 		{
-			HLAComponent->HandleDirectedInteraction(InteractionClass, interactionParameterValues);
+			const HLAInteraction& interactionRegistryEntry = InteractionHandleMap.FindRef(InteractionClass);
+
+			HLAComponent->HandleDirectedInteraction(InteractionClass, interactionRegistryEntry.FullName, interactionParameterValues);
 		}
 	}
 }

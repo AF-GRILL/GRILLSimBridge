@@ -102,23 +102,26 @@ UHLAValue* HLATypeDecoder::DecodeBasicDataType(const HLABasicType& BasicTypeToDe
 		hlaValue->NumericValue = static_cast<int64_t>(Reader.ReadUInt64(BasicTypeToDecode.BigEndian));
 		return hlaValue;
 	}
-	//TODO: Fix this
-	/*case HLAPrimitiveType::UINT8:
+	case HLAPrimitiveType::UINT8:
 	{
-		return UHLAValue{ Reader.ReadUInt8() };
+		hlaValue->NumericValue = Reader.ReadUInt8();
+		return hlaValue;
 	}
 	case HLAPrimitiveType::UINT16:
 	{
-		return UHLAValue{ Reader.ReadUInt16(BasicTypeToDecode.BigEndian) };
+		hlaValue->NumericValue = Reader.ReadUInt16(BasicTypeToDecode.BigEndian);
+		return hlaValue;
 	}
 	case HLAPrimitiveType::UINT32:
 	{
-		return UHLAValue{ Reader.ReadUInt32(BasicTypeToDecode.BigEndian) };
+		hlaValue->NumericValue = Reader.ReadUInt32(BasicTypeToDecode.BigEndian);
+		return hlaValue;
 	}
 	case HLAPrimitiveType::UINT64:
 	{
-		return UHLAValue{ Reader.ReadUInt64(BasicTypeToDecode.BigEndian) };
-	}*/
+		hlaValue->NumericValue = Reader.ReadUInt64(BasicTypeToDecode.BigEndian);
+		return hlaValue;
+	}
 	default:
 		throw std::runtime_error("Unknown HLAPrimitiveType: " +
 			std::to_string(static_cast<int>(BasicTypeToDecode.PrimitiveType)));
@@ -190,13 +193,13 @@ UHLAValue* HLATypeDecoder::DecodeVariantDataType(const HLAVariantType& VariantTy
 	if (const auto& enumTypeRegistryEntry = Registry.EnumTypes.Find(VariantTypeToDecode.DiscriminantDataType); enumTypeRegistryEntry)
 	{
 		//Decode the discriminator bytes
-		UHLAValue* enumDiscriminator = DecodeBasicDataType(enumTypeRegistryEntry->Representation, Reader);
+		decodedResult = DecodeBasicDataType(enumTypeRegistryEntry->Representation, Reader);
 
-		if (const auto& enumName = enumTypeRegistryEntry->EnumEntries.Find(enumDiscriminator->AsInt64()); enumName)
+		if (const auto& enumName = enumTypeRegistryEntry->EnumEntries.Find(decodedResult->AsInt64()); enumName)
 		{
 			if (const auto& alternative = VariantTypeToDecode.Alternatives.Find(*enumName); alternative)
 			{
-				decodedResult = FindAndDecodeDataType(alternative->DataType, Reader);
+				decodedResult->StructFields.Add(alternative->Name, FindAndDecodeDataType(alternative->DataType, Reader));
 			}
 			else
 			{
@@ -207,7 +210,7 @@ UHLAValue* HLATypeDecoder::DecodeVariantDataType(const HLAVariantType& VariantTy
 		else
 		{
 			throw std::runtime_error("Variant data enum type was not contained in any of the given FOM XMLs. Unknown enum value: " +
-				std::to_string(enumDiscriminator->AsInt64()) + " for enum: " + std::string(TCHAR_TO_UTF8(*VariantTypeToDecode.DiscriminantDataType)) + "for variant data : " 
+				std::to_string(decodedResult->AsInt64()) + " for enum: " + std::string(TCHAR_TO_UTF8(*VariantTypeToDecode.DiscriminantDataType)) + "for variant data : "
 				+ std::string(TCHAR_TO_UTF8(*VariantTypeToDecode.Name)));
 		}
 	}

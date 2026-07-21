@@ -148,8 +148,24 @@ bool HLAFomManager::LoadFomXmlIntoRegistry(const FString& FomFullFilePath)
 
 void HLAFomManager::GenerateFomCode(const FString& FomFullFilePath)
 {
-	//TODO: Notify user that a project reload/recompile is necessary in order to view changes.
 	CodeGenerator->GenerateFOMCode(*Registry, FomFullFilePath);
+
+	//TODO: Check if there is a way we can recompile for the user. 
+	// Currently require the user to recompile themselves, but issues can be encountered if they don't have source code in their project (i.e. no sln file).
+	// In this case the user would have to remove the binary/intermediate folder in the plugin itself to have UE notice it needs to rebuild.
+	// Hot reload won't work as it only supports up to 100 actions and HLA code generation can result in more actions than that.
+
+	//Defer to next tick (game thread). If called from DISRuntime StartupModule, this verifies that the editor is fully ready
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda(
+		[](float) -> bool
+		{
+			FMessageDialog::Open(
+				EAppMsgType::Ok,
+				FText::FromString(TEXT("HLA classes were generated. You'll need to recompile the plugin to use them.")),
+				FText::FromString(TEXT("GRILL DIS - HLA Code Generation"))
+			);
+			return false;
+		}), 0.0f);
 }
 
 bool HLAFomManager::ParseFomObjects(const pugi::xml_node& StartNode, const FString& RunningFullName)

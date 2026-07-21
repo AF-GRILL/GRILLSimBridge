@@ -6,7 +6,31 @@
 
 //#include "Kismet/KismetStringLibrary.h"
 #include "CoreMinimal.h"
+#include "HLAValue.h"
 #include "HLAEnumsAndStructs.generated.h"
+
+USTRUCT(BlueprintType)
+struct FInteractionData
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+    FString InteractionName;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+    TMap<FString, UHLAValue*> ParameterData;
+
+    FInteractionData()
+    {
+        InteractionName = FString();
+        ParameterData = TMap<FString, UHLAValue*>();
+    }
+
+    FInteractionData(FString InteractionName, TMap<FString, UHLAValue*> ParameterData)
+    {
+        this->InteractionName = InteractionName;
+        this->ParameterData = ParameterData;
+    }
+};
 
 USTRUCT(BlueprintType)
 struct FFederationExecution

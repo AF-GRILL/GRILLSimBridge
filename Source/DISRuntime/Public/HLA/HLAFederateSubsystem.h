@@ -8,6 +8,7 @@
 #include "DISRuntime.h"
 #include "HLATypeRegistryDefs.h"
 #include "HLAMapHandleHashing.h"
+#include "HLAEnumsAndStructs.h"
 #include "HLAFederateSubsystem.generated.h"
 
 //Forward declarations
@@ -17,6 +18,8 @@ class HLATypeDecoder;
 class UHLAValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogFederateSubsystem, Log, All);
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedInteraction, FInteractionData, InteractionData);
 
 USTRUCT()
 struct FInitialHLAConditions
@@ -54,9 +57,14 @@ public:
 	void Initialize(FSubsystemCollectionBase& Collection) override;
 	void Deinitialize() override;
 	void OnWorldBeginPlay(UWorld& InWorld) override;
-	// End USubsystem
+	// End USubsystem/**
 
-	TMap<AActor*, FInitialHLAConditions> InitialEntityConditions;
+	/**
+	 * Called after an interaction is received that is not targeted toward an HLA object.
+	 * Passes a struct containing the interaction class name and interaction parameter data that was received as parameters.
+	 */
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Federate Subsystem")
+	FReceivedInteraction OnReceivedInteraction;
 
 	void AddObjectHandleActorMapping(FString RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor, TArray<FString> AttributesToSubscribeTo);
 	void AddInteractionParameterMapping(FString InteractionClassName, TArray<FString> ParametersToHandle);
@@ -67,6 +75,8 @@ public:
 	void SpawnNewHLAEntity(const rti1516_2025::ObjectInstanceHandle& NewObjectInstance, const rti1516_2025::ObjectClassHandle& ObjectClass, std::wstring ObjectInstanceName);
 	bool AddHLAEntityToMap(const rti1516_2025::ObjectInstanceHandle& NewObjectInstanceHandle, AActor* NewActor, FString NewObjectInstanceName);
 	bool RemoveHLAEntityFromMap(const rti1516_2025::ObjectInstanceHandle* ObjectInstanceToRemove);
+
+	TMap<AActor*, FInitialHLAConditions> InitialEntityConditions;
 
 	TMap<rti1516_2025::ObjectClassHandle, TSoftClassPtr<AActor>> ObjectHandleClassMap;
 	TMap<rti1516_2025::ObjectInstanceHandle, AActor*> ObjectInstanceActorMap;
@@ -80,10 +90,11 @@ private:
 	UFUNCTION()
 		void HandleFederationExecutionUpdated(bool InFederationExecution);
 
-	TArray<UHLAValue*> DecodeInteractionParameters(const rti1516_2025::ParameterHandleValueMap& ParameterValues);
+	TMap<FString, UHLAValue*> DecodeInteractionParameters(const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 
 	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandleSet> ObjectAttributeHandleSetMap;
 	TMap<rti1516_2025::AttributeHandle, HLAObjectAttribute> AttributeHandleMap;
+	TMap<rti1516_2025::InteractionClassHandle, HLAInteraction> InteractionHandleMap;
 	TMap<rti1516_2025::ParameterHandle, HLAInteractionParameter> ParameterHandleMap;
 
 	UWorld* WorldRef;

@@ -25,7 +25,7 @@ struct ByteReader
 	ByteReader(const uint8_t* Data, size_t Size, size_t Offset = 0) : Data(Data), Size(Size), Offset(Offset) {}
 
 	void Require(size_t Bytes) const
-	{		
+	{
 		if (Bytes > Size - Offset)
 		{
 			throw std::runtime_error("Error reading bytes in HLATypeDecoder. The bytes being read resulted in an out-of-bounds read. Tried to read " + std::to_string(Bytes) +
@@ -74,7 +74,7 @@ struct ByteReader
 };
 
 /**
- * 
+ *
  */
 class DISRUNTIME_API HLATypeDecoder
 {

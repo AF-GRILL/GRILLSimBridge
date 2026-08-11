@@ -33,7 +33,11 @@ private:
 	FString HLABasicTypeToAccessor(const HLABasicType& BasicType) const;
 	FString ResolveAccessor(const HLABaseType& BaseType) const;
 	FString ResolveToCppDeclaration(const HLATypeRegistry& Registry, const HLABaseType& BaseType, bool IfArrayAppendTArray = true) const;
-	FString ResolveStructFieldToOverloadAssignment(const HLATypeRegistry& Registry, const HLABaseType& BaseType, const FString& VariableName) const;
+	FString ResolveArrayToOverloadAssignment(const HLATypeRegistry& Registry, const HLABaseType& BaseType, const FString& VariableCppType, const FString& VariableName) const;
+	FString ResolveStructFieldToOverloadAssignment(const HLATypeRegistry& Registry, const HLABaseType& BaseType, const FString& VariableCppType, const FString& VariableName) const;
+	FString ResolveArrayToRtiTypeEncode(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType, const HLABaseType& ArrayDataType, const FString& VariableName, const FString& EncodedFieldName) const;
+	FString ResolveStructFieldToRtiTypeEncode(const HLATypeRegistry& Registry, const HLABaseType& BaseType, const FString& VariableName, const bool& InitializeRtiType, FString& EncodedFieldName) const;
+	FString ResolveDiscriminantToRtiTypeEncode(const HLAEnumType& EnumType, const FString& VariableName, const FString& EnumValue, FString& EncodedDiscriminantName) const;
 	TArray<FString> TopologicalSortDataTypes(const HLATypeRegistry& Registry) const;
 	void VisitDataType(const FString& Name, TMap<FString, TSet<FString>>& DataTypeDeps, TSet<FString>& Visited, TArray<FString>& Sorted) const;
 	FString SanitizeIdentifier(const FString& NameToSanitize) const;
@@ -48,7 +52,7 @@ private:
 	template<typename Map>
 	void EmitClass(const HLATypeRegistry& Registry, const FString& FOMClassName, const Map& FieldData, const FString& ParentClassName, const FString& GeneratedPrefix,
 		const FString& FactoryClassName, const FString& AccessorFunctionName, FString& OutHeader, FString& OutSource) const;
-	void EmitPostDecodeField(const HLATypeRegistry& Registry, FString& Out, const FString& AccessorFunctionName, const FString& FieldName, const FString& FieldDataType) const;
+	void EmitPostDecodeField(const HLATypeRegistry& Registry, const FString& AccessorFunctionName, const FString& FieldName, const HLABaseType& FieldBaseType, FString& Out) const;
 
 	void WriteFile(const FString& OutputDir, const FString& RelativePath, const FString& Content) const;
 	void WriteMetaFile(const HLATypeRegistry& Registry, const FString& OutputDir, const FString& FOMFullFilePath) const;

@@ -20,6 +20,7 @@ void HLAFomManager::InitializeBasicDataTypes()
 			newType.BigEndian = bigEndian;
 			newType.PrimitiveType = primitiveType;
 			newType.Semantic = semantic;
+			newType.IsFomType = false;
 
 			Registry->BasicTypes.Add(name, newType);
 		};
@@ -93,19 +94,21 @@ void HLAFomManager::InitializeEnumDataTypes()
 
 void HLAFomManager::InitializeArrayDataTypes()
 {
-	auto add = [&](FString name, FString dataType)
+	auto add = [&](FString name, FString dataType, bool isVariableArray, uint32_t arrayCardinality = 0)
 		{
 			HLAArrayType newType;
 			newType.Name = name;
 			newType.DataType = dataType;
+			newType.IsVariableArray = isVariableArray;
+			newType.FixedArrayCardinality = arrayCardinality;
 
 			Registry->ArrayTypes.Add(name, newType);
 		};
 
-	add("HLAASCIIstring", "HLAASCIIchar");
-	add("HLAunicodeString", "HLAunicodeChar");
-	add("HLAopaqueData", "HLAbyte");
-	add("HLAtoken", "HLAbyte");
+	add("HLAASCIIstring", "HLAASCIIchar", true);
+	add("HLAunicodeString", "HLAunicodeChar", true);
+	add("HLAopaqueData", "HLAbyte", true);
+	add("HLAtoken", "HLAbyte", false);
 }
 
 bool HLAFomManager::ClearAndLoadNewFomXmlIntoRegistry(const FString& FomFullFilePath)
@@ -221,7 +224,7 @@ bool HLAFomManager::ParseFomObjects(const pugi::xml_node& StartNode, const FStri
 	return allDataFullyParsed;
 }
 
-HLAPrimitiveType HLAFomManager::ParseBasicDataPrimitiveType(const HLABasicType& BasicDataNode)
+void HLAFomManager::ParseBasicDataPrimitiveAndSemanticTypes(const HLABasicType& BasicDataNode, HLAPrimitiveType& PrimitiveType, HLASemantic& SemanticType)
 {
 	FString nodeName = BasicDataNode.Name.ToLower();
 
@@ -231,37 +234,72 @@ HLAPrimitiveType HLAFomManager::ParseBasicDataPrimitiveType(const HLABasicType& 
 
 		switch (BasicDataNode.BitSize)
 		{
-		case 8: return (unsignedInt) ? HLAPrimitiveType::UINT8 : HLAPrimitiveType::INT8;
-		case 16: return (unsignedInt) ? HLAPrimitiveType::UINT16 : HLAPrimitiveType::INT16;
-		case 32: return (unsignedInt) ? HLAPrimitiveType::UINT32 : HLAPrimitiveType::INT32;
-		case 64: return (unsignedInt) ? HLAPrimitiveType::UINT64 : HLAPrimitiveType::INT64;
-		default: return HLAPrimitiveType::UNKNOWN;
+		case 8:
+			PrimitiveType = (unsignedInt) ? HLAPrimitiveType::UINT8 : HLAPrimitiveType::INT8;
+			break;
+		case 16:
+			PrimitiveType = (unsignedInt) ? HLAPrimitiveType::UINT16 : HLAPrimitiveType::INT16;
+			break;
+		case 32:
+			PrimitiveType = (unsignedInt) ? HLAPrimitiveType::UINT32 : HLAPrimitiveType::INT32;
+			break;
+		case 64:
+			PrimitiveType = (unsignedInt) ? HLAPrimitiveType::UINT64 : HLAPrimitiveType::INT64;
+			break;
+		default:
+			PrimitiveType = HLAPrimitiveType::UNKNOWN;
+			break;
 		}
+
+		SemanticType = HLASemantic::NONE;
 	}
 	else if (nodeName.Contains("float"))
 	{
 		switch (BasicDataNode.BitSize)
 		{
-		case 32: return HLAPrimitiveType::FLOAT;
-		case 64: return HLAPrimitiveType::DOUBLE;
+		case 32:
+			PrimitiveType = HLAPrimitiveType::FLOAT;
+			break;
+		case 64:
+			PrimitiveType = HLAPrimitiveType::DOUBLE;
+			break;
+		default:
+			PrimitiveType = HLAPrimitiveType::UNKNOWN;
+			break;
 		}
+
+		SemanticType = HLASemantic::NONE;
 	}
-	else if (nodeName.Contains("byte") ||
-		nodeName.Contains("octet") ||
-		nodeName.Contains("ascii"))
+	else if (nodeName.Contains("byte"))
 	{
-		return HLAPrimitiveType::UINT8;
+		PrimitiveType = HLAPrimitiveType::UINT8;
+		SemanticType = HLASemantic::NONE;
+	}
+	else if (nodeName.Contains("octet"))
+	{
+		PrimitiveType = HLAPrimitiveType::UINT8;
+		SemanticType = HLASemantic::OCTET;
+	}
+	else if (nodeName.Contains("ascii"))
+	{
+		PrimitiveType = HLAPrimitiveType::UINT8;
+		SemanticType = HLASemantic::NONE;
 	}
 	else if (nodeName.Contains("unicode"))
 	{
-		return HLAPrimitiveType::UINT16;
+		PrimitiveType = HLAPrimitiveType::UINT16;
+		SemanticType = HLASemantic::NONE;
 	}
 	else if (nodeName.Contains("boolean"))
 	{
-		return HLAPrimitiveType::INT32;
+		PrimitiveType = HLAPrimitiveType::INT32;
+		SemanticType = HLASemantic::BOOL;
 	}
-
-	return HLAPrimitiveType::UNKNOWN;
+	else
+	{
+		PrimitiveType = HLAPrimitiveType::UNKNOWN;
+		SemanticType = HLASemantic::NONE;
+	}
 }
 
 bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
@@ -282,7 +320,8 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 		newType.Name = basicRecordNode.child("name").text().get();
 		newType.BitSize = basicRecordNode.child("size").text().as_int();
 		newType.BigEndian = FString(basicRecordNode.child("endian").text().get()) == "Big";
-		newType.PrimitiveType = ParseBasicDataPrimitiveType(newType);
+		ParseBasicDataPrimitiveAndSemanticTypes(newType, newType.PrimitiveType, newType.Semantic);
+		newType.IsFomType = true;
 
 		Registry->BasicTypes.Add(newType.Name, newType);
 	}
@@ -432,13 +471,22 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 				continue;
 			}
 
+			FString enumerator = alternativeNode.child("enumerator").text().get();
+			TArray<FString> allEnumsForAlternative;
+			enumerator.ParseIntoArray(allEnumsForAlternative, TEXT(", "), true);
+
 			HLAVariantAlternative newAlternative{
 				alternativeNode.child("name").text().get(),
-				alternativeNode.child("enumerator").text().get(),
+				allEnumsForAlternative,
 				alternativeNode.child("dataType").text().get()
 			};
 
-			newType.Alternatives.Add(newAlternative.Enumerator, newAlternative);
+			newType.Alternatives.Add(newAlternative);
+
+			for (FString enumEntry : allEnumsForAlternative)
+			{
+				newType.EnumToAlternatives.Add(enumEntry, newAlternative);
+			}
 		}
 
 		Registry->VariantTypes.Add(newType.Name, newType);

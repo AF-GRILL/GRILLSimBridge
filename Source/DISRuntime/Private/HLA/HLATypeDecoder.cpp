@@ -197,7 +197,7 @@ UHLAValue* HLATypeDecoder::DecodeVariantDataType(const HLAVariantType& VariantTy
 
 		if (const auto& enumName = enumTypeRegistryEntry->EnumEntries.Find(decodedResult->AsInt64()); enumName)
 		{
-			if (const auto& alternative = VariantTypeToDecode.Alternatives.Find(*enumName); alternative)
+			if (const auto& alternative = VariantTypeToDecode.EnumToAlternatives.Find(*enumName); alternative)
 			{
 				decodedResult->StructFields.Add(alternative->Name, FindAndDecodeDataType(alternative->DataType, Reader));
 			}

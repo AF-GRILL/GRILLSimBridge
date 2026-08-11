@@ -33,7 +33,7 @@ private:
 	bool ParseFomObjects(const pugi::xml_node& StartNode, const FString& RunningFullName);
 	bool ParseFomDataTypes(const pugi::xml_node& StartNode);
 	bool ParseFomInteractions(const pugi::xml_node& StartNode, const FString& RunningFullName);
-	HLAPrimitiveType ParseBasicDataPrimitiveType(const HLABasicType& BasicDataNode);
+	void ParseBasicDataPrimitiveAndSemanticTypes(const HLABasicType& BasicDataNode, HLAPrimitiveType& PrimitiveType, HLASemantic& SemanticType);
 
 	std::unique_ptr<HLACodeGenerator> CodeGenerator;
 };

@@ -19,12 +19,42 @@ UHLASendComponent::UHLASendComponent()
 	PrimaryComponentTick.bCanEverTick = true;
 }
 
+void UHLASendComponent::UpdateAttributeValues(TMap<FString, UHLAValue*> AttributesToUpdate)
+{
+	AttributeHandleValueMap attributeValuesToSend;
+
+	for (auto& attribute : AttributesToUpdate)
+	{
+		//Make sure this is an attribute that the component was configured to emit
+		if (const auto& handle = AttributeNameToHandleMap.Find(attribute.Key); handle != nullptr)
+		{
+			//TODO: Figure out how to convert HLA Values into proper attributes to send out. Need to figure out how to convert UHLAValue into proper data
+			rti1516_2025::VariableLengthData newData;
+
+
+			attributeValuesToSend[*handle] = newData;
+			MostRecentAttributeValues.Add(*handle, newData);
+		}
+	}
+
+	VariableLengthData userTag;
+	auto result = HLASafeCall([&]()
+		{
+			RtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
+		});
+
+	if (!result.success)
+	{
+		UE_LOG(LogHLASendComponent, Error, TEXT("Failed to provide attribute value updates for object %s due to %s!"), *ObjectClassName, result.errorMessage);
+		return;
+	}
+}
+
 void UHLASendComponent::ProvideAttributeValueUpdates(const AttributeHandleSet& Attributes)
 {
 	AttributeHandleValueMap attributeValuesToSend;
 	for (AttributeHandle attribute : Attributes)
 	{
-		//TODO: Need to add to the MostRecentAttributeValues map somewhere. Preferably where the user publishes data through
 		VariableLengthData handleData = MostRecentAttributeValues.FindRef(attribute);
 		attributeValuesToSend[attribute] = handleData;
 	}
@@ -54,6 +84,35 @@ void UHLASendComponent::BeginPlay()
 	{
 		HandleFederationExecutionUpdated(true);
 	}
+}
+
+// Called every frame
+void UHLASendComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+}
+
+void UHLASendComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (HlaObjectInstanceHandle)
+	{
+		VariableLengthData tag;
+		auto result = HLASafeCall([&]()
+			{
+				RtiSubsystem->DeleteObjectInstance(*HlaObjectInstanceHandle, tag);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogHLASendComponent, Error, TEXT("HLA Send Component delete object instance failed due to %s!"), result.errorMessage);
+		}
+		else
+		{
+			Initialized = false;
+		}
+	}
+
+	Super::EndPlay(EndPlayReason);
 }
 
 void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecution)
@@ -114,33 +173,4 @@ void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecut
 		//Register the sender as a Federate object
 		GetWorld()->GetSubsystem<UHLAFederateSubsystem>()->ObjectInstanceActorMap.Add(*HlaObjectInstanceHandle, GetOwner());
 	}
-}
-
-// Called every frame
-void UHLASendComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
-{
-	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-}
-
-void UHLASendComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
-{
-	if (HlaObjectInstanceHandle)
-	{
-		VariableLengthData tag;
-		auto result = HLASafeCall([&]()
-			{
-				RtiSubsystem->DeleteObjectInstance(*HlaObjectInstanceHandle, tag);
-			});
-
-		if (!result.success)
-		{
-			UE_LOG(LogHLASendComponent, Error, TEXT("HLA Send Component delete object instance failed due to %s!"), result.errorMessage);
-		}
-		else
-		{
-			Initialized = false;
-		}
-	}
-
-	Super::EndPlay(EndPlayReason);
 }

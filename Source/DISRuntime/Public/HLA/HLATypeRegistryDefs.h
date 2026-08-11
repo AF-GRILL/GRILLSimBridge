@@ -8,146 +8,155 @@
 
 enum class HLASemantic
 {
-    NONE,
-    BYTE,
-    BOOL,
-    CHAR,
-    WCHAR,
-    OCTET
+	NONE,
+	BOOL,
+	CHAR,
+	WCHAR,
+	OCTET
 };
 
 enum class HLAPrimitiveType
 {
-    FLOAT,
-    DOUBLE,
-    INT8,
-    INT16,
-    INT32,
-    INT64,
-    UINT8,
-    UINT16,
-    UINT32,
-    UINT64,
-    UNKNOWN
+	FLOAT,
+	DOUBLE,
+	INT8,
+	INT16,
+	INT32,
+	INT64,
+	UINT8,
+	UINT16,
+	UINT32,
+	UINT64,
+	UNKNOWN
 };
 
 enum class HLATypeKind
 {
-    UNKNOWN,
-    BASIC,
-    SIMPLE,
-    ENUM,
-    ARRAY,
-    FIXED_RECORD,
-    VARIANT_RECORD
+	UNKNOWN,
+	BASIC,
+	SIMPLE,
+	ENUM,
+	ARRAY,
+	FIXED_RECORD,
+	VARIANT_RECORD
 };
 
 struct HLAObjectAttribute
 {
-    FString Name;
-    FString DataType; //reference to an HLAType
-    bool IsShared;
+	FString Name;
+	FString DataType; //reference to an HLAType
+	bool IsShared;
 };
 
 struct HLAObject
 {
-    FString FullName;
-    FString Name;
-    bool IsShared;
+	FString FullName;
+	FString Name;
+	bool IsShared;
 
-    TMap<FString, HLAObjectAttribute> Attributes;
+	TMap<FString, HLAObjectAttribute> Attributes;
 };
 
 struct HLAInteractionParameter
 {
-    FString Name;
-    FString DataType; //reference to an HLAType
+	FString Name;
+	FString DataType; //reference to an HLAType
 };
 
 struct HLAInteraction
 {
-    FString FullName;
-    FString Name;
-    bool IsShared;
+	FString FullName;
+	FString Name;
+	bool IsShared;
 
-    TMap<FString, HLAInteractionParameter> Parameters;
+	TMap<FString, HLAInteractionParameter> Parameters;
 };
 
 struct HLAFixedField
 {
-    FString Name;
-    FString DataType; //reference to another HLAType
+	FString Name;
+	FString DataType; //reference to another HLAType
 };
 
 struct HLAVariantAlternative
 {
-    FString Name;
-    FString Enumerator;
-    FString DataType; //reference to another HLAType
+	FString Name;
+	TArray<FString> Enumerators;
+	FString DataType; //reference to another HLAType
 };
 
 struct HLABaseType
 {
-    FString Name;
+	FString Name;
 
-    HLABaseType() : TypeKind(HLATypeKind::UNKNOWN) {}
+	HLABaseType() : TypeKind(HLATypeKind::UNKNOWN) {}
 
-    HLABaseType(HLATypeKind TypeKind) : TypeKind(TypeKind) {}
+	HLABaseType(HLATypeKind TypeKind) : TypeKind(TypeKind) {}
 
-    HLATypeKind GetKind() const { return TypeKind; }
+	HLATypeKind GetKind() const { return TypeKind; }
 
 private:
-    HLATypeKind TypeKind;
+	HLATypeKind TypeKind;
 };
 
 struct HLABasicType : HLABaseType
 {
-    int BitSize;
-    bool BigEndian;
-    HLAPrimitiveType PrimitiveType;
-    HLASemantic Semantic;
+	int BitSize;
+	bool BigEndian;
+	HLAPrimitiveType PrimitiveType;
+	HLASemantic Semantic;
+	bool IsFomType;
 
-    HLABasicType() : HLABaseType(HLATypeKind::BASIC) {}
+	HLABasicType() : HLABaseType(HLATypeKind::BASIC) {}
 
-    int GetByteSize() const { return BitSize / 8; }
+	int GetByteSize() const { return BitSize / 8; }
+
+	bool IsSigned() const
+	{
+		return (PrimitiveType != HLAPrimitiveType::UINT8
+			|| PrimitiveType != HLAPrimitiveType::UINT16
+			|| PrimitiveType != HLAPrimitiveType::UINT32
+			|| PrimitiveType != HLAPrimitiveType::UINT64);
+	}
 };
 
 struct HLASimpleType : HLABaseType
 {
-    HLABasicType Representation;
+	HLABasicType Representation;
 
-    HLASimpleType() : HLABaseType(HLATypeKind::SIMPLE) {}
+	HLASimpleType() : HLABaseType(HLATypeKind::SIMPLE) {}
 };
 
 struct HLAEnumType : HLABaseType
 {
-    HLABasicType Representation;
-    TMap<int, FString> EnumEntries;
+	HLABasicType Representation;
+	TMap<int, FString> EnumEntries;
 
-    HLAEnumType() : HLABaseType(HLATypeKind::ENUM) {}
+	HLAEnumType() : HLABaseType(HLATypeKind::ENUM) {}
 };
 
 struct HLAArrayType : HLABaseType
 {
-    FString DataType; //reference to another HLAType
-    bool IsVariableArray;
-    uint32_t FixedArrayCardinality;
+	FString DataType; //reference to another HLAType
+	bool IsVariableArray;
+	uint32_t FixedArrayCardinality;
 
-    HLAArrayType() : HLABaseType(HLATypeKind::ARRAY) {}
+	HLAArrayType() : HLABaseType(HLATypeKind::ARRAY) {}
 };
 
 struct HLAFixedType : HLABaseType
 {
-    std::vector<HLAFixedField> Fields;
+	std::vector<HLAFixedField> Fields;
 
-    HLAFixedType() : HLABaseType(HLATypeKind::FIXED_RECORD) {}
+	HLAFixedType() : HLABaseType(HLATypeKind::FIXED_RECORD) {}
 };
 
 struct HLAVariantType : HLABaseType
 {
-    FString DiscriminantName;
-    FString DiscriminantDataType; //reference to another HLAType
-    TMap<FString, HLAVariantAlternative> Alternatives;
+	FString DiscriminantName;
+	FString DiscriminantDataType; //reference to another HLAType
+	TArray<HLAVariantAlternative> Alternatives;
+	TMap<FString, HLAVariantAlternative> EnumToAlternatives;
 
-    HLAVariantType() : HLABaseType(HLATypeKind::VARIANT_RECORD) {}
+	HLAVariantType() : HLABaseType(HLATypeKind::VARIANT_RECORD) {}
 };

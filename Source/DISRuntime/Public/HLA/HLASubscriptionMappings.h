@@ -12,16 +12,16 @@ struct FHLAObjectSubscription
 	GENERATED_BODY()
 
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|Structs|DIS")
-		FString FriendlyName;
+	FString FriendlyName;
 
 	UPROPERTY(EditAnywhere, meta = (MustImplement = "/Script/DISRuntime.HLAInterface"), Category = "GRILL DIS|Structs")
-		TSoftClassPtr<AActor> HLAObject;
+	TSoftClassPtr<AActor> HLAObject;
 
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|Structs|HLA", meta = (Tooltip = "The full FOM class name for this HLA Object. Example object name: HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human"))
-		FString ObjectClassName;
+	FString ObjectClassName;
 
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|Structs|HLA", meta = (Tooltip = "The FOM attributes of the given class name for this HLA Object to subscribe to. Example attribute types: Health, Marking, Spatial"))
-		TArray<FString> AttributesToSubscribeTo;
+	TArray<FString> AttributesToSubscribeTo;
 };
 
 USTRUCT()
@@ -40,17 +40,17 @@ struct FHLAInteractionSubscription
 };
 
 /**
- * 
+ *
  */
 UCLASS(BlueprintType)
 class DISRUNTIME_API UHLASubscriptionMappings : public UObject
 {
 	GENERATED_BODY()
-	
+
 public:
 
-	UPROPERTY(EditAnywhere,	Meta = (DisplayName = "HLA Object Handle Mappings", Tooltip = "HLA Object Handles to subscribe to and their associated actor.", TitleProperty = "FriendlyName"), Category = "GRILL DIS")
-		TArray<FHLAObjectSubscription> HLAObjectSubscriptions;
+	UPROPERTY(EditAnywhere, Meta = (DisplayName = "HLA Object Handle Mappings", Tooltip = "HLA Object Handles to subscribe to and their associated actor.", TitleProperty = "FriendlyName"), Category = "GRILL DIS")
+	TArray<FHLAObjectSubscription> HLAObjectSubscriptions;
 	UPROPERTY(EditAnywhere, Meta = (DisplayName = "HLA Interaction Handle Mappings", Tooltip = "HLA Interaction Handles to subscribe to.", TitleProperty = "FriendlyName"), Category = "GRILL DIS")
-		TArray<FHLAInteractionSubscription> HLAInteractionSubscriptions;
+	TArray<FHLAInteractionSubscription> HLAInteractionSubscriptions;
 };

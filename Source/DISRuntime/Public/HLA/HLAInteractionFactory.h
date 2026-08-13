@@ -8,25 +8,26 @@
 UCLASS()
 class DISRUNTIME_API UHLAInteractionFactory : public UObject
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    static UHLAInteractionFactory& Get();
+	static UHLAInteractionFactory& Get();
 
-    // Generated classes register themselves here at module startup
-    void RegisterClass(const FString& FOMInteractionName, UClass* Class);
-    void FlushPendingRegistrations();
+	TMap<FString, UClass*> GetClassRegistry() { return InteractionRegistry; }
 
-    // Called by static initializers before the factory exists
-    static void EnqueueRegistration(const FString& FOMInteractionName, UClass* Class);
+	//Generated classes register themselves here at module startup
+	void RegisterClass(const FString& FOMInteractionName, UClass* (*GetClass)());
+	void FlushPendingRegistrations();
+
+	//Called by static initializers before the factory exists
+	static void EnqueueRegistration(const FString& FOMInteractionName, UClass* (*GetClass)());
 
 private:
-    TMap<FString, UClass*> InteractionRegistry;
+	TMap<FString, UClass*> InteractionRegistry;
 
-    // Pending registrations from static initializers
-    static TArray<TPair<FString, UClass*>>& GetPendingRegistrations()
-    {
-        // Local static — guaranteed to exist before any other static
-        static TArray<TPair<FString, UClass*>> PendingRegistrations;
-        return PendingRegistrations;
-    }
+	//Pending registrations from static initializers
+	static TArray<TPair<FString, UClass* (*)()>>& GetPendingRegistrations()
+	{
+		static TArray<TPair<FString, UClass* (*)()>> PendingRegistrations;
+		return PendingRegistrations;
+	}
 };

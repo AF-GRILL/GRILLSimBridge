@@ -80,6 +80,7 @@ public:
 		const auto* Bytes = static_cast<const rti1516_2025::Octet*>(InData.data());
 		std::vector<rti1516_2025::Octet> Buffer(Bytes, Bytes + InData.size());
 		decodeFrom(Buffer, 0);
+		return *this;
 	}
 
 	size_t getEncodedLength() const override { return ByteCount; }

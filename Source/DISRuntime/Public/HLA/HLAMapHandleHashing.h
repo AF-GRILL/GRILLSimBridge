@@ -11,9 +11,9 @@ namespace rti1516_2025
 	class AttributeHandle;
 	class ParameterHandle;
 
-    uint32 GetTypeHash(const ObjectClassHandle& h);
-    uint32 GetTypeHash(const ObjectInstanceHandle& h);
-    uint32 GetTypeHash(const InteractionClassHandle& h);
-    uint32 GetTypeHash(const AttributeHandle& h);
-    uint32 GetTypeHash(const ParameterHandle& h);
+	uint32 GetTypeHash(const ObjectClassHandle& h);
+	uint32 GetTypeHash(const ObjectInstanceHandle& h);
+	uint32 GetTypeHash(const InteractionClassHandle& h);
+	uint32 GetTypeHash(const AttributeHandle& h);
+	uint32 GetTypeHash(const ParameterHandle& h);
 }

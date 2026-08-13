@@ -28,7 +28,7 @@ class DISRUNTIME_API UHLASendComponent : public UActorComponent
 {
 	GENERATED_BODY()
 
-public:	
+public:
 	// Sets default values for this component's properties
 	UHLASendComponent();
 
@@ -36,7 +36,7 @@ public:
 
 	void ProvideAttributeValueUpdates(const rti1516_2025::AttributeHandleSet& Attributes);
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings", 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings",
 		meta = (Tooltip = "The full FOM class name for this HLA Object. Example object name: HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human"))
 	FString ObjectClassName;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings",
@@ -53,7 +53,7 @@ protected:
 
 private:
 	UFUNCTION()
-		void HandleFederationExecutionUpdated(bool InFederationExecution);
+	void HandleFederationExecutionUpdated(bool InFederationExecution);
 
 	UHLARTISubsystem* RtiSubsystem;
 	bool Initialized = false;

@@ -28,7 +28,7 @@ class DISRUNTIME_API UHLAReceiveComponent : public UActorComponent
 {
 	GENERATED_BODY()
 
-public:	
+public:
 	// Sets default values for this component's properties
 	UHLAReceiveComponent();
 

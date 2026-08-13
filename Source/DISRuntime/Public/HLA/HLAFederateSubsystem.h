@@ -84,11 +84,11 @@ public:
 
 protected:
 	UFUNCTION()
-		void HandleOnHLAEntityDestroyed(AActor* DestroyedActor);
+	void HandleOnHLAEntityDestroyed(AActor* DestroyedActor);
 
 private:
 	UFUNCTION()
-		void HandleFederationExecutionUpdated(bool InFederationExecution);
+	void HandleFederationExecutionUpdated(bool InFederationExecution);
 
 	TMap<FString, UHLAValue*> DecodeInteractionParameters(const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 

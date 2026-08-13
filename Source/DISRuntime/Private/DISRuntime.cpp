@@ -40,6 +40,9 @@ void FDISRuntimeModule::StartupModule()
 		ObjectClassFactory = NewObject<UHLAObjectClassFactory>(GetTransientPackage());
 		ObjectClassFactory->AddToRoot();
 		ObjectClassFactory->FlushPendingRegistrations();
+		StructFactory = NewObject<UHLAStructFactory>(GetTransientPackage());
+		StructFactory->AddToRoot();
+		StructFactory->FlushPendingRegistrations();
 
 		FString fomFilePath = disSettings->FOMFilePath.FilePath;
 		if (!fomFilePath.IsEmpty())
@@ -70,6 +73,12 @@ void FDISRuntimeModule::ShutdownModule()
 		ObjectClassFactory = nullptr;
 	}
 
+	if (StructFactory.IsValid())
+	{
+		StructFactory->RemoveFromRoot();
+		StructFactory = nullptr;
+	}
+
 	//Free the loaded OpenDIS6 DLL
 	FPlatformProcess::FreeDllHandle(DisDllHandle);
 	//Free the loaded HLA FedProClient DLLs
@@ -98,6 +107,12 @@ UHLAObjectClassFactory& FDISRuntimeModule::GetObjectClassFactory()
 {
 	check(ObjectClassFactory.IsValid());
 	return *ObjectClassFactory;
+}
+
+UHLAStructFactory& FDISRuntimeModule::GetStructFactory()
+{
+	check(StructFactory.IsValid());
+	return *StructFactory;
 }
 
 #undef LOCTEXT_NAMESPACE

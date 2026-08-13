@@ -9,7 +9,7 @@ namespace rti1516_2025
 	{
 		return static_cast<uint32>(h.hash());
 	}
-	
+
 	uint32 GetTypeHash(const ObjectInstanceHandle& h)
 	{
 		return static_cast<uint32>(h.hash());
@@ -19,12 +19,12 @@ namespace rti1516_2025
 	{
 		return static_cast<uint32>(h.hash());
 	}
-	
+
 	uint32 GetTypeHash(const AttributeHandle& h)
 	{
 		return static_cast<uint32>(h.hash());
 	}
-	
+
 	uint32 GetTypeHash(const ParameterHandle& h)
 	{
 		return static_cast<uint32>(h.hash());

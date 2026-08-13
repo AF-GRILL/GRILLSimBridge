@@ -28,7 +28,7 @@ void UHLASendComponent::UpdateAttributeValues(TMap<FString, UHLAValue*> Attribut
 		//Make sure this is an attribute that the component was configured to emit
 		if (const auto& handle = AttributeNameToHandleMap.Find(attribute.Key); handle != nullptr)
 		{
-			//TODO: Figure out how to convert HLA Values into proper attributes to send out. Need to figure out how to convert UHLAValue into proper data
+			//TODO: Convert UHLAValues into proper attributes to send out. Lookup values in struct factory
 			rti1516_2025::VariableLengthData newData;
 
 

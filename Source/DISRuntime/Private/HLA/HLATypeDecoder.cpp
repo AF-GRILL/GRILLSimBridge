@@ -123,8 +123,7 @@ UHLAValue* HLATypeDecoder::DecodeBasicDataType(const HLABasicType& BasicTypeToDe
 		return hlaValue;
 	}
 	default:
-		throw std::runtime_error("Unknown HLAPrimitiveType: " +
-			std::to_string(static_cast<int>(BasicTypeToDecode.PrimitiveType)));
+		throw std::runtime_error("Unknown HLAPrimitiveType: " +	std::to_string(static_cast<int>(BasicTypeToDecode.PrimitiveType)));
 	}
 }
 
@@ -144,7 +143,7 @@ UHLAValue* HLATypeDecoder::DecodeArrayDataType(const HLAArrayType& ArrayTypeToDe
 	//TODO: Verify that Variable Arrays pass the number of array entries as part of the bytes...
 	uint32_t arrayEntries = (ArrayTypeToDecode.IsVariableArray) ? Reader.ReadUInt32(true) : ArrayTypeToDecode.FixedArrayCardinality;
 
-	if (arrayEntries < 0 || arrayEntries > 2147483647)
+	if (arrayEntries > 2147483647)
 	{
 		throw std::runtime_error("Received array data type that is of different size than expected. Expected size between 0 and 2,147,483,647 but received: " +
 			std::to_string(arrayEntries));
@@ -164,20 +163,20 @@ UHLAValue* HLATypeDecoder::DecodeArrayDataType(const HLAArrayType& ArrayTypeToDe
 UHLAValue* HLATypeDecoder::DecodeFixedDataType(const HLAFixedType& FixedTypeToDecode, ByteReader& Reader)
 {
 	UHLAValue* decodedStruct = NewObject<UHLAValue>();
-	TMap<FString, HLABaseType> cachedFields;
+	TMap<FString, const HLABaseType*> cachedFields;
 
 	for (const HLAFixedField& field : FixedTypeToDecode.Fields)
 	{
 		FString fieldDataType = field.DataType;
 
-		if (const auto& cachedField = cachedFields.Find(fieldDataType); cachedField)
+		if (const auto& cachedField = cachedFields.Find(fieldDataType); cachedField && *cachedField)
 		{
-			decodedStruct->StructFields.Add(cachedField->Name, DecodeDataType(*cachedField, Reader));
+			decodedStruct->StructFields.Add((*cachedField)->Name, DecodeDataType(**cachedField, Reader));
 		}
 		else
 		{
 			const HLABaseType& fieldType = Registry.FindDataType(field.DataType);
-			cachedFields.Add(fieldDataType, fieldType);
+			cachedFields.Add(fieldDataType, &fieldType);
 			decodedStruct->StructFields.Add(fieldType.Name, DecodeDataType(fieldType, Reader));
 		}
 	}
@@ -187,7 +186,7 @@ UHLAValue* HLATypeDecoder::DecodeFixedDataType(const HLAFixedType& FixedTypeToDe
 
 UHLAValue* HLATypeDecoder::DecodeVariantDataType(const HLAVariantType& VariantTypeToDecode, ByteReader& Reader)
 {
-	UHLAValue* decodedResult = NewObject<UHLAValue>();
+	UHLAValue* decodedResult;
 
 	//Get the enum data for the Variant's discriminant
 	if (const auto& enumTypeRegistryEntry = Registry.EnumTypes.Find(VariantTypeToDecode.DiscriminantDataType); enumTypeRegistryEntry)

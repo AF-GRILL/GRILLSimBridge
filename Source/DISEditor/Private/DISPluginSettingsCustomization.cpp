@@ -11,7 +11,7 @@
 
 void FDISPluginSettingsCustomization::CustomizeDetails(IDetailLayoutBuilder& DetailBuilder)
 {
-    IDetailCategoryBuilder& category = DetailBuilder.EditCategory("HLA");
+	IDetailCategoryBuilder& category = DetailBuilder.EditCategory("HLA");
 
 	TArray<TSharedRef<IPropertyHandle>> disSettingsProperties;
 	category.GetDefaultProperties(disSettingsProperties, true, true);
@@ -40,7 +40,7 @@ void FDISPluginSettingsCustomization::CustomizeDetails(IDetailLayoutBuilder& Det
 									{
 										return (disSettings->FilePathUpdated || disSettings->FiltersUpdated);
 									})
-								.OnClicked_Lambda([this, &fomManager, disSettings]() 
+								.OnClicked_Lambda([this, &fomManager, disSettings]()
 									{
 										FString fomFilePath = disSettings->FOMFilePath.FilePath;
 										if (!HLACodeGenerator::CompareStoredHash(fomFilePath))

@@ -5,25 +5,25 @@
 
 UHLAInteractionFactory& UHLAInteractionFactory::Get()
 {
-    return FDISRuntimeModule::Get().GetInteractionFactory();
+	return FDISRuntimeModule::Get().GetInteractionFactory();
 }
 
-void UHLAInteractionFactory::RegisterClass(const FString& FOMInteractionName, UClass* Class)
+void UHLAInteractionFactory::RegisterClass(const FString& FOMInteractionName, UClass* (*GetClass)())
 {
-    InteractionRegistry.Add(FOMInteractionName, Class);
+	InteractionRegistry.Add(FOMInteractionName, GetClass());
 }
 
-void UHLAInteractionFactory::EnqueueRegistration(const FString& FOMInteractionName, UClass* Class)
+void UHLAInteractionFactory::EnqueueRegistration(const FString& FOMInteractionName, UClass* (*GetClass)())
 {
-    GetPendingRegistrations().Add({ FOMInteractionName, Class });
+	GetPendingRegistrations().Add({ FOMInteractionName, GetClass });
 }
 
 void UHLAInteractionFactory::FlushPendingRegistrations()
 {
-    for (auto& Pair : GetPendingRegistrations())
-    {
-        InteractionRegistry.Add(Pair.Key, Pair.Value);
-    }
+	for (auto& Pair : GetPendingRegistrations())
+	{
+		RegisterClass(Pair.Key, Pair.Value);
+	}
 
-    GetPendingRegistrations().Empty();
+	GetPendingRegistrations().Empty();
 }

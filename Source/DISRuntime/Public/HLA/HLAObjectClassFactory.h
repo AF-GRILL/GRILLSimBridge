@@ -12,21 +12,22 @@ class DISRUNTIME_API UHLAObjectClassFactory : public UObject
 public:
 	static UHLAObjectClassFactory& Get();
 
-	// Generated classes register themselves here at module startup
-	void RegisterClass(const FString& FOMClassName, UClass* Class);
+	TMap<FString, UClass*> GetClassRegistry() { return ClassRegistry; }
+
+	//Generated classes register themselves here at module startup
+	void RegisterClass(const FString& FOMClassName, UClass* (*GetClass)());
 	void FlushPendingRegistrations();
 
-	// Called by static initializers before the factory exists
-	static void EnqueueRegistration(const FString& FOMClassName, UClass* Class);
+	//Called by static initializers before the factory exists
+	static void EnqueueRegistration(const FString& FOMClassName, UClass* (*GetClass)());
 
 private:
 	TMap<FString, UClass*> ClassRegistry;
 
-	// Pending registrations from static initializers
-	static TArray<TPair<FString, UClass*>>& GetPendingRegistrations()
+	//Pending registrations from static initializers
+	static TArray<TPair<FString, UClass* (*)()>>& GetPendingRegistrations()
 	{
-		// Local static — guaranteed to exist before any other static
-		static TArray<TPair<FString, UClass*>> PendingRegistrations;
+		static TArray<TPair<FString, UClass* (*)()>> PendingRegistrations;
 		return PendingRegistrations;
 	}
 };

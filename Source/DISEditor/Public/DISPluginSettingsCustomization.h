@@ -7,10 +7,10 @@
 class FDISPluginSettingsCustomization : public IDetailCustomization
 {
 public:
-    static TSharedRef<IDetailCustomization> MakeInstance()
-    {
-        return MakeShareable(new FDISPluginSettingsCustomization);
-    }
+	static TSharedRef<IDetailCustomization> MakeInstance()
+	{
+		return MakeShareable(new FDISPluginSettingsCustomization);
+	}
 
-    virtual void CustomizeDetails(IDetailLayoutBuilder& DetailBuilder) override;
+	virtual void CustomizeDetails(IDetailLayoutBuilder& DetailBuilder) override;
 };

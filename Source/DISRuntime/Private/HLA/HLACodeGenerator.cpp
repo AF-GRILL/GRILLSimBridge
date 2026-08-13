@@ -264,13 +264,15 @@ FString HLACodeGenerator::ResolveToCppDeclaration(const HLATypeRegistry& Registr
 	}
 }
 
-FString HLACodeGenerator::ResolveArrayToOverloadAssignment(const HLATypeRegistry& Registry, const HLABaseType& BaseType, const FString& VariableCppType, const FString& VariableName) const
+FString HLACodeGenerator::ResolveArrayToOverloadAssignment(const HLATypeRegistry& Registry, const HLABaseType& ArrayDataType, const FString& VariableCppType, const FString& VariableName, const bool& IsStructField) const
 {
 	FString operatorOverload;
 
-	FString accessor = ResolveAccessor(BaseType);
+	FString accessor = ResolveAccessor(ArrayDataType);
 	operatorOverload += FString::Printf(TEXT("        %s.Empty();\n"), *VariableName);
-	operatorOverload += FString::Printf(TEXT("        for (auto& arrayEntry : (*InValue->StructFields.Find(\"%s\"))->ArrayElements)\n"), *VariableName);
+	operatorOverload += (IsStructField)
+		? FString::Printf(TEXT("        for (auto& arrayEntry : (*InValue->StructFields.Find(\"%s\"))->ArrayElements)\n"), *VariableName)
+		: FString::Printf(TEXT("        for (auto& arrayEntry : InValue->ArrayElements)\n"));
 
 	if (accessor.IsEmpty())
 	{
@@ -281,7 +283,7 @@ FString HLACodeGenerator::ResolveArrayToOverloadAssignment(const HLATypeRegistry
 	}
 	else
 	{
-		operatorOverload += (BaseType.GetKind() == HLATypeKind::ENUM)
+		operatorOverload += (ArrayDataType.GetKind() == HLATypeKind::ENUM)
 			? FString::Printf(TEXT("            %s.Add(static_cast<%s>(arrayEntry%s));\n\n"), *VariableName, *VariableCppType, *accessor)
 			: FString::Printf(TEXT("            %s.Add(arrayEntry%s);\n\n"), *VariableName, *accessor);
 	}
@@ -328,7 +330,7 @@ FString HLACodeGenerator::ResolveStructFieldToOverloadAssignment(const HLATypeRe
 			else
 			{
 				FString arrayBaseCppType = ResolveToCppDeclaration(Registry, arrayBaseType, false);
-				operatorOverload += ResolveArrayToOverloadAssignment(Registry, arrayBaseType, arrayBaseCppType, VariableName);
+				operatorOverload += ResolveArrayToOverloadAssignment(Registry, arrayBaseType, arrayBaseCppType, VariableName, true);
 			}
 		}
 		catch (std::runtime_error ex)
@@ -344,6 +346,110 @@ FString HLACodeGenerator::ResolveStructFieldToOverloadAssignment(const HLATypeRe
 	}
 
 	return operatorOverload;
+}
+
+FString HLACodeGenerator::ResolveArrayToHlaValue(const HLATypeRegistry& Registry, const HLABaseType& ArrayDataType, const FString& VariableName, const bool& IsStructField) const
+{
+	FString hlaValue;
+	FString arrayName = TEXT("result");
+
+	if (IsStructField)
+	{
+		arrayName = FString::Printf(TEXT("%s_ArrayValue"), *VariableName);
+		hlaValue += FString::Printf(TEXT("        UHLAValue* %s = NewObject<UHLAValue>();\n"), *arrayName);
+	}
+
+	hlaValue += FString::Printf(TEXT("        for (auto& arrayEntry : %s)\n"), *VariableName);
+	hlaValue += TEXT("        {\n");
+
+	auto AppendArrayElement = [&](const bool& IsEnum = false)
+		{
+			hlaValue += TEXT("            UHLAValue* arrayValueEntry = NewObject<UHLAValue>();\n");
+			hlaValue += (IsEnum)
+				? TEXT("            arrayValueEntry->NumericValue = static_cast<double>(arrayEntry);\n")
+				: TEXT("            arrayValueEntry->NumericValue = arrayEntry;\n");
+			hlaValue += FString::Printf(TEXT("            %s->ArrayElements.Add(arrayValueEntry);\n"), *arrayName);
+		};
+
+	switch (ArrayDataType.GetKind())
+	{
+	case HLATypeKind::BASIC:
+	case HLATypeKind::SIMPLE:
+		AppendArrayElement();
+		break;
+	case HLATypeKind::ENUM:
+		AppendArrayElement(true);
+		break;
+	case HLATypeKind::ARRAY:
+	case HLATypeKind::FIXED_RECORD:
+	case HLATypeKind::VARIANT_RECORD:
+		hlaValue += FString::Printf(TEXT("            %s->ArrayElements.Add(arrayEntry.ToHLAValue());\n"), *arrayName);
+
+		break;
+	}
+
+	hlaValue += TEXT("        }\n");
+
+	if (IsStructField)
+	{
+		hlaValue += FString::Printf(TEXT("        result->StructFields.Add(TEXT(\"%s\"), %s);\n"), *VariableName, *arrayName);
+	}
+
+	return hlaValue;
+}
+
+FString HLACodeGenerator::ResolveStructFieldToHlaValue(const HLATypeRegistry& Registry, const HLABaseType& BaseType, const FString& VariableName) const
+{
+	FString hlaValue;
+
+	auto AppendBasicElement = [&](const bool& IsEnum = false)
+		{
+			FString newValueEntryName = FString::Printf(TEXT("%s_Value"), *VariableName);
+			hlaValue += FString::Printf(TEXT("        UHLAValue* %s = NewObject<UHLAValue>();\n"), *newValueEntryName);
+			hlaValue += (IsEnum)
+				? FString::Printf(TEXT("        %s->NumericValue = static_cast<double>(%s);\n"), *newValueEntryName, *VariableName)
+				: FString::Printf(TEXT("        %s->NumericValue = %s;\n"), *newValueEntryName, *VariableName);
+			hlaValue += FString::Printf(TEXT("        result->StructFields.Add(TEXT(\"%s\"), %s);\n"), *VariableName, *newValueEntryName);
+		};
+
+	switch (BaseType.GetKind())
+	{
+	case HLATypeKind::BASIC:
+	case HLATypeKind::SIMPLE:
+		AppendBasicElement();
+		break;
+	case HLATypeKind::ENUM:
+		AppendBasicElement(true);
+		break;
+	case HLATypeKind::ARRAY:
+	{
+		const HLAArrayType& arrayType = static_cast<const HLAArrayType&>(BaseType);
+
+		try
+		{
+			const HLABaseType& arrayBaseType = Registry.FindDataType(arrayType.DataType);
+			if (arrayBaseType.GetKind() == HLATypeKind::ARRAY)
+			{
+				hlaValue += FString::Printf(TEXT("        result->StructFields.Add(TEXT(\"%s\"), %s.ToHLAValue());\n"), *VariableName, *VariableName);
+			}
+			else
+			{
+				hlaValue += ResolveArrayToHlaValue(Registry, arrayBaseType, VariableName, true);
+			}
+		}
+		catch (std::runtime_error ex)
+		{
+			UE_LOG(LogHLACodeGen, Error, TEXT("Failed to find data type %s for the Array Type %s."), *arrayType.DataType, *BaseType.Name);
+		}
+		break;
+	}
+	case HLATypeKind::FIXED_RECORD:
+	case HLATypeKind::VARIANT_RECORD:
+		hlaValue += FString::Printf(TEXT("        result->StructFields.Add(TEXT(\"%s\"), %s.ToHLAValue());\n"), *VariableName, *VariableName);
+		break;
+	}
+
+	return hlaValue;
 }
 
 FString HLACodeGenerator::ResolveArrayToRtiTypeEncode(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType, const HLABaseType& ArrayDataType, const FString& VariableName, const FString& EncodedFieldName) const
@@ -539,6 +645,48 @@ FString HLACodeGenerator::ResolveDiscriminantToRtiTypeEncode(const HLAEnumType& 
 	return rtiEncode;
 }
 
+FString HLACodeGenerator::ResolveStructAutoRegister(const FString& StructName) const
+{
+	//Auto-registration block -- Registers the struct on startup by adding it to the struct factory for later lookup
+	FString autoRegister = TEXT("namespace\n")
+		TEXT("{\n");
+
+	autoRegister += FString::Printf(TEXT("    void AssignFromValue_%s(void* Ptr, UHLAValue* Value)\n"), *StructName);
+	autoRegister += TEXT("    {\n");
+	autoRegister += FString::Printf(TEXT("        static_cast<FHLA_%s*>(Ptr)->operator=(Value);\n"), *StructName);
+	autoRegister += TEXT("    }\n\n");
+
+	autoRegister += FString::Printf(TEXT("    UHLAValue* ToHLAValue_%s(const void* Ptr)\n"), *StructName);
+	autoRegister += TEXT("    {\n");
+	autoRegister += FString::Printf(TEXT("        return static_cast<const FHLA_%s*>(Ptr)->ToHLAValue();\n"), *StructName);
+	autoRegister += TEXT("    }\n\n");
+
+	autoRegister += FString::Printf(TEXT("    FHLAEncodedElement FormEncodedElement_%s(const void* Ptr)\n"), *StructName);
+	autoRegister += TEXT("    {\n");
+	autoRegister += FString::Printf(TEXT("        return static_cast<const FHLA_%s*>(Ptr)->FormEncodedElement();\n"), *StructName);
+	autoRegister += TEXT("    }\n\n");
+
+	autoRegister += FString::Printf(TEXT("    struct FAutoRegisterStruct_%s\n"), *StructName);
+	autoRegister += TEXT("    {\n");
+	autoRegister += FString::Printf(TEXT("        FAutoRegisterStruct_%s()\n"), *StructName);
+	autoRegister += TEXT("        {\n")
+		TEXT("            FHLAStructTypeInfo Info\n")
+		TEXT("            {\n");
+	//Reference to the function to avoid calling it before the engine is ready
+	autoRegister += FString::Printf(TEXT("                &FHLA_%s::StaticStruct,\n"), *StructName);
+	autoRegister += FString::Printf(TEXT("                &AssignFromValue_%s,\n"), *StructName);
+	autoRegister += FString::Printf(TEXT("                &ToHLAValue_%s,\n"), *StructName);
+	autoRegister += FString::Printf(TEXT("                &FormEncodedElement_%s\n"), *StructName);
+	autoRegister += TEXT("            };\n");
+	autoRegister += FString::Printf(TEXT("            UHLAStructFactory::EnqueueRegistration(TEXT(\"%s\"), Info);\n"), *StructName);
+	autoRegister += TEXT("        }\n")
+		TEXT("    };\n");
+	autoRegister += FString::Printf(TEXT("    static FAutoRegisterStruct_%s GAutoRegisterStruct_%s;\n"), *StructName, *StructName);
+	autoRegister += TEXT("}\n\n");
+
+	return autoRegister;
+}
+
 TArray<FString> HLACodeGenerator::TopologicalSortDataTypes(const HLATypeRegistry& Registry) const
 {
 	TMap<FString, TSet<FString>> dependencies;
@@ -719,7 +867,7 @@ void HLACodeGenerator::GenerateFOMCode(const HLATypeRegistry& Registry, const FS
 	}
 
 	WriteFile(outputDir, TEXT("HLAGen_Structs.h"), EmitFileHeader({ TEXT("CoreMinimal.h"), TEXT("HLAGen_BasicData.h"), TEXT("HLAGen_Enums.h"), TEXT("HLA/HLAValue.h"),
-		TEXT("HLA/HLAEncodedElement.h"), TEXT("RTI/encoding/BasicDataElements.h"), TEXT("RTI/encoding/HLAfixedArray.h"), TEXT("RTI/encoding/HLAfixedRecord.h"),
+		TEXT("HLA/HLAEncodedElement.h"), TEXT("HLA/HLAStructFactory.h"), TEXT("RTI/encoding/BasicDataElements.h"), TEXT("RTI/encoding/HLAfixedArray.h"), TEXT("RTI/encoding/HLAfixedRecord.h"),
 		TEXT("RTI/encoding/HLAvariableArray.h"), TEXT("RTI/encoding/HLAvariantRecord.h"), TEXT("RTI/VariableLengthData.h"), TEXT("HLAGen_Structs.generated.h") }) + structBody);
 
 	//Object classes
@@ -984,10 +1132,10 @@ FString HLACodeGenerator::EmitArray(const HLATypeRegistry& Registry, const HLAAr
 		out += TEXT("    void operator= (UHLAValue* InValue)\n")
 			TEXT("    {\n");
 
-		out += ResolveArrayToOverloadAssignment(Registry, arrayDataTypeBaseType, variableType, varName);
+		out += ResolveArrayToOverloadAssignment(Registry, arrayDataTypeBaseType, variableType, varName, false);
 		out += TEXT("    }\n\n");
 
-		out += TEXT("    FHLAEncodedElement FormEncodedElement()\n")
+		out += TEXT("    FHLAEncodedElement FormEncodedElement() const\n")
 			TEXT("    {\n")
 			TEXT("        FHLAEncodedElement Out;\n");
 
@@ -996,15 +1144,24 @@ FString HLACodeGenerator::EmitArray(const HLATypeRegistry& Registry, const HLAAr
 		out += FString::Printf(TEXT("        Out.Root = %s;\n"), *encodedFieldName);
 		out += TEXT("        return Out;\n")
 			TEXT("    }\n\n")
-			TEXT("    rti1516_2025::VariableLengthData Encode()\n")
+			TEXT("    rti1516_2025::VariableLengthData Encode() const\n")
 			TEXT("    {\n")
 			TEXT("        return FormEncodedElement().Encode();\n")
+			TEXT("    }\n\n")
+			TEXT("    UHLAValue* ToHLAValue() const\n")
+			TEXT("    {\n")
+			TEXT("        UHLAValue* result = NewObject<UHLAValue>();\n");
+
+		out += ResolveArrayToHlaValue(Registry, arrayDataTypeBaseType, varName, false);
+
+		out += TEXT("        return result;\n")
 			TEXT("    }\n\n")
 			TEXT("    static FHLAEncodedElement MakeDefault()\n")
 			TEXT("    {\n");
 		out += FString::Printf(TEXT("        %s defaultValue;\n"), *cppArrayName);
 		out += TEXT("        return defaultValue.FormEncodedElement();\n")
 			TEXT("    }\n};\n\n");
+		out += ResolveStructAutoRegister(sanitizedName);
 	}
 	catch (std::runtime_error ex)
 	{
@@ -1028,15 +1185,19 @@ FString HLACodeGenerator::EmitStruct(const HLATypeRegistry& Registry, const HLAF
 	FString operatorOverload = TEXT("    void operator= (UHLAValue* InValue)\n")
 		TEXT("    {\n");
 
-	FString formEncodedElement = TEXT("    FHLAEncodedElement FormEncodedElement()\n")
+	FString formEncodedElement = TEXT("    FHLAEncodedElement FormEncodedElement() const\n")
 		TEXT("    {\n")
 		TEXT("        FHLAEncodedElement Out;\n")
 		TEXT("        auto* encodedStruct = Out.Make<rti1516_2025::HLAfixedRecord>();\n");
 
-	FString encode = TEXT("    rti1516_2025::VariableLengthData Encode()\n")
+	FString encode = TEXT("    rti1516_2025::VariableLengthData Encode() const\n")
 		TEXT("    {\n")
 		TEXT("        return FormEncodedElement().Encode();\n")
 		TEXT("    }\n\n");
+
+	FString toHlaValue = TEXT("    UHLAValue* ToHLAValue() const\n")
+		TEXT("    {\n")
+		TEXT("        UHLAValue* result = NewObject<UHLAValue>();\n");
 
 	FString makeDefault = TEXT("    static FHLAEncodedElement MakeDefault()\n")
 		TEXT("    {\n");
@@ -1062,6 +1223,8 @@ FString HLACodeGenerator::EmitStruct(const HLATypeRegistry& Registry, const HLAF
 
 			FString encodedFieldName;
 			formEncodedElement += ResolveStructFieldToRtiTypeEncode(Registry, structFieldBaseType, structFieldId, true, encodedFieldName);
+
+			toHlaValue += ResolveStructFieldToHlaValue(Registry, structFieldBaseType, structFieldId);
 
 			switch (structFieldBaseType.GetKind())
 			{
@@ -1110,8 +1273,12 @@ FString HLACodeGenerator::EmitStruct(const HLATypeRegistry& Registry, const HLAF
 	formEncodedElement += TEXT("        Out.Root = encodedStruct;\n")
 		TEXT("        return Out;\n")
 		TEXT("    }\n\n");
+	toHlaValue += TEXT("        return result;\n")
+		TEXT("    }\n\n");
 
-	out += operatorOverload + formEncodedElement + encode + makeDefault + TEXT("};\n\n");
+	out += operatorOverload + formEncodedElement + encode + toHlaValue + makeDefault + TEXT("};\n\n");
+	out += ResolveStructAutoRegister(sanitizedName);
+
 	return out;
 }
 
@@ -1120,8 +1287,8 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 	FString out;
 	FString name(Variant.Name);
 	FString discriminantDataType(Variant.DiscriminantDataType);
-	FString sanitizedName = SanitizePascal(name);
-	FString cppStructName = FString::Printf(TEXT("FHLA_%s"), *sanitizedName);
+	FString sanitizedPascalName = SanitizePascal(name);
+	FString cppStructName = FString::Printf(TEXT("FHLA_%s"), *sanitizedPascalName);
 
 	out += FString::Printf(TEXT("//HLA Variant Record: %s\n"), *name);
 	out += TEXT("USTRUCT(BlueprintType)\n");
@@ -1131,8 +1298,8 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 		TEXT("    {\n");
 
 	FString sanitizedEnumName = SanitizePascal(discriminantDataType);
-
-	FString cppDiscriminantName = FString::Printf(TEXT("%s_Discriminant"), *SanitizeIdentifier(name));
+	FString sanitizedIdentifierName = SanitizeIdentifier(name);
+	FString cppDiscriminantName = FString::Printf(TEXT("%s_Discriminant"), *sanitizedIdentifierName);
 
 	//Discriminant - always typed
 	out += TEXT("    //Discriminant - check this before reading alternatives\n");
@@ -1145,7 +1312,7 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 		*cppDiscriminantName,
 		*sanitizedEnumName);
 
-	FString formEncodedElement = TEXT("    FHLAEncodedElement FormEncodedElement()\n")
+	FString formEncodedElement = TEXT("    FHLAEncodedElement FormEncodedElement() const\n")
 		TEXT("    {\n")
 		TEXT("        FHLAEncodedElement Out;\n");
 
@@ -1154,10 +1321,16 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 	formEncodedElement += ResolveStructFieldToRtiTypeEncode(Registry, variantEnumType, TEXT("discriminantPrototype"), false, discriminantName);
 	formEncodedElement += FString::Printf(TEXT("        auto* encodedStruct = Out.Make<rti1516_2025::HLAvariantRecord>(*%s);\n"), *discriminantName);
 
-	FString encode = TEXT("    rti1516_2025::VariableLengthData Encode()\n")
+	FString encode = TEXT("    rti1516_2025::VariableLengthData Encode() const\n")
 		TEXT("    {\n")
 		TEXT("        return FormEncodedElement().Encode();\n")
 		TEXT("    }\n\n");
+
+	FString toHlaValue = TEXT("    UHLAValue* ToHLAValue() const\n")
+		TEXT("    {\n")
+		TEXT("        UHLAValue* result = NewObject<UHLAValue>();\n");
+
+	toHlaValue += ResolveStructFieldToHlaValue(Registry, variantEnumType, cppDiscriminantName);
 
 	FString makeDefault = TEXT("    static FHLAEncodedElement MakeDefault()\n")
 		TEXT("    {\n");
@@ -1175,6 +1348,8 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 
 			FString encodedFieldName;
 			formEncodedElement += ResolveStructFieldToRtiTypeEncode(Registry, alternativeBaseType, altId, true, encodedFieldName);
+
+			toHlaValue += ResolveStructFieldToHlaValue(Registry, alternativeBaseType, altId);
 
 			FString fieldToAppendToFormEncodedElement;
 			FString rootAppend;
@@ -1239,14 +1414,20 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 	}
 
 	operatorOverload += TEXT("    }\n\n");
+
 	FString encodedDiscriminant;
-	formEncodedElement += ResolveDiscriminantToRtiTypeEncode(variantEnumType, cppDiscriminantName, cppDiscriminantName, encodedDiscriminant);
+	formEncodedElement += ResolveDiscriminantToRtiTypeEncode(variantEnumType, sanitizedIdentifierName, cppDiscriminantName, encodedDiscriminant);
 	formEncodedElement += FString::Printf(TEXT("        encodedStruct->setDiscriminant(*%s);\n"), *encodedDiscriminant);
 	formEncodedElement += TEXT("        Out.Root = encodedStruct;\n")
 		TEXT("        return Out;\n")
 		TEXT("    }\n\n");
 
-	out += operatorOverload + formEncodedElement + encode + makeDefault + TEXT("};\n\n");
+	toHlaValue += TEXT("        return result;\n")
+		TEXT("    }\n\n");
+
+	out += operatorOverload + formEncodedElement + encode + toHlaValue + makeDefault + TEXT("};\n\n");
+	out += ResolveStructAutoRegister(sanitizedPascalName);
+
 	return out;
 }
 
@@ -1305,14 +1486,14 @@ void HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FString&
 	}
 	OutSource += TEXT("}\n\n");
 
-	//Auto-registration block
+	//Auto-registration block -- Registers the class on startup by adding it to the object/interaction factory for later lookup
 	OutSource += FString::Printf(
 		TEXT("namespace\n{\n")
 		TEXT("    struct FAutoRegister_%s\n    {\n")
 		TEXT("        FAutoRegister_%s()\n        {\n")
 		TEXT("            U%s::EnqueueRegistration(\n")
 		TEXT("                TEXT(\"%s\"),\n")
-		TEXT("                U%s::StaticClass());\n")
+		TEXT("                &U%s::StaticClass);\n") //Reference to the function to avoid calling it before the engine is ready
 		TEXT("        }\n    };\n")
 		TEXT("    static FAutoRegister_%s GAutoRegister_%s;\n}\n"),
 		*pascalName, *pascalName, *FactoryClassName, *FOMClassName, *generatedClassName, *pascalName, *pascalName);

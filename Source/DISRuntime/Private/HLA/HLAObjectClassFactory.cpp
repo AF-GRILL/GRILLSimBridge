@@ -5,25 +5,25 @@
 
 UHLAObjectClassFactory& UHLAObjectClassFactory::Get()
 {
-    return FDISRuntimeModule::Get().GetObjectClassFactory();
+	return FDISRuntimeModule::Get().GetObjectClassFactory();
 }
 
-void UHLAObjectClassFactory::RegisterClass(const FString& FOMClassName, UClass* Class)
+void UHLAObjectClassFactory::RegisterClass(const FString& FOMClassName, UClass* (*GetClass)())
 {
-    ClassRegistry.Add(FOMClassName, Class);
+	ClassRegistry.Add(FOMClassName, GetClass());
 }
 
-void UHLAObjectClassFactory::EnqueueRegistration(const FString& FOMClassName, UClass* Class)
+void UHLAObjectClassFactory::EnqueueRegistration(const FString& FOMClassName, UClass* (*GetClass)())
 {
-    GetPendingRegistrations().Add({ FOMClassName, Class });
+	GetPendingRegistrations().Add({ FOMClassName, GetClass });
 }
 
 void UHLAObjectClassFactory::FlushPendingRegistrations()
 {
-    for (auto& Pair : GetPendingRegistrations())
-    {
-        ClassRegistry.Add(Pair.Key, Pair.Value);
-    }
+	for (auto& Pair : GetPendingRegistrations())
+	{
+		RegisterClass(Pair.Key, Pair.Value);
+	}
 
-    GetPendingRegistrations().Empty();
+	GetPendingRegistrations().Empty();
 }

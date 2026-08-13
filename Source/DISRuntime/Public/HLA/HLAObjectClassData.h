@@ -30,7 +30,7 @@ public:
 
 private:
 	virtual void PostDecode() {};
-	
+
 	//Key = attribute name from FOM
 	TMap<FString, UHLAValue*> Attributes;
 };

@@ -46,7 +46,7 @@ public class DISRuntime : ModuleRules
 
         PublicSystemLibraryPaths.AddRange(
             new string[]
-            { 
+            {
                 DisPath,
                 HlaPath
             });
@@ -62,16 +62,16 @@ public class DISRuntime : ModuleRules
 
 
         PublicIncludePaths.AddRange(
-            new string[] 
-            { 
+            new string[]
+            {
                 Path.Combine(ThirdPartyPath, "include"),
                 Path.Combine(ModuleDirectory, "Public"),
                 Path.Combine(ModuleDirectory, "Generated")
             });
 
         PublicDelayLoadDLLs.AddRange(
-            new string[] 
-            { 
+            new string[]
+            {
                 "OpenDIS6.dll",
                 "HLAShim.dll",
                 "librti1516_2025vc143.dll",

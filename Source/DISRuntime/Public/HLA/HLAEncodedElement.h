@@ -34,6 +34,13 @@ public:
 		return Raw;
 	}
 
+	rti1516_2025::DataElement* Adopt(std::unique_ptr<rti1516_2025::DataElement> Child)
+	{
+		rti1516_2025::DataElement* Raw = Child.get();
+		Owned.push_back(std::move(Child));
+		return Raw;
+	}
+
 	//Fold a child element's ownership into this one, e.g. when composing a nested record/array field into a parent. 
 	//Caller is responsible for wiring Child.Root into the parent container *before* calling Adopt — Adopt only moves ownership, it doesn't touch Root or do any wiring itself.
 	void Adopt(FHLAEncodedElement&& Child)

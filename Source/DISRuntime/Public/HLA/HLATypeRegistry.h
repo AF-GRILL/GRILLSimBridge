@@ -3,7 +3,6 @@
 #pragma once
 
 #include <string>
-#include <unordered_map>
 
 #include "CoreMinimal.h"
 #include "HLATypeRegistryDefs.h"
@@ -20,12 +19,12 @@ public:
 	const HLABaseType& FindDataType(const FString& DataTypeToFind) const;
 	void ClearAllTypes();
 
-	TMap<FString, HLAObject> Objects;
-	TMap<FString, HLAInteraction> Interactions;
-	TMap<FString, HLABasicType> BasicTypes;
-	TMap<FString, HLASimpleType> SimpleTypes;
-	TMap<FString, HLAEnumType> EnumTypes;
-	TMap<FString, HLAArrayType> ArrayTypes;
-	TMap<FString, HLAFixedType> FixedTypes;
-	TMap<FString, HLAVariantType> VariantTypes;
+	TMap<FString, TSharedPtr<HLAObject>> Objects;
+	TMap<FString, TSharedPtr<HLAInteraction>> Interactions;
+	TMap<FString, TSharedPtr<HLABasicType>> BasicTypes;
+	TMap<FString, TSharedPtr<HLASimpleType>> SimpleTypes;
+	TMap<FString, TSharedPtr<HLAEnumType>> EnumTypes;
+	TMap<FString, TSharedPtr<HLAArrayType>> ArrayTypes;
+	TMap<FString, TSharedPtr<HLAFixedType>> FixedTypes;
+	TMap<FString, TSharedPtr<HLAVariantType>> VariantTypes;
 };

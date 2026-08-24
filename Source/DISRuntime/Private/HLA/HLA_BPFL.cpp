@@ -34,3 +34,38 @@ UHLAValue* UHLA_BPFL::ConvertStructToHLAValue(const FInstancedStruct& Instance)
 
 	return TypeInfo->ToHLAValue(Instance.GetMemory());
 }
+
+UHLAValue* UHLA_BPFL::ConvertDoubleToHLAValue(const double& DoubleVal)
+{
+	UHLAValue* newObj = NewObject<UHLAValue>();
+	newObj->SetFromDouble(DoubleVal);
+	return newObj;
+}
+
+UHLAValue* UHLA_BPFL::ConvertInt64ToHLAValue(const int64& IntVal)
+{
+	UHLAValue* newObj = NewObject<UHLAValue>();
+	newObj->SetFromInt64(IntVal);
+	return newObj;
+}
+
+UHLAValue* UHLA_BPFL::ConvertStringToHLAValue(const FString& StringVal)
+{
+	UHLAValue* newObj = NewObject<UHLAValue>();
+	newObj->SetFromString(StringVal);
+	return newObj;
+}
+
+UHLAValue* UHLA_BPFL::ConvertBoolToHLAValue(const bool& BoolVal)
+{
+	UHLAValue* newObj = NewObject<UHLAValue>();
+	newObj->SetFromBool(BoolVal);
+	return newObj;
+}
+
+UHLAValue* UHLA_BPFL::ConvertUInt64ToHLAValue(const uint64& UIntVal)
+{
+	UHLAValue* newObj = NewObject<UHLAValue>();
+	newObj->SetFromUInt64(UIntVal);
+	return newObj;
+}

@@ -19,11 +19,23 @@ class DISRUNTIME_API UHLA_BPFL : public UBlueprintFunctionLibrary
 	GENERATED_BODY()
 
 public:
-	// UHLAValue -> struct, type known only by FOM name (case 2)
 	UFUNCTION(BlueprintCallable, Category = "HLA")
 	static FInstancedStruct ConvertHLAValueToStruct(const FString& FOMTypeName, UHLAValue* Value);
 
-	// struct -> UHLAValue, type erased via FInstancedStruct (case 3)
 	UFUNCTION(BlueprintCallable, Category = "HLA")
 	static UHLAValue* ConvertStructToHLAValue(const FInstancedStruct& Instance);
+
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	static UHLAValue* ConvertDoubleToHLAValue(const double& DoubleVal);
+
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	static UHLAValue* ConvertInt64ToHLAValue(const int64& IntVal);
+
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	static UHLAValue* ConvertStringToHLAValue(const FString& StringVal);
+
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	static UHLAValue* ConvertBoolToHLAValue(const bool& BoolVal);
+
+	static UHLAValue* ConvertUInt64ToHLAValue(const uint64& UIntVal);
 };

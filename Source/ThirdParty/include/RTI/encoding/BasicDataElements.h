@@ -157,6 +157,7 @@ namespace rti1516_2025
    DEFINE_ENCODING_HELPER_CLASS( HLAinteger32LE, Integer32 )
    DEFINE_ENCODING_HELPER_CLASS( HLAinteger64BE, Integer64 )
    DEFINE_ENCODING_HELPER_CLASS( HLAinteger64LE, Integer64 )
+   DEFINE_ENCODING_HELPER_CLASS( HLAunsignedInteger8, UnsignedInteger8 )
    DEFINE_ENCODING_HELPER_CLASS( HLAunsignedInteger16LE, UnsignedInteger16 )
    DEFINE_ENCODING_HELPER_CLASS( HLAunsignedInteger16BE, UnsignedInteger16 )
    DEFINE_ENCODING_HELPER_CLASS( HLAunsignedInteger32BE, UnsignedInteger32 )

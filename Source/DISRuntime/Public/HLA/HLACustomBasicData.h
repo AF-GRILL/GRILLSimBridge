@@ -92,3 +92,6 @@ public:
 private:
 	StorageType Value;
 };
+
+// Runtime-dispatch counterpart to the template above, for cases where ByteCount/BigEndian/IsSigned aren't known until runtime (e.g. the decoder's registry-fallback path)
+std::unique_ptr<rti1516_2025::DataElement> MakeCustomBasicDataRuntime(size_t ByteCount, bool BigEndian, bool IsSigned, uint64_t Value = 0);

@@ -32,6 +32,7 @@ public:
 	// Sets default values for this component's properties
 	UHLASendComponent();
 
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|HLA Send Component")
 	void UpdateAttributeValues(TMap<FString, UHLAValue*> AttributesToUpdate);
 
 	void ProvideAttributeValueUpdates(const rti1516_2025::AttributeHandleSet& Attributes);

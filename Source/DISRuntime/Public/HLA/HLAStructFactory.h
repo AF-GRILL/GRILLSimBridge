@@ -8,6 +8,10 @@
 //Forward declarations
 class UHLAValue;
 class FHLAEncodedElement;
+namespace rti1516_2025
+{
+	class VariableLengthData;
+}
 
 struct FHLAStructTypeInfo
 {
@@ -15,6 +19,7 @@ struct FHLAStructTypeInfo
 	void (*AssignFromValue)(void* StructInstance, UHLAValue* Value) = nullptr;
 	UHLAValue* (*ToHLAValue)(const void* StructInstance) = nullptr;
 	FHLAEncodedElement(*FormEncodedElement)(const void* StructInstance) = nullptr;
+	rti1516_2025::VariableLengthData(*Encode)(const void* StructInstance) = nullptr;
 };
 
 UCLASS()

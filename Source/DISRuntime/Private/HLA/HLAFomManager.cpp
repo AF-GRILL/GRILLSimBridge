@@ -1,6 +1,10 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 #include "HLA/HLAFomManager.h"
+#include "RTI/encoding/DataElement.h"
+#include "RTI/encoding/BasicDataElements.h"
+#include "RTI/encoding/HLAopaqueData.h"
+#include <functional>
 
 DEFINE_LOG_CATEGORY(LogFomManager);
 
@@ -12,7 +16,10 @@ HLAFomManager::HLAFomManager()
 
 void HLAFomManager::InitializeBasicDataTypes()
 {
-	auto add = [&](FString name, HLAPrimitiveType primitiveType, HLASemantic semantic, int bitSize, bool bigEndian)
+	auto add = [&](FString name, HLAPrimitiveType primitiveType, HLASemantic semantic, int bitSize, bool bigEndian,
+		std::function<std::unique_ptr<rti1516_2025::DataElement>()> createDataElement,
+		std::function<std::unique_ptr<rti1516_2025::DataElement>(const HLADataElementValue&)> createFromValue,
+		std::function<HLADataElementValue(const rti1516_2025::DataElement&)> extractValue)
 		{
 			HLABasicType newType;
 			newType.Name = name;
@@ -20,94 +27,253 @@ void HLAFomManager::InitializeBasicDataTypes()
 			newType.BigEndian = bigEndian;
 			newType.PrimitiveType = primitiveType;
 			newType.Semantic = semantic;
-			newType.IsFomType = false;
+			newType.DataElementClassName = FString::Printf(TEXT("rti1516_2025::%s"), *name);
+			newType.CreateDataElement = std::move(createDataElement);
+			newType.CreateDataElementFromValue = std::move(createFromValue);
+			newType.ExtractValueFromDataElement = std::move(extractValue);
 
-			Registry->BasicTypes.Add(name, newType);
+			Registry->BasicTypes.Add(name, MakeShared<HLABasicType>(newType));
 		};
 
-	add("HLAfloat32BE", HLAPrimitiveType::FLOAT, HLASemantic::NONE, 32, true);
-	add("HLAfloat32LE", HLAPrimitiveType::FLOAT, HLASemantic::NONE, 32, false);
-	add("HLAfloat64BE", HLAPrimitiveType::DOUBLE, HLASemantic::NONE, 64, true);
-	add("HLAfloat64LE", HLAPrimitiveType::DOUBLE, HLASemantic::NONE, 64, false);
+	add("HLAfloat32BE", HLAPrimitiveType::FLOAT, HLASemantic::NONE, 32, true,
+		[] { return std::make_unique<rti1516_2025::HLAfloat32BE>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAfloat32BE>(static_cast<float>(CoerceDouble(v))); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<double>(static_cast<const rti1516_2025::HLAfloat32BE&>(e).get()); });
+	add("HLAfloat32LE", HLAPrimitiveType::FLOAT, HLASemantic::NONE, 32, false,
+		[] { return std::make_unique<rti1516_2025::HLAfloat32LE>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAfloat32LE>(static_cast<float>(CoerceDouble(v))); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<double>(static_cast<const rti1516_2025::HLAfloat32LE&>(e).get()); });
+	add("HLAfloat64BE", HLAPrimitiveType::DOUBLE, HLASemantic::NONE, 64, true,
+		[] { return std::make_unique<rti1516_2025::HLAfloat64BE>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAfloat64BE>(CoerceDouble(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<double>(static_cast<const rti1516_2025::HLAfloat64BE&>(e).get()); });
+	add("HLAfloat64LE", HLAPrimitiveType::DOUBLE, HLASemantic::NONE, 64, false,
+		[] { return std::make_unique<rti1516_2025::HLAfloat64LE>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAfloat64LE>(CoerceDouble(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<double>(static_cast<const rti1516_2025::HLAfloat64LE&>(e).get()); });
 
-	add("HLAinteger16BE", HLAPrimitiveType::INT16, HLASemantic::NONE, 16, true);
-	add("HLAinteger16LE", HLAPrimitiveType::INT16, HLASemantic::NONE, 16, false);
-	add("HLAinteger32BE", HLAPrimitiveType::INT32, HLASemantic::NONE, 32, true);
-	add("HLAinteger32LE", HLAPrimitiveType::INT32, HLASemantic::NONE, 32, false);
-	add("HLAinteger64BE", HLAPrimitiveType::INT64, HLASemantic::NONE, 64, true);
-	add("HLAinteger64LE", HLAPrimitiveType::INT64, HLASemantic::NONE, 64, false);
+	add("HLAinteger16BE", HLAPrimitiveType::INT16, HLASemantic::NONE, 16, true,
+		[] { return std::make_unique<rti1516_2025::HLAinteger16BE>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAinteger16BE>(CoerceInt(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<int64_t>(static_cast<const rti1516_2025::HLAinteger16BE&>(e).get()); });
+	add("HLAinteger16LE", HLAPrimitiveType::INT16, HLASemantic::NONE, 16, false,
+		[] { return std::make_unique<rti1516_2025::HLAinteger16LE>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAinteger16LE>(CoerceInt(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<int64_t>(static_cast<const rti1516_2025::HLAinteger16LE&>(e).get()); });
+	add("HLAinteger32BE", HLAPrimitiveType::INT32, HLASemantic::NONE, 32, true,
+		[] { return std::make_unique<rti1516_2025::HLAinteger32BE>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAinteger32BE>(CoerceInt(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<int64_t>(static_cast<const rti1516_2025::HLAinteger32BE&>(e).get()); });
+	add("HLAinteger32LE", HLAPrimitiveType::INT32, HLASemantic::NONE, 32, false,
+		[] { return std::make_unique<rti1516_2025::HLAinteger32LE>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAinteger32LE>(CoerceInt(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<int64_t>(static_cast<const rti1516_2025::HLAinteger32LE&>(e).get()); });
+	add("HLAinteger64BE", HLAPrimitiveType::INT64, HLASemantic::NONE, 64, true,
+		[] { return std::make_unique<rti1516_2025::HLAinteger64BE>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAinteger64BE>(CoerceInt(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<int64_t>(static_cast<const rti1516_2025::HLAinteger64BE&>(e).get()); });
+	add("HLAinteger64LE", HLAPrimitiveType::INT64, HLASemantic::NONE, 64, false,
+		[] { return std::make_unique<rti1516_2025::HLAinteger64LE>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAinteger64LE>(CoerceInt(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<int64_t>(static_cast<const rti1516_2025::HLAinteger64LE&>(e).get()); });
 
-	add("HLAunsignedInteger8", HLAPrimitiveType::UINT8, HLASemantic::NONE, 8, false);
-	add("HLAunsignedInteger16BE", HLAPrimitiveType::UINT16, HLASemantic::NONE, 16, true);
-	add("HLAunsignedInteger16LE", HLAPrimitiveType::UINT16, HLASemantic::NONE, 16, false);
-	add("HLAunsignedInteger32BE", HLAPrimitiveType::UINT32, HLASemantic::NONE, 32, true);
-	add("HLAunsignedInteger32LE", HLAPrimitiveType::UINT32, HLASemantic::NONE, 32, false);
-	add("HLAunsignedInteger64BE", HLAPrimitiveType::UINT64, HLASemantic::NONE, 64, true);
-	add("HLAunsignedInteger64LE", HLAPrimitiveType::UINT64, HLASemantic::NONE, 64, false);
+	add("HLAunsignedInteger8", HLAPrimitiveType::UINT8, HLASemantic::NONE, 8, false,
+		[] { return std::make_unique<rti1516_2025::HLAunsignedInteger8>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAunsignedInteger8>(CoerceUInt(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<uint64_t>(static_cast<const rti1516_2025::HLAunsignedInteger8&>(e).get()); });
+	add("HLAunsignedInteger16BE", HLAPrimitiveType::UINT16, HLASemantic::NONE, 16, true,
+		[] { return std::make_unique<rti1516_2025::HLAunsignedInteger16BE>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAunsignedInteger16BE>(CoerceUInt(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<uint64_t>(static_cast<const rti1516_2025::HLAunsignedInteger16BE&>(e).get()); });
+	add("HLAunsignedInteger16LE", HLAPrimitiveType::UINT16, HLASemantic::NONE, 16, false,
+		[] { return std::make_unique<rti1516_2025::HLAunsignedInteger16LE>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAunsignedInteger16LE>(CoerceUInt(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<uint64_t>(static_cast<const rti1516_2025::HLAunsignedInteger16LE&>(e).get()); });
+	add("HLAunsignedInteger32BE", HLAPrimitiveType::UINT32, HLASemantic::NONE, 32, true,
+		[] { return std::make_unique<rti1516_2025::HLAunsignedInteger32BE>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAunsignedInteger32BE>(CoerceUInt(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<uint64_t>(static_cast<const rti1516_2025::HLAunsignedInteger32BE&>(e).get()); });
+	add("HLAunsignedInteger32LE", HLAPrimitiveType::UINT32, HLASemantic::NONE, 32, false,
+		[] { return std::make_unique<rti1516_2025::HLAunsignedInteger32LE>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAunsignedInteger32LE>(CoerceUInt(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<uint64_t>(static_cast<const rti1516_2025::HLAunsignedInteger32LE&>(e).get()); });
+	add("HLAunsignedInteger64BE", HLAPrimitiveType::UINT64, HLASemantic::NONE, 64, true,
+		[] { return std::make_unique<rti1516_2025::HLAunsignedInteger64BE>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAunsignedInteger64BE>(CoerceUInt(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<uint64_t>(static_cast<const rti1516_2025::HLAunsignedInteger64BE&>(e).get()); });
+	add("HLAunsignedInteger64LE", HLAPrimitiveType::UINT64, HLASemantic::NONE, 64, false,
+		[] { return std::make_unique<rti1516_2025::HLAunsignedInteger64LE>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAunsignedInteger64LE>(CoerceUInt(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<uint64_t>(static_cast<const rti1516_2025::HLAunsignedInteger64LE&>(e).get()); });
 
-	add("HLAoctet", HLAPrimitiveType::UINT8, HLASemantic::OCTET, 8, true);
-	add("HLAoctetPairBE", HLAPrimitiveType::UINT16, HLASemantic::OCTET, 16, true);
-	add("HLAoctetPairLE", HLAPrimitiveType::UINT16, HLASemantic::OCTET, 16, false);
+	add("HLAoctet", HLAPrimitiveType::UINT8, HLASemantic::OCTET, 8, true,
+		[] { return std::make_unique<rti1516_2025::HLAoctet>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAoctet>(CoerceUInt(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { static_cast<uint64_t>(static_cast<unsigned char>(static_cast<const rti1516_2025::HLAoctet&>(e).get())); });
+	add("HLAoctetPairBE", HLAPrimitiveType::UINT16, HLASemantic::OCTET, 16, true,
+		[] { return std::make_unique<rti1516_2025::HLAoctetPairBE>(); },
+		[](const HLADataElementValue& v)
+		{
+			uint16_t Val = static_cast<uint16_t>(CoerceUInt(v));
+			rti1516_2025::OctetPair Pair(static_cast<rti1516_2025::Octet>((Val >> 8) & 0xFF), static_cast<rti1516_2025::Octet>(Val & 0xFF));
+			return std::make_unique<rti1516_2025::HLAoctetPairBE>(Pair);
+		},
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue
+		{
+			const auto& Pair = static_cast<const rti1516_2025::HLAoctetPairBE&>(e).get();
+			return static_cast<uint64_t>((static_cast<uint16_t>(Pair.first) << 8) | static_cast<uint16_t>(Pair.second));
+		});
+	add("HLAoctetPairLE", HLAPrimitiveType::UINT16, HLASemantic::OCTET, 16, false,
+		[] { return std::make_unique<rti1516_2025::HLAoctetPairLE>(); },
+		[](const HLADataElementValue& v)
+		{
+			uint16_t Val = static_cast<uint16_t>(CoerceUInt(v));
+			rti1516_2025::OctetPair Pair(static_cast<rti1516_2025::Octet>(Val & 0xFF), static_cast<rti1516_2025::Octet>((Val >> 8) & 0xFF));
+			return std::make_unique<rti1516_2025::HLAoctetPairLE>(Pair);
+		},
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue
+		{
+			const auto& Pair = static_cast<const rti1516_2025::HLAoctetPairLE&>(e).get();
+			return static_cast<uint64_t>((static_cast<uint16_t>(Pair.first)) | static_cast<uint16_t>(Pair.second) << 8);
+		});
 }
 
 void HLAFomManager::InitializeSimpleDataTypes()
 {
-	auto add = [&](FString name, FString representation)
+	auto add = [&](FString name, FString representation, HLASemantic semantic,
+		std::function<std::unique_ptr<rti1516_2025::DataElement>()> createDataElement = {},
+		std::function<std::unique_ptr<rti1516_2025::DataElement>(const HLADataElementValue&)> createFromValue = {},
+		std::function<HLADataElementValue(const rti1516_2025::DataElement&)> extractValue = {})
 		{
 			HLASimpleType newType;
 			newType.Name = name;
+			newType.DataElementClassName = (createDataElement) ? FString::Printf(TEXT("rti1516_2025::%s"), *name) : TEXT("");
+			newType.CreateDataElement = std::move(createDataElement);
+			newType.CreateDataElementFromValue = std::move(createFromValue);
+			newType.ExtractValueFromDataElement = std::move(extractValue);
 
 			if (const auto& basicData = Registry->BasicTypes.Find(representation); basicData)
 			{
-				newType.Representation = *basicData;
+				newType.Representation = *basicData->Get();
+				newType.Representation.Semantic = semantic;
 			}
 
-			Registry->SimpleTypes.Add(name, newType);
+			Registry->SimpleTypes.Add(name, MakeShared<HLASimpleType>(newType));
 		};
 
-	add("HLAbyte", "HLAoctet");
-	add("HLAASCIIchar", "HLAoctet");
-	add("HLAunicodeChar", "HLAoctetPairBE");
-	add("HLAinteger64Time", "HLAinteger64BE");
-	add("HLAfloat64Time", "HLAfloat64BE");
+	add("HLAbyte", "HLAoctet", HLASemantic::OCTET,
+		[] { return std::make_unique<rti1516_2025::HLAbyte>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAbyte>(CoerceUInt(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<uint64_t>(static_cast<const rti1516_2025::HLAbyte&>(e).get()); });
+	add("HLAASCIIchar", "HLAoctet", HLASemantic::CHAR,
+		[] { return std::make_unique<rti1516_2025::HLAASCIIchar>(); },
+		[](const HLADataElementValue& v)
+		{
+			FString Str = CoerceString(v);
+			char C = (Str.Len() > 0) ? static_cast<char>(Str[0]) : '\0';
+			return std::make_unique<rti1516_2025::HLAASCIIchar>(C);
+		},
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue
+		{
+			char C = static_cast<const rti1516_2025::HLAASCIIchar&>(e).get();
+			return FString::Chr(static_cast<TCHAR>(C));
+		});
+	add("HLAunicodeChar", "HLAoctetPairBE", HLASemantic::WCHAR,
+		[] { return std::make_unique<rti1516_2025::HLAunicodeChar>(); },
+		[](const HLADataElementValue& v)
+		{
+			FString Str = CoerceString(v);
+			wchar_t C = (Str.Len() > 0) ? static_cast<wchar_t>(Str[0]) : L'\0';
+			return std::make_unique<rti1516_2025::HLAunicodeChar>(C);
+		},
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue
+		{
+			wchar_t C = static_cast<const rti1516_2025::HLAunicodeChar&>(e).get();
+			return FString::Chr(static_cast<TCHAR>(C));
+		});
+	add("HLAinteger64Time", "HLAinteger64BE", HLASemantic::NONE);
+	add("HLAfloat64Time", "HLAfloat64BE", HLASemantic::NONE);
 }
 
 void HLAFomManager::InitializeEnumDataTypes()
 {
-	auto add = [&](FString name, FString representation, TMap<int, FString> enumEntries)
+	auto add = [&](FString name, FString representation, TMap<int, FString> enumEntries,
+		std::function<std::unique_ptr<rti1516_2025::DataElement>()> createDataElement,
+		std::function<std::unique_ptr<rti1516_2025::DataElement>(const HLADataElementValue&)> createFromValue,
+		std::function<HLADataElementValue(const rti1516_2025::DataElement&)> extractValue)
 		{
 			HLAEnumType newType;
 			newType.Name = name;
+			newType.DataElementClassName = FString::Printf(TEXT("rti1516_2025::%s"), *name);
+			newType.CreateDataElement = std::move(createDataElement);
+			newType.CreateDataElementFromValue = std::move(createFromValue);
+			newType.ExtractValueFromDataElement = std::move(extractValue);
 
 			if (const auto& basicData = Registry->BasicTypes.Find(representation); basicData)
 			{
-				newType.Representation = *basicData;
+				newType.Representation = *basicData->Get();
 			}
 
 			newType.EnumEntries = enumEntries;
 
-			Registry->EnumTypes.Add(name, newType);
+			Registry->EnumTypes.Add(name, MakeShared<HLAEnumType>(newType));
 		};
 
-	add("HLAboolean", "HLAinteger32BE", TMap<int, FString>{{0, "HLAfalse"}, { 1, "HLAtrue" }});
+	add("HLAboolean", "HLAinteger32BE", TMap<int, FString>{{0, "HLAfalse"}, { 1, "HLAtrue" }},
+		[] { return std::make_unique<rti1516_2025::HLAboolean>(); },
+		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAboolean>(CoerceBool(v)); },
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<const rti1516_2025::HLAboolean&>(e).get(); });
 }
 
 void HLAFomManager::InitializeArrayDataTypes()
 {
-	auto add = [&](FString name, FString dataType, bool isVariableArray, uint32_t arrayCardinality = 0)
+	auto add = [&](FString name, FString dataType, bool isVariableArray,
+		std::function<std::unique_ptr<rti1516_2025::DataElement>()> createDataElement = {},
+		std::function<std::unique_ptr<rti1516_2025::DataElement>(const HLADataElementValue&)> createFromValue = {},
+		std::function<HLADataElementValue(const rti1516_2025::DataElement&)> extractValue = {}, uint32_t arrayCardinality = 0)
 		{
 			HLAArrayType newType;
 			newType.Name = name;
 			newType.DataType = dataType;
 			newType.IsVariableArray = isVariableArray;
 			newType.FixedArrayCardinality = arrayCardinality;
+			newType.DataElementClassName = (createDataElement) ? FString::Printf(TEXT("rti1516_2025::%s"), *name) : TEXT("");
+			newType.CreateDataElement = std::move(createDataElement);
+			newType.CreateDataElementFromValue = std::move(createFromValue);
+			newType.ExtractValueFromDataElement = std::move(extractValue);
 
-			Registry->ArrayTypes.Add(name, newType);
+			Registry->ArrayTypes.Add(name, MakeShared<HLAArrayType>(newType));
 		};
 
-	add("HLAASCIIstring", "HLAASCIIchar", true);
-	add("HLAunicodeString", "HLAunicodeChar", true);
-	add("HLAopaqueData", "HLAbyte", true);
+	add("HLAASCIIstring", "HLAASCIIchar", true,
+		[] { return std::make_unique<rti1516_2025::HLAASCIIstring>(); },
+		[](const HLADataElementValue& v)
+		{
+			FString Str = CoerceString(v);
+			return std::make_unique<rti1516_2025::HLAASCIIstring>(std::string(TCHAR_TO_UTF8(*Str)));
+		},
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return UTF8_TO_TCHAR(static_cast<const rti1516_2025::HLAASCIIstring&>(e).get().c_str()); });
+	add("HLAunicodeString", "HLAunicodeChar", true,
+		[] { return std::make_unique<rti1516_2025::HLAunicodeString>(); },
+		[](const HLADataElementValue& v)
+		{
+			FString Str = CoerceString(v);
+			return std::make_unique<rti1516_2025::HLAunicodeString>(std::wstring(*Str));
+		},
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return FString(static_cast<const rti1516_2025::HLAunicodeString&>(e).get().c_str()); });
+	add("HLAopaqueData", "HLAbyte", true,
+		[] { return std::make_unique<rti1516_2025::HLAopaqueData>(); },
+		[](const HLADataElementValue& v)
+		{
+			TArray<uint8> Bytes = CoerceBytes(v);
+			return std::make_unique<rti1516_2025::HLAopaqueData>(reinterpret_cast<const rti1516_2025::Octet*>(Bytes.GetData()), Bytes.Num());
+		},
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue
+		{
+			const auto& Opaque = static_cast<const rti1516_2025::HLAopaqueData&>(e);
+			const auto* Bytes = reinterpret_cast<const uint8*>(Opaque.get());
+			return TArray<uint8>(Bytes, static_cast<int32>(Opaque.dataLength()));
+		});
 	add("HLAtoken", "HLAbyte", false);
 }
 
@@ -213,7 +379,7 @@ bool HLAFomManager::ParseFomObjects(const pugi::xml_node& StartNode, const FStri
 		newObject.Attributes.Add(newAttribute.Name, newAttribute);
 	}
 
-	Registry->Objects.Add(updatedFullName, newObject);
+	Registry->Objects.Add(updatedFullName, MakeShared<HLAObject>(newObject));
 
 	//Recurse into children
 	for (pugi::xml_node childObjectClass : StartNode.children("objectClass"))
@@ -283,12 +449,12 @@ void HLAFomManager::ParseBasicDataPrimitiveAndSemanticTypes(const HLABasicType& 
 	else if (nodeName.Contains("ascii"))
 	{
 		PrimitiveType = HLAPrimitiveType::UINT8;
-		SemanticType = HLASemantic::NONE;
+		SemanticType = HLASemantic::CHAR;
 	}
 	else if (nodeName.Contains("unicode"))
 	{
 		PrimitiveType = HLAPrimitiveType::UINT16;
-		SemanticType = HLASemantic::NONE;
+		SemanticType = HLASemantic::WCHAR;
 	}
 	else if (nodeName.Contains("boolean"))
 	{
@@ -321,9 +487,8 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 		newType.BitSize = basicRecordNode.child("size").text().as_int();
 		newType.BigEndian = FString(basicRecordNode.child("endian").text().get()) == "Big";
 		ParseBasicDataPrimitiveAndSemanticTypes(newType, newType.PrimitiveType, newType.Semantic);
-		newType.IsFomType = true;
 
-		Registry->BasicTypes.Add(newType.Name, newType);
+		Registry->BasicTypes.Add(newType.Name, MakeShared<HLABasicType>(newType));
 	}
 
 	//simpleDataTypes
@@ -343,14 +508,14 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 
 		if (const auto& basicData = Registry->BasicTypes.Find(representation); basicData)
 		{
-			newType.Representation = *basicData;
+			newType.Representation = *basicData->Get();
 		}
 		else
 		{
 			UE_LOG(LogFomManager, Error, TEXT("Could not find Basic Type %s for Simple Record %s in given FOM XML."), *representation, *newType.Name);
 		}
 
-		Registry->SimpleTypes.Add(newType.Name, newType);
+		Registry->SimpleTypes.Add(newType.Name, MakeShared<HLASimpleType>(newType));
 	}
 
 	//enumeratedDataTypes
@@ -370,7 +535,7 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 
 		if (const auto& basicData = Registry->BasicTypes.Find(representation); basicData)
 		{
-			newType.Representation = *basicData;
+			newType.Representation = *basicData->Get();
 		}
 		else
 		{
@@ -393,7 +558,7 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 			newType.EnumEntries.Add(value, name);
 		}
 
-		Registry->EnumTypes.Add(newType.Name, newType);
+		Registry->EnumTypes.Add(newType.Name, MakeShared<HLAEnumType>(newType));
 	}
 
 	//arrayDataTypes
@@ -416,7 +581,7 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 			newType.FixedArrayCardinality = static_cast<uint32_t>(arrayRecordNode.child("cardinality").text().as_uint());
 		}
 
-		Registry->ArrayTypes.Add(newType.Name, newType);
+		Registry->ArrayTypes.Add(newType.Name, MakeShared<HLAArrayType>(newType));
 	}
 
 	//fixedRecordDataTypes
@@ -440,10 +605,10 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 				fieldNode.child("dataType").text().get()
 			};
 
-			newType.Fields.push_back(newField);
+			newType.Fields.Add(newField);
 		}
 
-		Registry->FixedTypes.Add(newType.Name, newType);
+		Registry->FixedTypes.Add(newType.Name, MakeShared<HLAFixedType>(newType));
 	}
 
 	//variantRecordDataTypes
@@ -489,7 +654,7 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 			}
 		}
 
-		Registry->VariantTypes.Add(newType.Name, newType);
+		Registry->VariantTypes.Add(newType.Name, MakeShared<HLAVariantType>(newType));
 	}
 
 	return allDataFullyParsed;
@@ -527,7 +692,7 @@ bool HLAFomManager::ParseFomInteractions(const pugi::xml_node& StartNode, const 
 		newInteraction.Parameters.Add(newParameter.Name, newParameter);
 	}
 
-	Registry->Interactions.Add(updatedFullName, newInteraction);
+	Registry->Interactions.Add(updatedFullName, MakeShared<HLAInteraction>(newInteraction));
 
 	bool allDataFullyParsed = true;
 

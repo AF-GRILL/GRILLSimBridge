@@ -22,10 +22,7 @@ void UHLAFederateSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 
 	FomManager = &FDISRuntimeModule::Get().GetFomManager();
-	if (FomManager->Registry)
-	{
-		Decoder = new HLATypeDecoder(*FomManager->Registry);
-	}
+	Decoder = new HLATypeDecoder();
 }
 
 void UHLAFederateSubsystem::Deinitialize()
@@ -122,7 +119,7 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 	ObjectHandleClassMap.Add(objectHandle, AssociatedActor);
 
 	//Load object info from the registry
-	auto objectRegistryEntry = FomManager->Registry->Objects.Find(*RtiObjectClassName);
+	auto objectRegistryEntry = FomManager->GetRegistry().Objects.Find(*RtiObjectClassName);
 
 	//Get all attribute handles that need subscribed to
 	AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
@@ -145,7 +142,7 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 		//Look up attribute in registry and store in map for future decoding 
 		if (objectRegistryEntry)
 		{
-			if (const auto& attributeRegistryEntry = objectRegistryEntry->Attributes.Find(*attributeName); attributeRegistryEntry)
+			if (const auto& attributeRegistryEntry = objectRegistryEntry->Get()->Attributes.Find(*attributeName); attributeRegistryEntry)
 			{
 				AttributeHandleMap.Add(newAttributeHandle, *attributeRegistryEntry);
 			}
@@ -194,7 +191,7 @@ void UHLAFederateSubsystem::AddInteractionParameterMapping(FString InteractionCl
 	}
 
 	//Load interaction info from the registry
-	auto interactionRegistryEntry = FomManager->Registry->Interactions.Find(*InteractionClassName);
+	auto interactionRegistryEntry = FomManager->GetRegistry().Interactions.Find(*InteractionClassName);
 
 	for (const FString& parameterName : ParametersToSubscribeTo)
 	{
@@ -214,9 +211,9 @@ void UHLAFederateSubsystem::AddInteractionParameterMapping(FString InteractionCl
 		//Look up interaction parameter in registry and store in map for future decoding 
 		if (interactionRegistryEntry)
 		{
-			InteractionHandleMap.Add(interactionHandle, *interactionRegistryEntry);
+			InteractionHandleMap.Add(interactionHandle, *interactionRegistryEntry->Get());
 
-			if (const auto& parameterRegistryEntry = interactionRegistryEntry->Parameters.Find(*parameterName); parameterRegistryEntry)
+			if (const auto& parameterRegistryEntry = interactionRegistryEntry->Get()->Parameters.Find(*parameterName); parameterRegistryEntry)
 			{
 				ParameterHandleMap.Add(newParameterHandle, *parameterRegistryEntry);
 			}
@@ -272,7 +269,7 @@ void UHLAFederateSubsystem::HandleAttributeUpdate(const ObjectInstanceHandle& Ob
 			{
 				const HLAObjectAttribute& attributeRegistryEntry = AttributeHandleMap.FindRef(AttributeToUpdate);
 
-				UHLAValue* decodedAttribute = Decoder->DecodeAttribute(attributeRegistryEntry, UpdatedValue);
+				UHLAValue* decodedAttribute = Decoder->FindAndDecodeDataType(FomManager->GetRegistry(), attributeRegistryEntry.DataType, UpdatedValue);
 
 				HLAComponent->HandleAttributeUpdate(AttributeToUpdate, attributeRegistryEntry.Name, decodedAttribute);
 			}
@@ -316,7 +313,7 @@ TMap<FString, UHLAValue*> UHLAFederateSubsystem::DecodeInteractionParameters(con
 
 			const HLAInteractionParameter& parameterRegistryEntry = ParameterHandleMap.FindRef(pHandle);
 
-			UHLAValue* decodedInteraction = Decoder->DecodeParameter(parameterRegistryEntry, pData);
+			UHLAValue* decodedInteraction = Decoder->FindAndDecodeDataType(FomManager->GetRegistry(), parameterRegistryEntry.DataType, pData);
 			interactionParameterValues.Add(parameterRegistryEntry.Name, decodedInteraction);
 		}
 		catch (std::runtime_error er)

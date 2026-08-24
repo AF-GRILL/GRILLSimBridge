@@ -22,7 +22,7 @@ public:
 	bool LoadFomXmlIntoRegistry(const FString& FomFullFilePath);
 	void GenerateFomCode(const FString& FomFullFilePath);
 
-	std::unique_ptr<HLATypeRegistry> Registry;
+	const HLATypeRegistry& GetRegistry() const { return *Registry; }
 
 private:
 	void InitializeBasicDataTypes();
@@ -36,4 +36,5 @@ private:
 	void ParseBasicDataPrimitiveAndSemanticTypes(const HLABasicType& BasicDataNode, HLAPrimitiveType& PrimitiveType, HLASemantic& SemanticType);
 
 	std::unique_ptr<HLACodeGenerator> CodeGenerator;
+	std::unique_ptr<HLATypeRegistry> Registry;
 };

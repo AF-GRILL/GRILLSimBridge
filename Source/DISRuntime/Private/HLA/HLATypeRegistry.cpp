@@ -15,27 +15,27 @@ const HLABaseType& HLATypeRegistry::FindDataType(const FString& DataTypeToFind) 
 {
 	if (const auto& basicTypeRegistryEntry = BasicTypes.Find(DataTypeToFind); basicTypeRegistryEntry)
 	{
-		return *basicTypeRegistryEntry;
+		return *basicTypeRegistryEntry->Get();
 	}
 	else if (const auto& simpleTypeRegistryEntry = SimpleTypes.Find(DataTypeToFind); simpleTypeRegistryEntry)
 	{
-		return *simpleTypeRegistryEntry;
+		return *simpleTypeRegistryEntry->Get();
 	}
 	else if (const auto& enumTypeRegistryEntry = EnumTypes.Find(DataTypeToFind); enumTypeRegistryEntry)
 	{
-		return *enumTypeRegistryEntry;
+		return *enumTypeRegistryEntry->Get();
 	}
 	else if (const auto& arrayTypeRegistryEntry = ArrayTypes.Find(DataTypeToFind); arrayTypeRegistryEntry)
 	{
-		return *arrayTypeRegistryEntry;
+		return *arrayTypeRegistryEntry->Get();
 	}
 	else if (const auto& fixedTypeRegistryEntry = FixedTypes.Find(DataTypeToFind); fixedTypeRegistryEntry)
 	{
-		return *fixedTypeRegistryEntry;
+		return *fixedTypeRegistryEntry->Get();
 	}
 	else if (const auto& variantTypeRegistryEntry = VariantTypes.Find(DataTypeToFind); variantTypeRegistryEntry)
 	{
-		return *variantTypeRegistryEntry;
+		return *variantTypeRegistryEntry->Get();
 	}
 	else
 	{

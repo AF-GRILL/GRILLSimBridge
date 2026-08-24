@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "HLADataElementValue.h"
 #include "HLAValue.generated.h"
 
 UCLASS(BlueprintType)
@@ -13,46 +14,61 @@ class DISRUNTIME_API UHLAValue : public UObject
 public:
 
 	UFUNCTION(BlueprintPure, Category = "HLA|Value")
-	bool AsBool() const
-	{
-		return NumericValue != 0;
-	};
+	bool AsBool() const { return CoerceBool(Value); };
 
 	UFUNCTION(BlueprintPure, Category = "HLA|Value")
-	uint8 AsUInt8() const
-	{
-		return NumericValue;
-	};
+	uint8 AsUInt8() const { return static_cast<uint8>(CoerceUInt(Value)); };
+
+	uint64 AsUInt64() const { return CoerceUInt(Value); }
 
 	UFUNCTION(BlueprintPure, Category = "HLA|Value")
-	int32 AsInt32() const
-	{
-		return NumericValue;
-	};
+	int32 AsInt32() const { return static_cast<int32>(CoerceInt(Value)); };
 
 	UFUNCTION(BlueprintPure, Category = "HLA|Value")
-	int64 AsInt64() const
-	{
-		return NumericValue;
-	};
+	int64 AsInt64() const { return CoerceInt(Value); };
 
 	UFUNCTION(BlueprintPure, Category = "HLA|Value")
-	float AsFloat() const
-	{
-		return NumericValue;
-	};
+	float AsFloat() const { return static_cast<float>(CoerceDouble(Value)); };
 
 	UFUNCTION(BlueprintPure, Category = "HLA|Value")
-	double AsDouble() const
-	{
-		return NumericValue;
-	};
+	double AsDouble() const { return CoerceDouble(Value); };
 
 	UFUNCTION(BlueprintPure, Category = "HLA|Value")
-	FString AsString() const
+	FString AsString() const { return CoerceString(Value); };
+
+	UFUNCTION(BlueprintPure, Category = "HLA|Value")
+	TArray<uint8> AsBytes() const
 	{
-		return StringValue;
-	};
+		TArray<uint8> returnBytes;
+		for (auto& element : ArrayElements)
+		{
+			returnBytes.Add(element->AsUInt8());
+		}
+		return returnBytes;
+	}
+
+	void SetFromDataElementValue(HLADataElementValue InValue) { Value = InValue; }
+
+	void SetFromUInt64(uint64_t InValue) { Value = InValue; }
+
+	void SetFromInt64(int64_t InValue) { Value = InValue; }
+
+	void SetFromDouble(double InValue) { Value = InValue; }
+
+	void SetFromString(const FString& InValue) { Value = InValue; }
+
+	void SetFromBool(bool InValue) { Value = InValue; }
+
+	void SetFromBytes(const TArray<uint8>& InValue)
+	{
+		ArrayElements.Empty();
+		for (auto& value : InValue)
+		{
+			UHLAValue* newValue = NewObject<UHLAValue>();
+			newValue->SetFromUInt64(value);
+			ArrayElements.Add(newValue);
+		}
+	}
 
 	UFUNCTION(BlueprintPure, Category = "HLA|Value")
 	UHLAValue* GetField(const FString& FieldName, bool& bSuccess) const
@@ -81,19 +97,10 @@ public:
 	};
 
 	UFUNCTION(BlueprintPure, Category = "HLA|Value")
-	FString AsEnumName() const
-	{
-		return EnumTypeName;
-	};
-
-	UFUNCTION(BlueprintPure, Category = "HLA|Value")
 	int32 AsEnumValue() const
 	{
 		return AsInt32();
 	}
-
-	double NumericValue = 0.0;
-	FString StringValue;
 
 	UPROPERTY()
 	TArray<UHLAValue*> ArrayElements;
@@ -101,6 +108,6 @@ public:
 	UPROPERTY()
 	TMap<FString, UHLAValue*> StructFields;
 
-	UPROPERTY()
-	FString EnumTypeName;
+private:
+	HLADataElementValue Value;
 };

@@ -2,9 +2,11 @@
 
 #pragma once
 
-#include <string>
-#include <vector>
+#include <functional>
 #include <unordered_map>
+
+#include "HLADataElementValue.h"
+#include "RTI/encoding/DataElement.h"
 
 enum class HLASemantic
 {
@@ -88,6 +90,10 @@ struct HLAVariantAlternative
 struct HLABaseType
 {
 	FString Name;
+	FString DataElementClassName;
+	std::function<std::unique_ptr<rti1516_2025::DataElement>()> CreateDataElement;
+	std::function<std::unique_ptr<rti1516_2025::DataElement>(const HLADataElementValue&)> CreateDataElementFromValue;
+	std::function<HLADataElementValue(const rti1516_2025::DataElement&)> ExtractValueFromDataElement;
 
 	HLABaseType() : TypeKind(HLATypeKind::UNKNOWN) {}
 
@@ -105,7 +111,6 @@ struct HLABasicType : HLABaseType
 	bool BigEndian;
 	HLAPrimitiveType PrimitiveType;
 	HLASemantic Semantic;
-	bool IsFomType;
 
 	HLABasicType() : HLABaseType(HLATypeKind::BASIC) {}
 
@@ -146,7 +151,7 @@ struct HLAArrayType : HLABaseType
 
 struct HLAFixedType : HLABaseType
 {
-	std::vector<HLAFixedField> Fields;
+	TArray<HLAFixedField> Fields;
 
 	HLAFixedType() : HLABaseType(HLATypeKind::FIXED_RECORD) {}
 };

@@ -50,11 +50,8 @@ struct FSignalPDU : public FRadioCommunicationsFamilyPDU
 		Samples = SignalPDUIn.getSamples();
 
 		Data.Empty();
-		const auto& data = SignalPDUIn.getData();
-		for (const auto& dataElement : data)
-		{
-			Data.Add(dataElement);
-		}
+		const std::vector<uint8_t>& inData = SignalPDUIn.getData();
+		Data.Append(inData.data(), static_cast<int32>(inData.size()));
 	}
 
 	void ToOpenDIS(DIS::SignalPdu& SignalPDUOut)
@@ -72,6 +69,7 @@ struct FSignalPDU : public FRadioCommunicationsFamilyPDU
 			outData.push_back(param);
 		}
 		SignalPDUOut.setData(outData);
+		SignalPDUOut.setDataLength(static_cast<short>(Data.Num() * 8));
 	}
 
 	virtual TArray<uint8> ToBytes() override

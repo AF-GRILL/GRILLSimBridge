@@ -100,5 +100,4 @@ private:
 	UWorld* WorldRef;
 	UHLARTISubsystem* RtiSubsystem;
 	HLAFomManager* FomManager;
-	HLATypeDecoder* Decoder = nullptr;
 };

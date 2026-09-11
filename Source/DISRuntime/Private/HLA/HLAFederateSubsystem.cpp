@@ -22,7 +22,6 @@ void UHLAFederateSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 
 	FomManager = &FDISRuntimeModule::Get().GetFomManager();
-	Decoder = new HLATypeDecoder();
 }
 
 void UHLAFederateSubsystem::Deinitialize()
@@ -252,12 +251,6 @@ void UHLAFederateSubsystem::HandleOnHLAEntityDestroyed(AActor* DestroyedActor)
 
 void UHLAFederateSubsystem::HandleAttributeUpdate(const ObjectInstanceHandle& ObjectToUpdate, const AttributeHandle& AttributeToUpdate, const VariableLengthData& UpdatedValue)
 {
-	if (!Decoder)
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Type decoder was not properly initialized. Failed to handle attribute update."));
-		return;
-	}
-
 	if (const auto& associatedActor = ObjectInstanceActorMap.Find(ObjectToUpdate); associatedActor != nullptr && *associatedActor != nullptr)
 	{
 		//If an actor was found, relay information to the associated component
@@ -269,7 +262,7 @@ void UHLAFederateSubsystem::HandleAttributeUpdate(const ObjectInstanceHandle& Ob
 			{
 				const HLAObjectAttribute& attributeRegistryEntry = AttributeHandleMap.FindRef(AttributeToUpdate);
 
-				UHLAValue* decodedAttribute = Decoder->FindAndDecodeDataType(FomManager->GetRegistry(), attributeRegistryEntry.DataType, UpdatedValue);
+				UHLAValue* decodedAttribute = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), attributeRegistryEntry.DataType, UpdatedValue);
 
 				HLAComponent->HandleAttributeUpdate(AttributeToUpdate, attributeRegistryEntry.Name, decodedAttribute);
 			}
@@ -297,12 +290,6 @@ void UHLAFederateSubsystem::ProvideAttributeValueUpdate(const ObjectInstanceHand
 
 TMap<FString, UHLAValue*> UHLAFederateSubsystem::DecodeInteractionParameters(const ParameterHandleValueMap& ParameterValues)
 {
-	if (!Decoder)
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Type decoder was not properly initialized. Failed to decode interaction parameters."));
-		return TMap<FString, UHLAValue*>();
-	}
-
 	TMap<FString, UHLAValue*> interactionParameterValues;
 	for (const auto& parameter : ParameterValues)
 	{
@@ -313,7 +300,7 @@ TMap<FString, UHLAValue*> UHLAFederateSubsystem::DecodeInteractionParameters(con
 
 			const HLAInteractionParameter& parameterRegistryEntry = ParameterHandleMap.FindRef(pHandle);
 
-			UHLAValue* decodedInteraction = Decoder->FindAndDecodeDataType(FomManager->GetRegistry(), parameterRegistryEntry.DataType, pData);
+			UHLAValue* decodedInteraction = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), parameterRegistryEntry.DataType, pData);
 			interactionParameterValues.Add(parameterRegistryEntry.Name, decodedInteraction);
 		}
 		catch (std::runtime_error er)

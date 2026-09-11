@@ -20,22 +20,38 @@ class DISRUNTIME_API UHLA_BPFL : public UBlueprintFunctionLibrary
 
 public:
 	UFUNCTION(BlueprintCallable, Category = "HLA")
-	static FInstancedStruct ConvertHLAValueToStruct(const FString& FOMTypeName, UHLAValue* Value);
+	static FInstancedStruct MakeStructFromHLAValue(const FString& FOMTypeName, const UHLAValue* Value);
 
 	UFUNCTION(BlueprintCallable, Category = "HLA")
-	static UHLAValue* ConvertStructToHLAValue(const FInstancedStruct& Instance);
+	static UHLAValue* MakeHLAValueFromStruct(const FInstancedStruct& Instance);
 
 	UFUNCTION(BlueprintCallable, Category = "HLA")
-	static UHLAValue* ConvertDoubleToHLAValue(const double& DoubleVal);
+	UHLAValue* MakeHLAValueFromStructArray(const TArray<FInstancedStruct>& InstanceStructArray);
 
 	UFUNCTION(BlueprintCallable, Category = "HLA")
-	static UHLAValue* ConvertInt64ToHLAValue(const int64& IntVal);
+	static UHLAValue* MakeHLAValueFromDouble(const double& DoubleVal);
 
 	UFUNCTION(BlueprintCallable, Category = "HLA")
-	static UHLAValue* ConvertStringToHLAValue(const FString& StringVal);
+	UHLAValue* MakeHLAValueFromDoubleArray(const TArray<double>& DoubleArray);
 
 	UFUNCTION(BlueprintCallable, Category = "HLA")
-	static UHLAValue* ConvertBoolToHLAValue(const bool& BoolVal);
+	static UHLAValue* MakeHLAValueFromInt64(const int64& IntVal);
 
-	static UHLAValue* ConvertUInt64ToHLAValue(const uint64& UIntVal);
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UHLAValue* MakeHLAValueFromIntArray(const TArray<int64>& IntArray);
+
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	static UHLAValue* MakeHLAValueFromString(const FString& StringVal);
+
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UHLAValue* MakeHLAValueFromStringArray(const TArray<FString>& StringArray);
+
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	static UHLAValue* MakeHLAValueFromBool(const bool& BoolVal);
+
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UHLAValue* MakeHLAValueFromBoolArray(const TArray<bool>& BoolArray);
+
+	static UHLAValue* MakeHLAValueFromUInt64(const uint64& UIntVal);
+	UHLAValue* MakeHLAValueFromUInt64Array(const TArray<uint64>& UIntArray);
 };

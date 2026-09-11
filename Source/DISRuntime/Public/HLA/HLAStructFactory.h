@@ -16,7 +16,7 @@ namespace rti1516_2025
 struct FHLAStructTypeInfo
 {
 	UScriptStruct* (*GetScriptStruct)() = nullptr;
-	void (*AssignFromValue)(void* StructInstance, UHLAValue* Value) = nullptr;
+	void (*AssignFromValue)(void* StructInstance, const UHLAValue* Value) = nullptr;
 	UHLAValue* (*ToHLAValue)(const void* StructInstance) = nullptr;
 	FHLAEncodedElement(*FormEncodedElement)(const void* StructInstance) = nullptr;
 	rti1516_2025::VariableLengthData(*Encode)(const void* StructInstance) = nullptr;
@@ -30,8 +30,8 @@ class DISRUNTIME_API UHLAStructFactory : public UObject
 public:
 	static UHLAStructFactory& Get();
 
-	TMap<FString, FHLAStructTypeInfo> GetStructNameRegistry() { return HLAStructNameRegistry; };
-	TMap<UScriptStruct*, FHLAStructTypeInfo> GetStructScriptRegistry() { return HLAStructScriptRegistry; };
+	const TMap<FString, FHLAStructTypeInfo>& GetStructNameRegistry() const { return HLAStructNameRegistry; };
+	const TMap<UScriptStruct*, FHLAStructTypeInfo>& GetStructScriptRegistry() const { return HLAStructScriptRegistry; };
 
 	//Generated structs register themselves here at module startup
 	void RegisterStruct(const FString& StructFOMName, FHLAStructTypeInfo StructInfo);

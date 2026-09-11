@@ -21,14 +21,7 @@ class HLATypeRegistry;
 class DISRUNTIME_API HLATypeDecoder
 {
 public:
-	HLATypeDecoder();
-	~HLATypeDecoder();
-
-	UHLAValue* FindAndDecodeDataType(const HLATypeRegistry& Registry, const FString& DataTypeToFind, const rti1516_2025::VariableLengthData& Data);
-
-private:
-
-	rti1516_2025::DataElement* BuildDecodeElement(const HLATypeRegistry& Registry, const HLABaseType& Type, FHLAEncodedElement& Out);
-	double ExtractNumericValue(const HLABasicType& Type, const rti1516_2025::DataElement& Element);
-	UHLAValue* ExtractUHLAValue(const HLATypeRegistry& Registry, const HLABaseType& Type, const rti1516_2025::DataElement& Element);
+	static UHLAValue* FindAndDecodeDataType(const HLATypeRegistry& Registry, const FString& DataTypeToFind, const rti1516_2025::VariableLengthData& Data);
+	static rti1516_2025::DataElement* BuildDecodeElement(const HLATypeRegistry& Registry, const HLABaseType& Type, FHLAEncodedElement& Out);
+	static UHLAValue* ExtractUHLAValue(const HLATypeRegistry& Registry, const HLABaseType& Type, const rti1516_2025::DataElement& Element);
 };

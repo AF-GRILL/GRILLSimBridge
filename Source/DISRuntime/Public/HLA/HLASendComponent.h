@@ -7,7 +7,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "HLAMapHandleHashing.h"
-#include "HLATypeDecoder.h"
+#include "HLAEnumsAndStructs.h"
 #include "HLASendComponent.generated.h"
 
 //Forward declarations
@@ -33,7 +33,7 @@ public:
 	UHLASendComponent();
 
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|HLA Send Component")
-	void UpdateAttributeValues(TMap<FString, UHLAValue*> AttributesToUpdate);
+	void UpdateAttributeValues(TArray<FAttributeData> AttributesToUpdate);
 
 	void ProvideAttributeValueUpdates(const rti1516_2025::AttributeHandleSet& Attributes);
 

@@ -13,14 +13,6 @@
 
 using namespace rti1516_2025;
 
-HLATypeDecoder::HLATypeDecoder()
-{
-}
-
-HLATypeDecoder::~HLATypeDecoder()
-{
-}
-
 rti1516_2025::DataElement* HLATypeDecoder::BuildDecodeElement(const HLATypeRegistry& Registry, const HLABaseType& Type, FHLAEncodedElement& Out)
 {
 	switch (Type.GetKind())
@@ -83,7 +75,6 @@ rti1516_2025::DataElement* HLATypeDecoder::BuildDecodeElement(const HLATypeRegis
 			}
 		}
 	}
-
 	case HLATypeKind::FIXED_RECORD:
 	{
 		const HLAFixedType& fixedType = static_cast<const HLAFixedType&>(Type);
@@ -95,7 +86,6 @@ rti1516_2025::DataElement* HLATypeDecoder::BuildDecodeElement(const HLATypeRegis
 		}
 		return record;
 	}
-
 	case HLATypeKind::VARIANT_RECORD:
 	{
 		const HLAVariantType& variantType = static_cast<const HLAVariantType&>(Type);

@@ -880,7 +880,7 @@ FString HLACodeGenerator::ResolveStructAutoRegister(const FString& StructName) c
 	FString autoRegister = TEXT("namespace\n")
 		TEXT("{\n");
 
-	autoRegister += FString::Printf(TEXT("    void AssignFromValue_%s(void* Ptr, UHLAValue* Value)\n"), *StructName);
+	autoRegister += FString::Printf(TEXT("    void AssignFromValue_%s(void* Ptr, const UHLAValue* Value)\n"), *StructName);
 	autoRegister += TEXT("    {\n");
 	autoRegister += FString::Printf(TEXT("        static_cast<FHLA_%s*>(Ptr)->operator=(Value);\n"), *StructName);
 	autoRegister += TEXT("    }\n\n");
@@ -1373,7 +1373,7 @@ FString HLACodeGenerator::EmitArray(const HLATypeRegistry& Registry, const HLAAr
 			? FString::Printf(TEXT("    %s %s{};\n\n"), *variableType, *varName)
 			: FString::Printf(TEXT("    TArray<%s> %s{};\n\n"), *variableType, *varName);
 
-		out += TEXT("    void operator= (UHLAValue* InValue)\n")
+		out += TEXT("    void operator= (const UHLAValue* InValue)\n")
 			TEXT("    {\n");
 
 		out += ResolveArrayToOverloadAssignment(Registry, arrayDataTypeBaseType, variableType, varName, false);
@@ -1427,7 +1427,7 @@ FString HLACodeGenerator::EmitStruct(const HLATypeRegistry& Registry, const HLAF
 	out += FString::Printf(TEXT("struct %s\n{\n"), *cppStructName);
 	out += TEXT("    GENERATED_BODY()\n\n");
 
-	FString operatorOverload = TEXT("    void operator= (UHLAValue* InValue)\n")
+	FString operatorOverload = TEXT("    void operator= (const UHLAValue* InValue)\n")
 		TEXT("    {\n");
 
 	FString formEncodedElement = TEXT("    FHLAEncodedElement FormEncodedElement() const\n")
@@ -1539,7 +1539,7 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 	out += TEXT("USTRUCT(BlueprintType)\n");
 	out += FString::Printf(TEXT("struct %s\n{\n    GENERATED_BODY()\n\n"), *cppStructName);
 
-	FString operatorOverload = TEXT("    void operator= (UHLAValue* InValue)\n")
+	FString operatorOverload = TEXT("    void operator= (const UHLAValue* InValue)\n")
 		TEXT("    {\n");
 
 	FString sanitizedEnumName = SanitizePascal(discriminantDataType);

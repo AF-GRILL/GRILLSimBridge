@@ -5,7 +5,7 @@
 #include "HLA/HLARTISubsystem.h"
 #include "HLA/HLAFederateSubsystem.h"
 #include "HLA/HLABridge.h"
-#include "HLA/HLAStructFactory.h"
+#include "HLA/HLATypeEncoder.h"
 
 #include "Kismet/GameplayStatics.h"
 #include "StructUtils/InstancedStruct.h"
@@ -22,29 +22,19 @@ UHLASendComponent::UHLASendComponent()
 	PrimaryComponentTick.bCanEverTick = true;
 }
 
-void UHLASendComponent::UpdateAttributeValues(TMap<FString, UHLAValue*> AttributesToUpdate)
+void UHLASendComponent::UpdateAttributeValues(TArray<FAttributeData> AttributesToUpdate)
 {
 	AttributeHandleValueMap attributeValuesToSend;
 
 	for (auto& attribute : AttributesToUpdate)
 	{
 		//Make sure this is an attribute that the component was configured to emit
-		if (const auto& handle = AttributeNameToHandleMap.Find(attribute.Key); handle != nullptr)
+		if (const auto& handle = AttributeNameToHandleMap.Find(attribute.AttributeName); handle != nullptr)
 		{
 			//Convert to VariableLengthData and add to emissions
-			rti1516_2025::VariableLengthData newData;
-			//TODO: Attributes To Update don't have to be structs... They can be simple floats, strings, etc...
-			//Also the name of the attribute is not guaranteed to match the name found in the struct registry....
-			//If I pass in generic UHLAValues I need a way to tie them to an RTI encoding type...
-			if (const auto& structInst = FDISRuntimeModule::Get().GetStructFactory().GetStructNameRegistry().Find(attribute.Key); structInst)
-			{
-				FInstancedStruct Result;
-				Result.InitializeAs(structInst->GetScriptStruct());
-
-				newData = structInst->Encode(Result.GetMemory());
-				attributeValuesToSend[*handle] = newData;
-				MostRecentAttributeValues.Add(*handle, newData);
-			}
+			rti1516_2025::VariableLengthData newData = HLATypeEncoder::FindAndEncodeDataType(FDISRuntimeModule::Get().GetFomManager().GetRegistry(), attribute.AttributeDataType, *attribute.AttributeData);
+			attributeValuesToSend[*handle] = newData;
+			MostRecentAttributeValues.Add(*handle, newData);
 		}
 	}
 

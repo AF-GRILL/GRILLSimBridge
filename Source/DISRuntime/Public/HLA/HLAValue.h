@@ -13,6 +13,8 @@ class DISRUNTIME_API UHLAValue : public UObject
 
 public:
 
+	HLADataElementValue AsRaw() const { return Value; };
+
 	UFUNCTION(BlueprintPure, Category = "HLA|Value")
 	bool AsBool() const { return CoerceBool(Value); };
 
@@ -59,13 +61,57 @@ public:
 
 	void SetFromBool(bool InValue) { Value = InValue; }
 
-	void SetFromBytes(const TArray<uint8>& InValue)
+	void SetFromInt64Array(const TArray<int64>& InValue)
+	{
+		ArrayElements.Empty();
+		for (auto& value : InValue)
+		{
+			UHLAValue* newValue = NewObject<UHLAValue>();
+			newValue->SetFromInt64(value);
+			ArrayElements.Add(newValue);
+		}
+	}
+
+	void SetFromDoubleArray(const TArray<double>& InValue)
+	{
+		ArrayElements.Empty();
+		for (auto& value : InValue)
+		{
+			UHLAValue* newValue = NewObject<UHLAValue>();
+			newValue->SetFromDouble(value);
+			ArrayElements.Add(newValue);
+		}
+	}
+
+	void SetFromUInt64Array(const TArray<uint64>& InValue)
 	{
 		ArrayElements.Empty();
 		for (auto& value : InValue)
 		{
 			UHLAValue* newValue = NewObject<UHLAValue>();
 			newValue->SetFromUInt64(value);
+			ArrayElements.Add(newValue);
+		}
+	}
+
+	void SetFromStringArray(const TArray<FString>& InValue)
+	{
+		ArrayElements.Empty();
+		for (auto& value : InValue)
+		{
+			UHLAValue* newValue = NewObject<UHLAValue>();
+			newValue->SetFromString(value);
+			ArrayElements.Add(newValue);
+		}
+	}
+
+	void SetFromBoolArray(const TArray<bool>& InValue)
+	{
+		ArrayElements.Empty();
+		for (auto& value : InValue)
+		{
+			UHLAValue* newValue = NewObject<UHLAValue>();
+			newValue->SetFromBool(value);
 			ArrayElements.Add(newValue);
 		}
 	}

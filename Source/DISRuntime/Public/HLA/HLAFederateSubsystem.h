@@ -59,6 +59,8 @@ public:
 	void OnWorldBeginPlay(UWorld& InWorld) override;
 	// End USubsystem/**
 
+	void Tick(float DeltaTime);
+
 	/**
 	 * Called after an interaction is received that is not targeted toward an HLA object.
 	 * Passes a struct containing the interaction class name and interaction parameter data that was received as parameters.
@@ -66,9 +68,12 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Federate Subsystem")
 	FReceivedInteraction OnReceivedInteraction;
 
+	void EnqueueGameThreadWork(TFunction<void()> Work);
+
 	void AddObjectHandleActorMapping(FString RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor, TArray<FString> AttributesToSubscribeTo);
 	void AddInteractionParameterMapping(FString InteractionClassName, TArray<FString> ParametersToHandle);
 	void HandleAttributeUpdate(const rti1516_2025::ObjectInstanceHandle& ObjectToUpdate, const rti1516_2025::AttributeHandle& AttributeToUpdate, const rti1516_2025::VariableLengthData& UpdatedValue);
+	void HandleAttributeUpdates(const rti1516_2025::ObjectInstanceHandle& ObjectToUpdate, const rti1516_2025::AttributeHandleValueMap& attributeValues);
 	void ProvideAttributeValueUpdate(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes);
 	void ReceiveInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 	void ReceiveDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
@@ -100,4 +105,6 @@ private:
 	UWorld* WorldRef;
 	UHLARTISubsystem* RtiSubsystem;
 	HLAFomManager* FomManager;
+
+	TQueue<TFunction<void()>, EQueueMode::Mpsc> PendingGameThreadWork;
 };

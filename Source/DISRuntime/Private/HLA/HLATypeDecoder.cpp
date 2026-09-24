@@ -11,7 +11,7 @@
 #include <RTI/encoding/HLAfixedRecord.h>
 #include <RTI/encoding/HLAvariantRecord.h>
 
-using namespace rti1516_2025;
+DEFINE_LOG_CATEGORY(LogHLATypeDecoder);
 
 rti1516_2025::DataElement* HLATypeDecoder::BuildDecodeElement(const HLATypeRegistry& Registry, const HLABaseType& Type, FHLAEncodedElement& Out)
 {
@@ -99,7 +99,7 @@ rti1516_2025::DataElement* HLATypeDecoder::BuildDecodeElement(const HLATypeRegis
 			const HLABaseType& altType = Registry.FindDataType(alt.DataType);
 			rti1516_2025::DataElement* altElem = BuildDecodeElement(Registry, altType, Out);
 
-			if (const int* enumValue = discrimEnum.EnumEntries.FindKey(altEntry.Key))
+			if (const int* enumValue = discrimEnum.EnumNameToValue.Find(altEntry.Key))
 			{
 				std::unique_ptr<rti1516_2025::DataElement> elem;
 				if (discrimEnum.CreateDataElementFromValue)
@@ -197,11 +197,19 @@ UHLAValue* HLATypeDecoder::ExtractUHLAValue(const HLATypeRegistry& Registry, con
 
 UHLAValue* HLATypeDecoder::FindAndDecodeDataType(const HLATypeRegistry& Registry, const FString& DataTypeToFind, const rti1516_2025::VariableLengthData& Data)
 {
-	const HLABaseType& Type = Registry.FindDataType(DataTypeToFind);
+	try
+	{
+		const HLABaseType& Type = Registry.FindDataType(DataTypeToFind);
 
-	FHLAEncodedElement Tree;
-	Tree.Root = BuildDecodeElement(Registry, Type, Tree);
-	Tree.Root->decode(Data);
+		FHLAEncodedElement Tree;
+		Tree.Root = BuildDecodeElement(Registry, Type, Tree);
+		Tree.Root->decode(Data);
 
-	return ExtractUHLAValue(Registry, Type, *Tree.Root);
+		return ExtractUHLAValue(Registry, Type, *Tree.Root);
+	}
+	catch (std::runtime_error ex)
+	{
+		UE_LOG(LogHLATypeDecoder, Error, TEXT("Failed to find data type %s in the registry. Returning an empty UHLAValue object."), *DataTypeToFind);
+		return nullptr;
+	}
 }

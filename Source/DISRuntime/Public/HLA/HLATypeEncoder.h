@@ -24,5 +24,7 @@ class DISRUNTIME_API HLATypeEncoder
 {
 public:
 	static rti1516_2025::VariableLengthData FindAndEncodeDataType(const HLATypeRegistry& Registry, const FString& DataTypeToFind, const UHLAValue& Data);
+
+private:
 	static rti1516_2025::DataElement* BuildEncodeElement(const HLATypeRegistry& Registry, const HLABaseType& Type, const UHLAValue& Data, FHLAEncodedElement& Out);
 };

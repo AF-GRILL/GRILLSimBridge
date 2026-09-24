@@ -2,9 +2,11 @@
 #include <string>
 #include <typeindex>
 #include <unordered_map>
+#include <vector>
 
 #include <RTI/Exception.h>
 #include <RTI/RTI1516.h>
+#include <RTI/encoding/EncodingConfig.h>
 
 #define HLA_EXCEPTION_LIST(Ex) \
     Ex(AlreadyConnected) \
@@ -145,6 +147,15 @@ HLAResult HLA_SafeInvoke(void(*callback)(void*), void* userData)
     }
 
     return result;
+}
+
+__declspec(dllexport) 
+void HLA_SafeVectorAppend(std::vector<rti1516_2025::Octet>* TargetVector, const rti1516_2025::Octet* Data, size_t DataSize)
+{
+    if (TargetVector && Data && DataSize > 0)
+    {
+        TargetVector->insert(TargetVector->end(), Data, Data + DataSize);
+    }
 }
 
 } // extern "C"

@@ -12,6 +12,8 @@
 
 //Forward declarations
 class UDISEntityManager;
+class UHLARTISubsystem;
+class UHLAFederateSubsystem;
 class UDISClassEnumMappings;
 class UHLASubscriptionMappings;
 
@@ -128,6 +130,8 @@ protected:
 
 private:
 	UDISEntityManager* DisEntityManager;
+	UHLARTISubsystem* HlaRtiSubsystem;
+	UHLAFederateSubsystem* HlaFederateSubsystem;
 
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|DIS",
 		Meta = (DisplayName = "Exercise ID", Tooltip = "The Exercise ID of the DIS sim. Valid Exercise IDs range from 0 to 255.", UIMin = 0, UIMax = 255, ClampMin = 0, ClampMax = 255))

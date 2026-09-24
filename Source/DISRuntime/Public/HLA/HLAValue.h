@@ -148,10 +148,10 @@ public:
 		return AsInt32();
 	}
 
-	UPROPERTY()
+	UPROPERTY(BlueprintReadWrite, Category = "GRILL DIS|HLA|Value")
 	TArray<UHLAValue*> ArrayElements;
 
-	UPROPERTY()
+	UPROPERTY(BlueprintReadWrite, Category = "GRILL DIS|HLA|Value")
 	TMap<FString, UHLAValue*> StructFields;
 
 private:

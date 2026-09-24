@@ -34,9 +34,9 @@ private:
 	FString HLABasicTypeToSetter(const HLABasicType& BasicType) const;
 	FString ResolveAccessor(const HLABaseType& BaseType) const;
 	FString ResolveToCppDeclaration(const HLATypeRegistry& Registry, const HLABaseType& BaseType, bool IfArrayAppendTArray = true) const;
-	FString ResolveArrayToOverloadAssignment(const HLATypeRegistry& Registry, const HLABaseType& ArrayDataType, const FString& VariableCppType, const FString& VariableName, bool IsStructField) const;
+	FString ResolveArrayToOverloadAssignment(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType, const HLABaseType& ArrayDataType, const FString& VariableCppType, const FString& VariableName, bool IsStructField) const;
 	FString ResolveStructFieldToOverloadAssignment(const HLATypeRegistry& Registry, const HLABaseType& BaseType, const FString& VariableCppType, const FString& VariableName) const;
-	FString ResolveArrayToHlaValue(const HLATypeRegistry& Registry, const HLABaseType& ArrayDataType, const FString& VariableName, bool IsStructField) const;
+	FString ResolveArrayToHlaValue(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType, const HLABaseType& ArrayDataType, const FString& VariableName, bool IsStructField) const;
 	FString ResolveStructFieldToHlaValue(const HLATypeRegistry& Registry, const HLABaseType& BaseType, const FString& VariableName) const;
 	FString ResolveEncodingClassName(const HLABaseType& BaseType) const;
 	FString ResolveArrayToRtiTypeEncode(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType, const HLABaseType& ArrayDataType, const FString& VariableName, const FString& EncodedFieldName) const;

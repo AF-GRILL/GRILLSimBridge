@@ -25,6 +25,7 @@ UHLASendComponent::UHLASendComponent()
 void UHLASendComponent::UpdateAttributeValues(TArray<FAttributeData> AttributesToUpdate)
 {
 	AttributeHandleValueMap attributeValuesToSend;
+	const HLATypeRegistry& registry = FDISRuntimeModule::Get().GetFomManager().GetRegistry();
 
 	for (auto& attribute : AttributesToUpdate)
 	{
@@ -32,23 +33,25 @@ void UHLASendComponent::UpdateAttributeValues(TArray<FAttributeData> AttributesT
 		if (const auto& handle = AttributeNameToHandleMap.Find(attribute.AttributeName); handle != nullptr)
 		{
 			//Convert to VariableLengthData and add to emissions
-			rti1516_2025::VariableLengthData newData = HLATypeEncoder::FindAndEncodeDataType(FDISRuntimeModule::Get().GetFomManager().GetRegistry(), attribute.AttributeDataType, *attribute.AttributeData);
-			attributeValuesToSend[*handle] = newData;
-			MostRecentAttributeValues.Add(*handle, newData);
+			VariableLengthData newData = HLATypeEncoder::FindAndEncodeDataType(registry, attribute.AttributeDataType, *attribute.AttributeData);
+			if (newData.size() != 0)
+			{
+				attributeValuesToSend[*handle] = newData;
+				MostRecentAttributeValues.Add(*handle, newData);
+			}
+			else
+			{
+				UE_LOG(LogHLASendComponent, Error, TEXT("Attribute encoding for %s resulted in an empty VariableLengthData. Skipping sending it..."), *attribute.AttributeName);
+			}
+		}
+		else
+		{
+			UE_LOG(LogHLASendComponent, Error, TEXT("Attribute %s was not found in the list of attributes that should be handled. Skipping..."), *attribute.AttributeName);
 		}
 	}
 
 	VariableLengthData userTag;
-	auto result = HLASafeCall([&]()
-		{
-			RtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
-		});
-
-	if (!result.success)
-	{
-		UE_LOG(LogHLASendComponent, Error, TEXT("Failed to provide attribute value updates for object %s due to %s!"), *ObjectClassName, result.errorMessage);
-		return;
-	}
+	RtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
 }
 
 void UHLASendComponent::ProvideAttributeValueUpdates(const AttributeHandleSet& Attributes)
@@ -61,16 +64,7 @@ void UHLASendComponent::ProvideAttributeValueUpdates(const AttributeHandleSet& A
 	}
 
 	VariableLengthData userTag;
-	auto result = HLASafeCall([&]()
-		{
-			RtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
-		});
-
-	if (!result.success)
-	{
-		UE_LOG(LogHLASendComponent, Error, TEXT("Failed to provide attribute value updates for object %s due to %s!"), *ObjectClassName, result.errorMessage);
-		return;
-	}
+	RtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
 }
 
 // Called when the game starts
@@ -98,19 +92,8 @@ void UHLASendComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (HlaObjectInstanceHandle)
 	{
 		VariableLengthData tag;
-		auto result = HLASafeCall([&]()
-			{
-				RtiSubsystem->DeleteObjectInstance(*HlaObjectInstanceHandle, tag);
-			});
-
-		if (!result.success)
-		{
-			UE_LOG(LogHLASendComponent, Error, TEXT("HLA Send Component delete object instance failed due to %s!"), result.errorMessage);
-		}
-		else
-		{
-			Initialized = false;
-		}
+		RtiSubsystem->DeleteObjectInstance(*HlaObjectInstanceHandle, tag);
+		Initialized = false;
 	}
 
 	Super::EndPlay(EndPlayReason);
@@ -120,18 +103,7 @@ void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecut
 {
 	if (InFederationExecution && !Initialized)
 	{
-		auto getObjectClassResult = HLASafeCall<ObjectClassHandle>([&]()
-			{
-				return RtiSubsystem->GetObjectClassHandle(ObjectClassName);
-			});
-
-		if (!getObjectClassResult.result.success)
-		{
-			UE_LOG(LogHLASendComponent, Error, TEXT("HLA Send Component initialization failed due to %s!"), getObjectClassResult.result.errorMessage);
-			return;
-		}
-
-		ObjectClassHandle objectHandle = getObjectClassResult.value;
+		ObjectClassHandle objectHandle = RtiSubsystem->GetObjectClassHandle(ObjectClassName);
 		if (objectHandle == ObjectClassHandle())
 		{
 			UE_LOG(LogHLASendComponent, Error, TEXT("HLA Object Class Handle was not found. HLA Send Component not initialized."));
@@ -141,32 +113,19 @@ void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecut
 		AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
 		for (const FString& attributeName : AttributesToPublish)
 		{
-			auto attributeHandleResult = HLASafeCall<AttributeHandle>([&]()
-				{
-					return RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
-				});
+			AttributeHandle newAttributeHandle = RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
 
-			if (!attributeHandleResult.result.success)
+			if (newAttributeHandle == AttributeHandle())
 			{
-				UE_LOG(LogHLASendComponent, Error, TEXT("HLA Object Attribute %s for object %s was not initialized for publishing due to %s!"), *attributeName, *ObjectClassName, attributeHandleResult.result.errorMessage);
+				UE_LOG(LogHLASendComponent, Error, TEXT("HLA Attribute Handle was not found for %s. Skipping..."), *attributeName);
 				continue;
 			}
 
-			AttributeHandle newAttributeHandle = attributeHandleResult.value;
 			AttributeNameToHandleMap.Add(attributeName, newAttributeHandle);
 			attributeHandlesSet.insert(newAttributeHandle);
 		}
 
-		auto publishObjectClassResult = HLASafeCall([&]()
-			{
-				RtiSubsystem->PublishObjectClassAttributes(objectHandle, attributeHandlesSet);
-			});
-
-		if (!publishObjectClassResult.success)
-		{
-			UE_LOG(LogHLASendComponent, Error, TEXT("HLA Send Component initialization failed due to %s!"), publishObjectClassResult.errorMessage);
-			return;
-		}
+		RtiSubsystem->PublishObjectClassAttributes(objectHandle, attributeHandlesSet);
 
 		HlaObjectInstanceHandle = new ObjectInstanceHandle(RtiSubsystem->RegisterObjectInstance(objectHandle));
 		Initialized = true;

@@ -5,9 +5,8 @@
 #include "RTI/encoding/DataElement.h"
 #include "RTI/VariableLengthData.h"
 
-/**
- *
- */
+extern "C" __declspec(dllimport) void HLA_SafeVectorAppend(std::vector<rti1516_2025::Octet>* TargetVector, const rti1516_2025::Octet* Data, size_t DataSize);
+
 template<size_t ByteCount, bool BigEndian, bool IsSigned>
 class THLACustomBasicData : public rti1516_2025::DataElement
 {
@@ -17,6 +16,8 @@ public:
 
 	explicit THLACustomBasicData(StorageType InValue = 0) : Value(InValue) {}
 
+	virtual ~THLACustomBasicData() override = default;
+
 	std::unique_ptr<rti1516_2025::DataElement> clone() const override
 	{
 		return std::make_unique<THLACustomBasicData>(Value);
@@ -24,30 +25,31 @@ public:
 
 	void encodeInto(std::vector<rti1516_2025::Octet>& Buffer) const override
 	{
-		uint64_t Bits = static_cast<uint64_t>(Value);
-		if constexpr (BigEndian)
-		{
-			for (int i = static_cast<int>(ByteCount) - 1; i >= 0; --i)
-				Buffer.push_back(static_cast<rti1516_2025::Octet>((Bits >> (i * 8)) & 0xFF));
-		}
-		else
-		{
-			for (size_t i = 0; i < ByteCount; ++i)
-				Buffer.push_back(static_cast<rti1516_2025::Octet>((Bits >> (i * 8)) & 0xFF));
-		}
+		rti1516_2025::Octet TempBuffer[8];
+		FillRawBytes(TempBuffer);
+
+		//Hand the buffer to the HLA Shim to avoid cross boundary heap corruption issues
+		HLA_SafeVectorAppend(&Buffer, TempBuffer, ByteCount);
 	}
 
 	rti1516_2025::VariableLengthData encode() const override
 	{
-		std::vector<rti1516_2025::Octet> Buffer;
-		encodeInto(Buffer);
-		return rti1516_2025::VariableLengthData(Buffer.data(), Buffer.size());
+		rti1516_2025::Octet TempBuffer[8];
+		FillRawBytes(TempBuffer);
+
+		//Let the RTI DLL handle copying this buffer to avoid cross boundary issues
+		return rti1516_2025::VariableLengthData(TempBuffer, ByteCount);
 	}
 
 	void encode(rti1516_2025::VariableLengthData& OutData) const override { OutData = encode(); }
 
 	size_t decodeFrom(std::vector<rti1516_2025::Octet> const& Buffer, size_t Index) override
 	{
+		if (Index + ByteCount > Buffer.size())
+		{
+			return Index;
+		}
+
 		uint64_t Bits = 0;
 		if constexpr (BigEndian)
 		{
@@ -86,11 +88,38 @@ public:
 	size_t getEncodedLength() const override { return ByteCount; }
 	unsigned int getOctetBoundary() const override { return static_cast<unsigned int>(std::min(ByteCount, size_t(8))); }
 
+	rti1516_2025::Integer64 hash() const override
+	{
+		return static_cast<rti1516_2025::Integer64>(Value);
+	}
+
 	StorageType get() const { return Value; }
 	void set(StorageType InValue) { Value = InValue; }
 
 private:
 	StorageType Value;
+
+	void FillRawBytes(rti1516_2025::Octet* OutBuffer) const
+	{
+		size_t Index = 0;
+		uint64_t Bits = static_cast<uint64_t>(Value);
+
+		//Build the buffer locally
+		if constexpr (BigEndian)
+		{
+			for (int i = static_cast<int>(ByteCount) - 1; i >= 0; --i)
+			{
+				OutBuffer[Index++] = static_cast<rti1516_2025::Octet>((Bits >> (i * 8)) & 0xFF);
+			}
+		}
+		else
+		{
+			for (size_t i = 0; i < ByteCount; ++i)
+			{
+				OutBuffer[Index++] = static_cast<rti1516_2025::Octet>((Bits >> (i * 8)) & 0xFF);
+			}
+		}
+	}
 };
 
 // Runtime-dispatch counterpart to the template above, for cases where ByteCount/BigEndian/IsSigned aren't known until runtime (e.g. the decoder's registry-fallback path)

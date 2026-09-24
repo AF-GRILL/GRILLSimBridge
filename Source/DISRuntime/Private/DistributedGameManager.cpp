@@ -8,6 +8,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "HLA/HLARTISubsystem.h"
+#include "HLA/HLAFederateSubsystem.h"
 
 DEFINE_LOG_CATEGORY(LogDistributedGameManager);
 
@@ -67,13 +68,14 @@ void ADistributedGameManager::BeginPlay()
 		}
 	}
 
+	DisEntityManager = GetWorld()->GetSubsystem<UDISEntityManager>();
+	HlaRtiSubsystem = GetGameInstance()->GetSubsystem<UHLARTISubsystem>();
+	HlaFederateSubsystem = GetWorld()->GetSubsystem<UHLAFederateSubsystem>();
+
 	if (AutoConnectRTI)
 	{
-		UHLARTISubsystem* hlaRtiSubsystem = GetGameInstance()->GetSubsystem<UHLARTISubsystem>();
-		hlaRtiSubsystem->ConnectRtiAndJoinFederationExecution(RtiConfiguration, FederationExecution);
+		HlaRtiSubsystem->ConnectRtiAndJoinFederationExecution(RtiConfiguration, FederationExecution);
 	}
-
-	DisEntityManager = GetWorld()->GetSubsystem<UDISEntityManager>();
 }
 
 void ADistributedGameManager::Tick(float DeltaTime)
@@ -81,7 +83,7 @@ void ADistributedGameManager::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	DisEntityManager->Tick(DeltaTime);
-	//TODO: Do RTI or Fed ambassadors need ticked
+	HlaFederateSubsystem->Tick(DeltaTime);
 }
 
 int32 ADistributedGameManager::GetExerciseID()

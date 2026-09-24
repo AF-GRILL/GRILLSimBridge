@@ -109,7 +109,7 @@ void HLAFomManager::InitializeBasicDataTypes()
 	add("HLAoctet", HLAPrimitiveType::UINT8, HLASemantic::OCTET, 8, true,
 		[] { return std::make_unique<rti1516_2025::HLAoctet>(); },
 		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAoctet>(CoerceUInt(v)); },
-		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { static_cast<uint64_t>(static_cast<unsigned char>(static_cast<const rti1516_2025::HLAoctet&>(e).get())); });
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<uint64_t>(static_cast<unsigned char>(static_cast<const rti1516_2025::HLAoctet&>(e).get())); });
 	add("HLAoctetPairBE", HLAPrimitiveType::UINT16, HLASemantic::OCTET, 16, true,
 		[] { return std::make_unique<rti1516_2025::HLAoctetPairBE>(); },
 		[](const HLADataElementValue& v)
@@ -556,6 +556,7 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 			int value = enumEntryNode.child("value").text().as_int();
 
 			newType.EnumEntries.Add(value, name);
+			newType.EnumNameToValue.Add(name, value);
 		}
 
 		Registry->EnumTypes.Add(newType.Name, MakeShared<HLAEnumType>(newType));

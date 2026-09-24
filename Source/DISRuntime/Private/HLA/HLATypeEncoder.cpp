@@ -18,8 +18,6 @@
 
 DEFINE_LOG_CATEGORY(LogHLATypeEncoder);
 
-using namespace rti1516_2025;
-
 rti1516_2025::DataElement* HLATypeEncoder::BuildEncodeElement(const HLATypeRegistry& Registry, const HLABaseType& Type, const UHLAValue& Data, FHLAEncodedElement& Out)
 {
 	switch (Type.GetKind())
@@ -45,7 +43,6 @@ rti1516_2025::DataElement* HLATypeEncoder::BuildEncodeElement(const HLATypeRegis
 			elem = MakeCustomBasicDataRuntime(basicType.GetByteSize(), basicType.BigEndian,
 				basicType.IsSigned(), basicType.IsSigned() ? static_cast<uint64_t>(CoerceInt(Data.AsRaw())) : CoerceUInt(Data.AsRaw()));
 		}
-
 
 		return Out.Adopt(std::move(elem));
 	}
@@ -112,22 +109,6 @@ rti1516_2025::DataElement* HLATypeEncoder::BuildEncodeElement(const HLATypeRegis
 		}
 	}
 	case HLATypeKind::FIXED_RECORD:
-	{
-		if (const auto& structInst = FDISRuntimeModule::Get().GetStructFactory().GetStructNameRegistry().Find(Type.Name); structInst)
-		{
-			FInstancedStruct Result;
-			Result.InitializeAs(structInst->GetScriptStruct());
-			structInst->AssignFromValue(Result.GetMutableMemory(), &Data);
-
-			FHLAEncodedElement elem = structInst->FormEncodedElement(Result.GetMemory());
-			Out.Adopt(std::move(elem));
-			return elem.Root;
-		}
-		else
-		{
-			return nullptr;
-		}
-	}
 	case HLATypeKind::VARIANT_RECORD:
 	{
 		if (const auto& structInst = FDISRuntimeModule::Get().GetStructFactory().GetStructNameRegistry().Find(Type.Name); structInst)
@@ -151,9 +132,17 @@ rti1516_2025::DataElement* HLATypeEncoder::BuildEncodeElement(const HLATypeRegis
 
 rti1516_2025::VariableLengthData HLATypeEncoder::FindAndEncodeDataType(const HLATypeRegistry& Registry, const FString& DataTypeToFind, const UHLAValue& Data)
 {
-	const HLABaseType& Type = Registry.FindDataType(DataTypeToFind);
+	try
+	{
+		const HLABaseType& Type = Registry.FindDataType(DataTypeToFind);
 
-	FHLAEncodedElement Tree;
-	Tree.Root = BuildEncodeElement(Registry, Type, Data, Tree);
-	return Tree.Encode();
+		FHLAEncodedElement Tree;
+		Tree.Root = BuildEncodeElement(Registry, Type, Data, Tree);
+		return Tree.Encode();
+	}
+	catch (std::runtime_error ex)
+	{
+		UE_LOG(LogHLATypeEncoder, Error, TEXT("Failed to find data type %s in the registry. Returning an empty VariableLengthData."), *DataTypeToFind);
+		return rti1516_2025::VariableLengthData();
+	}
 }

@@ -5,9 +5,6 @@
 #include "RTI/encoding/DataElement.h"
 #include "RTI/VariableLengthData.h"
 
-/**
- *
- */
 class FHLAEncodedElement
 {
 public:

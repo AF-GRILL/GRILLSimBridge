@@ -119,9 +119,9 @@ struct HLABasicType : HLABaseType
 	bool IsSigned() const
 	{
 		return (PrimitiveType != HLAPrimitiveType::UINT8
-			|| PrimitiveType != HLAPrimitiveType::UINT16
-			|| PrimitiveType != HLAPrimitiveType::UINT32
-			|| PrimitiveType != HLAPrimitiveType::UINT64);
+			&& PrimitiveType != HLAPrimitiveType::UINT16
+			&& PrimitiveType != HLAPrimitiveType::UINT32
+			&& PrimitiveType != HLAPrimitiveType::UINT64);
 	}
 };
 
@@ -136,6 +136,7 @@ struct HLAEnumType : HLABaseType
 {
 	HLABasicType Representation;
 	TMap<int, FString> EnumEntries;
+	TMap<FString, int> EnumNameToValue;
 
 	HLAEnumType() : HLABaseType(HLATypeKind::ENUM) {}
 };

@@ -4,7 +4,6 @@
 
 #include <RTI/RtiConfiguration.h>
 
-//#include "Kismet/KismetStringLibrary.h"
 #include "CoreMinimal.h"
 #include "HLAValue.h"
 #include "HLAEnumsAndStructs.generated.h"
@@ -64,7 +63,7 @@ struct FFederationExecution
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs", meta = (Tooltip = "The name of this federate. A GUID will be appended to it to avoid duplicates."))
 		FString FederateName = "GRILL Federate";
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
 		FString FederateType = "Unreal Engine Federate";

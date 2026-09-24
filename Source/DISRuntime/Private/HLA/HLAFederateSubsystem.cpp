@@ -45,6 +45,15 @@ void UHLAFederateSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 }
 
+void UHLAFederateSubsystem::Tick(float DeltaTime)
+{
+	TFunction<void()> Work;
+	while (PendingGameThreadWork.Dequeue(Work))
+	{
+		Work();
+	}
+}
+
 void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationExecution)
 {
 	if (InFederationExecution && ObjectHandleClassMap.IsEmpty())
@@ -80,6 +89,11 @@ void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationEx
 	}
 }
 
+void UHLAFederateSubsystem::EnqueueGameThreadWork(TFunction<void()> Work)
+{
+	PendingGameThreadWork.Enqueue(MoveTemp(Work));
+}
+
 void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor, TArray<FString> AttributesToSubscribeTo)
 {
 	if (!FomManager)
@@ -88,19 +102,7 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 		return;
 	}
 
-	auto getObjectClassResult = HLASafeCall<ObjectClassHandle>([&]()
-		{
-			return RtiSubsystem->GetObjectClassHandle(RtiObjectClassName);
-		});
-
-	if (!getObjectClassResult.result.success)
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle to Actor mapping was not added due to %s!"), getObjectClassResult.result.errorMessage);
-		return;
-	}
-
-	ObjectClassHandle objectHandle = getObjectClassResult.value;
-
+	ObjectClassHandle objectHandle = RtiSubsystem->GetObjectClassHandle(RtiObjectClassName);
 	if (objectHandle == ObjectClassHandle())
 	{
 		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle was not found. Actor mapping was not added."));
@@ -124,18 +126,13 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 	AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
 	for (const FString& attributeName : AttributesToSubscribeTo)
 	{
-		auto getAttributeHandleResult = HLASafeCall<AttributeHandle>([&]()
-			{
-				return RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
-			});
-
-		if (!getAttributeHandleResult.result.success)
+		AttributeHandle newAttributeHandle = RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
+		if (newAttributeHandle == AttributeHandle())
 		{
-			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Attribute %s for object %s was not subscribed to due to %s!"), *attributeName, *RtiObjectClassName, getAttributeHandleResult.result.errorMessage);
+			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Attribute %s for object %s was not subscribed to! Skipping..."), *attributeName, *RtiObjectClassName);
 			continue;
 		}
 
-		AttributeHandle newAttributeHandle = getAttributeHandleResult.value;
 		attributeHandlesSet.insert(newAttributeHandle);
 
 		//Look up attribute in registry and store in map for future decoding 
@@ -151,15 +148,7 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 	ObjectAttributeHandleSetMap.Add(objectHandle, attributeHandlesSet);
 
 	//Subscribe to object attributes
-	auto subscribeResult = HLASafeCall([&]()
-		{
-			RtiSubsystem->SubscribeObjectClassAttributes(objectHandle, attributeHandlesSet);
-		});
-
-	if (!subscribeResult.success)
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to object class attributes for object %s due to %s!"), *RtiObjectClassName, subscribeResult.errorMessage);
-	}
+	RtiSubsystem->SubscribeObjectClassAttributes(objectHandle, attributeHandlesSet);
 }
 
 void UHLAFederateSubsystem::AddInteractionParameterMapping(FString InteractionClassName, TArray<FString> ParametersToSubscribeTo)
@@ -170,19 +159,7 @@ void UHLAFederateSubsystem::AddInteractionParameterMapping(FString InteractionCl
 		return;
 	}
 
-	auto getInteractionResult = HLASafeCall<InteractionClassHandle>([&]()
-		{
-			return RtiSubsystem->GetInteractionClassHandle(InteractionClassName);
-		});
-
-	if (!getInteractionResult.result.success)
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction Class Handle was not found due to %s!"), getInteractionResult.result.errorMessage);
-		return;
-	}
-
-	InteractionClassHandle interactionHandle = getInteractionResult.value;
-
+	InteractionClassHandle interactionHandle = RtiSubsystem->GetInteractionClassHandle(InteractionClassName);
 	if (interactionHandle == InteractionClassHandle())
 	{
 		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction Handle was not found. Parameter mappings were not added."));
@@ -194,18 +171,12 @@ void UHLAFederateSubsystem::AddInteractionParameterMapping(FString InteractionCl
 
 	for (const FString& parameterName : ParametersToSubscribeTo)
 	{
-		auto getParameterHandleResult = HLASafeCall<ParameterHandle>([&]()
-			{
-				return RtiSubsystem->GetParameterHandle(interactionHandle, parameterName);
-			});
-
-		if (!getParameterHandleResult.result.success)
+		ParameterHandle newParameterHandle = RtiSubsystem->GetParameterHandle(interactionHandle, parameterName);
+		if (newParameterHandle == ParameterHandle())
 		{
-			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction parameter %s for interaction %s was not found due to %s!"), *parameterName, *InteractionClassName, getParameterHandleResult.result.errorMessage);
+			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction parameter %s for interaction %s was not found! Skipping..."), *parameterName, *InteractionClassName);
 			continue;
 		}
-
-		ParameterHandle newParameterHandle = getParameterHandleResult.value;
 
 		//Look up interaction parameter in registry and store in map for future decoding 
 		if (interactionRegistryEntry)
@@ -220,15 +191,7 @@ void UHLAFederateSubsystem::AddInteractionParameterMapping(FString InteractionCl
 	}
 
 	//Subscribe to interaction class
-	auto subscribeResult = HLASafeCall([&]()
-		{
-			RtiSubsystem->SubscribeInteractionClass(interactionHandle);
-		});
-
-	if (!subscribeResult.success)
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to subscribe to interaction handle %s due to %s!"), *InteractionClassName, subscribeResult.errorMessage);
-	}
+	RtiSubsystem->SubscribeInteractionClass(interactionHandle);
 }
 
 void UHLAFederateSubsystem::HandleOnHLAEntityDestroyed(AActor* DestroyedActor)
@@ -258,19 +221,26 @@ void UHLAFederateSubsystem::HandleAttributeUpdate(const ObjectInstanceHandle& Ob
 
 		if (HLAComponent != nullptr)
 		{
-			try
+			const HLAObjectAttribute& attributeRegistryEntry = AttributeHandleMap.FindRef(AttributeToUpdate);
+
+			UHLAValue* decodedAttribute = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), attributeRegistryEntry.DataType, UpdatedValue);
+			if (decodedAttribute)
 			{
-				const HLAObjectAttribute& attributeRegistryEntry = AttributeHandleMap.FindRef(AttributeToUpdate);
-
-				UHLAValue* decodedAttribute = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), attributeRegistryEntry.DataType, UpdatedValue);
-
 				HLAComponent->HandleAttributeUpdate(AttributeToUpdate, attributeRegistryEntry.Name, decodedAttribute);
 			}
-			catch (std::runtime_error er)
+			else
 			{
-				UE_LOG(LogFederateSubsystem, Error, TEXT("Error when trying to decode received attribute update! Error message: "), *FString(er.what()));
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Decode of attribute %s failed. Skipping..."), *attributeRegistryEntry.Name);
 			}
 		}
+	}
+}
+
+void UHLAFederateSubsystem::HandleAttributeUpdates(const ObjectInstanceHandle& ObjectToUpdate, const AttributeHandleValueMap& attributeValues)
+{
+	for (const auto& pair : attributeValues)
+	{
+		HandleAttributeUpdate(ObjectToUpdate, pair.first, pair.second);
 	}
 }
 
@@ -293,19 +263,19 @@ TMap<FString, UHLAValue*> UHLAFederateSubsystem::DecodeInteractionParameters(con
 	TMap<FString, UHLAValue*> interactionParameterValues;
 	for (const auto& parameter : ParameterValues)
 	{
-		try
+		ParameterHandle pHandle = parameter.first;
+		VariableLengthData pData = parameter.second;
+
+		const HLAInteractionParameter& parameterRegistryEntry = ParameterHandleMap.FindRef(pHandle);
+
+		UHLAValue* decodedInteraction = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), parameterRegistryEntry.DataType, pData);
+		if (decodedInteraction)
 		{
-			ParameterHandle pHandle = parameter.first;
-			VariableLengthData pData = parameter.second;
-
-			const HLAInteractionParameter& parameterRegistryEntry = ParameterHandleMap.FindRef(pHandle);
-
-			UHLAValue* decodedInteraction = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), parameterRegistryEntry.DataType, pData);
 			interactionParameterValues.Add(parameterRegistryEntry.Name, decodedInteraction);
 		}
-		catch (std::runtime_error er)
+		else
 		{
-			UE_LOG(LogFederateSubsystem, Error, TEXT("Error when trying to decode received interaction parameters! Error message: "), *FString(er.what()));
+			UE_LOG(LogFederateSubsystem, Error, TEXT("Decode of interaction %s failed. Skipping..."), *parameterRegistryEntry.Name);
 		}
 	}
 

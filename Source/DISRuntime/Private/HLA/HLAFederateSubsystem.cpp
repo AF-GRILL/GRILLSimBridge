@@ -41,7 +41,7 @@ void UHLAFederateSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 	if (RtiSubsystem->JoinedExecution)
 	{
-		HandleFederationExecutionUpdated(true);
+		HandleFederationExecutionUpdated(true, FString());
 	}
 }
 
@@ -54,7 +54,7 @@ void UHLAFederateSubsystem::Tick(float DeltaTime)
 	}
 }
 
-void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationExecution)
+void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationExecution, FString FederateNameUsed)
 {
 	if (InFederationExecution && ObjectHandleClassMap.IsEmpty())
 	{
@@ -203,7 +203,7 @@ void UHLAFederateSubsystem::HandleOnHLAEntityDestroyed(AActor* DestroyedActor)
 
 	if (HLAComponent != nullptr)
 	{
-		anyRemoved = RemoveHLAEntityFromMap(HLAComponent->HlaObjectInstanceHandle);
+		anyRemoved = RemoveHLAEntityFromMap(*HLAComponent->HlaObjectInstanceHandle.Get());
 	}
 
 	if (!anyRemoved)
@@ -226,7 +226,7 @@ void UHLAFederateSubsystem::HandleAttributeUpdate(const ObjectInstanceHandle& Ob
 			UHLAValue* decodedAttribute = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), attributeRegistryEntry.DataType, UpdatedValue);
 			if (decodedAttribute)
 			{
-				HLAComponent->HandleAttributeUpdate(AttributeToUpdate, attributeRegistryEntry.Name, decodedAttribute);
+				HLAComponent->HandleAttributeUpdate(AttributeToUpdate, attributeRegistryEntry.Name, attributeRegistryEntry.DataType, decodedAttribute);
 			}
 			else
 			{
@@ -337,7 +337,8 @@ void UHLAFederateSubsystem::SpawnNewHLAEntity(const ObjectInstanceHandle& NewObj
 		AActor* spawnedActor = WorldRef->SpawnActorDeferred<AActor>(associatedClass, spawnTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 
 		//Store the ObjectInstanceHandle and that this object was spawned from the network -- This gets used later by the HLAReceiveComponent
-		FInitialHLAConditions initialHLAConditions = FInitialHLAConditions(NewObjectInstance, true);
+		TSharedPtr<ObjectInstanceHandle> handlePtr = MakeShared<ObjectInstanceHandle>(NewObjectInstance);
+		FInitialHLAConditions initialHLAConditions = FInitialHLAConditions(handlePtr, true);
 		InitialEntityConditions.Add(spawnedActor, initialHLAConditions);
 
 		UGameplayStatics::FinishSpawningActor(spawnedActor, spawnTransform);
@@ -386,8 +387,24 @@ bool UHLAFederateSubsystem::AddHLAEntityToMap(const ObjectInstanceHandle& NewObj
 	return successful;
 }
 
-bool UHLAFederateSubsystem::RemoveHLAEntityFromMap(const ObjectInstanceHandle* ObjectInstanceToRemove)
+void UHLAFederateSubsystem::RemoveObjectInstance(const rti1516_2025::ObjectInstanceHandle& ObjectInstanceToRemove)
 {
-	const int AmountRemoved = ObjectInstanceActorMap.Remove(*ObjectInstanceToRemove);
-	return (AmountRemoved > 0);
+	if (const auto& associatedActor = ObjectInstanceActorMap.Find(ObjectInstanceToRemove); associatedActor != nullptr && *associatedActor != nullptr)
+	{
+		//Calls HandleOnHLAEntityDestroyed to remove from the map. This event is bound within SpawnNewHLAEntity
+		(*associatedActor)->Destroy();
+	}
+}
+
+bool UHLAFederateSubsystem::RemoveHLAEntityFromMap(const ObjectInstanceHandle& ObjectInstanceToRemove)
+{
+	if (ObjectInstanceToRemove.isValid())
+	{
+		const int AmountRemoved = ObjectInstanceActorMap.Remove(ObjectInstanceToRemove);
+		return (AmountRemoved > 0);
+	}
+	else
+	{
+		return 0;
+	}
 }

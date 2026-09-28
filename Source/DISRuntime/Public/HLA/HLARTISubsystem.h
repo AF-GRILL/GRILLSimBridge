@@ -22,7 +22,7 @@ class UHLAFederateSubsystem;
 DECLARE_LOG_CATEGORY_EXTERN(LogRTISubsystem, Log, All);
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FRtiConnectionStateUpdated, bool, IsConnected);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FFederationExecutionStateUpdated, bool, InFederationExecution);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FFederationExecutionStateUpdated, bool, InFederationExecution, FString, FederateNameUsed);
 
 UCLASS(meta = (BlueprintSpawnableComponent))
 class DISRUNTIME_API UHLARTISubsystem : public UGameInstanceSubsystem
@@ -58,7 +58,7 @@ public:
 
 	//void CreateFederationExecution(FString FederationName, FString FomModule, FString LogicalTimeImplementationName);
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
-	FString CreateAndJoinFederationExecution(FFederationExecution FedEx, FString LogicalTimeImplementationName = "");
+	void CreateAndJoinFederationExecution(FFederationExecution FedEx, FString LogicalTimeImplementationName = "");
 	void CreateFederationExecutionWithMIM(FString FederationName, TArray<FString> FomModules, FString MimModule, FString LogicalTimeImplementationName = "");
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void DestroyFederationExecution(FString FederationName);
@@ -66,7 +66,7 @@ public:
 	void ListFederationExecutionMembers(FString FederationName);
 	//void JoinFederationExecution(FString FederateType, FString FederationName, TArray<FString> AdditionalFomModules);
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
-	FString JoinFederationExecution(FFederationExecution FedEx);
+	void JoinFederationExecution(FFederationExecution FedEx);
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void ResignFederationExecution();
 	void ResignFederationExecution(rti1516_2025::ResignAction EResignAction);

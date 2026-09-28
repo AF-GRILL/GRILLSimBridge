@@ -129,6 +129,9 @@ protected:
 	FRtiConfiguration RtiConfiguration;
 
 private:
+	UFUNCTION()
+	void HandleFederationExecutionUpdated(bool InFederationExecution, FString FederateNameUsed);
+
 	UDISEntityManager* DisEntityManager;
 	UHLARTISubsystem* HlaRtiSubsystem;
 	UHLAFederateSubsystem* HlaFederateSubsystem;

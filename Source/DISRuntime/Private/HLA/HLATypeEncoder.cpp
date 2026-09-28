@@ -7,6 +7,7 @@
 #include "HLA/HLACustomBasicData.h"
 #include "HLA/HLAStructFactory.h"
 #include "HLA/HLATypeDecoder.h"
+#include "HLA/HLABridge.h"
 
 #include "StructUtils/InstancedStruct.h"
 
@@ -138,7 +139,19 @@ rti1516_2025::VariableLengthData HLATypeEncoder::FindAndEncodeDataType(const HLA
 
 		FHLAEncodedElement Tree;
 		Tree.Root = BuildEncodeElement(Registry, Type, Data, Tree);
-		return Tree.Encode();
+
+		auto result = HLASafeCall<rti1516_2025::VariableLengthData>([&]()
+			{
+				return Tree.Encode();
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogHLATypeEncoder, Error, TEXT("Encode data type failed due to %s!"), result.result.errorMessage);
+			return rti1516_2025::VariableLengthData();
+		}
+
+		return result.value;
 	}
 	catch (std::runtime_error ex)
 	{

@@ -74,6 +74,7 @@ void ADistributedGameManager::BeginPlay()
 
 	if (AutoConnectRTI)
 	{
+		HlaRtiSubsystem->OnFederationExecutionUpdated.AddDynamic(this, &ADistributedGameManager::HandleFederationExecutionUpdated);
 		HlaRtiSubsystem->ConnectRtiAndJoinFederationExecution(RtiConfiguration, FederationExecution);
 	}
 }
@@ -84,6 +85,14 @@ void ADistributedGameManager::Tick(float DeltaTime)
 
 	DisEntityManager->Tick(DeltaTime);
 	HlaFederateSubsystem->Tick(DeltaTime);
+}
+
+void ADistributedGameManager::HandleFederationExecutionUpdated(bool InFederationExecution, FString FederateNameUsed)
+{
+	if (InFederationExecution)
+	{
+		FederationExecution.FederateName = FederateNameUsed;
+	}
 }
 
 int32 ADistributedGameManager::GetExerciseID()

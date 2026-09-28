@@ -53,4 +53,10 @@ public:
 		check(Root != nullptr);
 		return Root->encode();
 	}
+
+	void Decode(rti1516_2025::VariableLengthData Data) const
+	{
+		check(Root != nullptr);
+		Root->decode(Data);
+	}
 };

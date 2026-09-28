@@ -26,22 +26,15 @@ struct FInitialHLAConditions
 {
 	GENERATED_BODY()
 
-	rti1516_2025::ObjectInstanceHandle HlaObjectInstanceHandle;
+	TSharedPtr<rti1516_2025::ObjectInstanceHandle> HlaObjectInstanceHandle;
 
 	UPROPERTY()
-	bool SpawnedFromNetwork;
+	bool SpawnedFromNetwork = false;
 
-	FInitialHLAConditions()
-	{
-		HlaObjectInstanceHandle = rti1516_2025::ObjectInstanceHandle();
-		SpawnedFromNetwork = false;
-	}
+	FInitialHLAConditions() = default;
 
-	FInitialHLAConditions(rti1516_2025::ObjectInstanceHandle HlaObjectInstanceHandle, bool SpawnedFromNetwork)
-	{
-		this->HlaObjectInstanceHandle = HlaObjectInstanceHandle;
-		this->SpawnedFromNetwork = SpawnedFromNetwork;
-	}
+	FInitialHLAConditions(const TSharedPtr<rti1516_2025::ObjectInstanceHandle>& InHandle, bool bInSpawnedFromNetwork)
+		: HlaObjectInstanceHandle(InHandle), SpawnedFromNetwork(bInSpawnedFromNetwork) {}
 };
 
 /**
@@ -79,7 +72,8 @@ public:
 	void ReceiveDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 	void SpawnNewHLAEntity(const rti1516_2025::ObjectInstanceHandle& NewObjectInstance, const rti1516_2025::ObjectClassHandle& ObjectClass, std::wstring ObjectInstanceName);
 	bool AddHLAEntityToMap(const rti1516_2025::ObjectInstanceHandle& NewObjectInstanceHandle, AActor* NewActor, FString NewObjectInstanceName);
-	bool RemoveHLAEntityFromMap(const rti1516_2025::ObjectInstanceHandle* ObjectInstanceToRemove);
+	void RemoveObjectInstance(const rti1516_2025::ObjectInstanceHandle& ObjectInstanceToRemove);
+	bool RemoveHLAEntityFromMap(const rti1516_2025::ObjectInstanceHandle& ObjectInstanceToRemove);
 
 	TMap<AActor*, FInitialHLAConditions> InitialEntityConditions;
 
@@ -93,7 +87,7 @@ protected:
 
 private:
 	UFUNCTION()
-	void HandleFederationExecutionUpdated(bool InFederationExecution);
+	void HandleFederationExecutionUpdated(bool InFederationExecution, FString FederateNameUsed);
 
 	TMap<FString, UHLAValue*> DecodeInteractionParameters(const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 

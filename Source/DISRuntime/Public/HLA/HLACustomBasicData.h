@@ -7,8 +7,16 @@
 
 extern "C" __declspec(dllimport) void HLA_SafeVectorAppend(std::vector<rti1516_2025::Octet>* TargetVector, const rti1516_2025::Octet* Data, size_t DataSize);
 
+class CustomDataElementExtension : public rti1516_2025::DataElement
+{
+public:
+	virtual ~CustomDataElementExtension() = default;
+	virtual uint64_t getAsUInt64() const = 0;
+	virtual int64_t getAsInt64() const = 0;
+};
+
 template<size_t ByteCount, bool BigEndian, bool IsSigned>
-class THLACustomBasicData : public rti1516_2025::DataElement
+class THLACustomBasicData : public CustomDataElementExtension
 {
 	static_assert(ByteCount >= 1 && ByteCount <= 8, "ByteCount must be 1-8");
 public:
@@ -95,6 +103,9 @@ public:
 
 	StorageType get() const { return Value; }
 	void set(StorageType InValue) { Value = InValue; }
+
+	uint64_t getAsUInt64() const override { return static_cast<uint64_t>(Value); }
+	int64_t getAsInt64() const override { return static_cast<int64_t>(Value); }
 
 private:
 	StorageType Value;

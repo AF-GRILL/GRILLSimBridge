@@ -13,6 +13,7 @@ using namespace rti1516_2025;
 // Sets default values for this component's properties
 UHLAReceiveComponent::UHLAReceiveComponent()
 {
+	bWantsInitializeComponent = true;
 	PrimaryComponentTick.bCanEverTick = true;
 }
 
@@ -24,15 +25,11 @@ void UHLAReceiveComponent::InitializeComponent()
 
 	if (IsValid(hlaFedSubsystem))
 	{
-		auto const* foundInitConditions = hlaFedSubsystem->InitialEntityConditions.Find(GetOwner());
-		if (foundInitConditions)
+		FInitialHLAConditions conditions;
+		if (hlaFedSubsystem->InitialEntityConditions.RemoveAndCopyValue(GetOwner(), conditions))
 		{
-			FInitialHLAConditions initHLAConditions = *foundInitConditions;
-			SpawnedFromNetwork = initHLAConditions.SpawnedFromNetwork;
-
-			HlaObjectInstanceHandle = &initHLAConditions.HlaObjectInstanceHandle;
-
-			hlaFedSubsystem->InitialEntityConditions.Remove(GetOwner());
+			SpawnedFromNetwork = conditions.SpawnedFromNetwork;
+			HlaObjectInstanceHandle = conditions.HlaObjectInstanceHandle;
 		}
 	}
 }
@@ -49,10 +46,10 @@ void UHLAReceiveComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 }
 
-void UHLAReceiveComponent::HandleAttributeUpdate(const AttributeHandle& AttributeToUpdate, const FString& AttributeName, UHLAValue* DecodedValue)
+void UHLAReceiveComponent::HandleAttributeUpdate(const AttributeHandle& AttributeToUpdate, const FString& AttributeName, const FString& AttributeDataType, UHLAValue* DecodedValue)
 {
 	//TODO: Should we update/store anything about the attributes on the component end prior to broadcasting?
-	OnReceivedAttributeUpdate.Broadcast(AttributeName, DecodedValue);
+	OnReceivedAttributeUpdate.Broadcast(AttributeName, AttributeDataType, DecodedValue);
 }
 
 void UHLAReceiveComponent::HandleDirectedInteraction(const InteractionClassHandle& InteractionClass, const FString& InteractionClassName, TMap<FString, UHLAValue*> ParameterValues)

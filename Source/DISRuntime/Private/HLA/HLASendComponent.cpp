@@ -59,8 +59,10 @@ void UHLASendComponent::ProvideAttributeValueUpdates(const AttributeHandleSet& A
 	AttributeHandleValueMap attributeValuesToSend;
 	for (AttributeHandle attribute : Attributes)
 	{
-		VariableLengthData handleData = MostRecentAttributeValues.FindRef(attribute);
-		attributeValuesToSend[attribute] = handleData;
+		if (const VariableLengthData* handleData = MostRecentAttributeValues.Find(attribute))
+		{
+			attributeValuesToSend[attribute] = *handleData;
+		}
 	}
 
 	VariableLengthData userTag;
@@ -77,7 +79,7 @@ void UHLASendComponent::BeginPlay()
 
 	if (RtiSubsystem->JoinedExecution)
 	{
-		HandleFederationExecutionUpdated(true);
+		HandleFederationExecutionUpdated(true, FString());
 	}
 }
 
@@ -93,15 +95,14 @@ void UHLASendComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		VariableLengthData tag;
 		RtiSubsystem->DeleteObjectInstance(*HlaObjectInstanceHandle, tag);
-		Initialized = false;
 	}
 
 	Super::EndPlay(EndPlayReason);
 }
 
-void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecution)
+void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecution, FString FederateNameUsed)
 {
-	if (InFederationExecution && !Initialized)
+	if (InFederationExecution)
 	{
 		ObjectClassHandle objectHandle = RtiSubsystem->GetObjectClassHandle(ObjectClassName);
 		if (objectHandle == ObjectClassHandle())
@@ -128,9 +129,10 @@ void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecut
 		RtiSubsystem->PublishObjectClassAttributes(objectHandle, attributeHandlesSet);
 
 		HlaObjectInstanceHandle = new ObjectInstanceHandle(RtiSubsystem->RegisterObjectInstance(objectHandle));
-		Initialized = true;
 
 		//Register the sender as a Federate object
 		GetWorld()->GetSubsystem<UHLAFederateSubsystem>()->ObjectInstanceActorMap.Add(*HlaObjectInstanceHandle, GetOwner());
+
+		OnFederationJoined.Broadcast();
 	}
 }

@@ -318,9 +318,17 @@ FString HLACodeGenerator::ResolveArrayToOverloadAssignment(const HLATypeRegistry
 
 	if (isFString)
 	{
-		operatorOverload += (IsStructField)
-			? FString::Printf(TEXT("        %s = (*InValue->StructFields.Find(\"%s\"))->AsString();\n"), *VariableName, *VariableName)
-			: FString::Printf(TEXT("        %s = InValue->AsString();\n"), *VariableName);
+		if (IsStructField)
+		{
+			operatorOverload += FString::Printf(TEXT("        if (auto* mapValue = InValue->StructFields.Find(\"%s\"); mapValue)\n"), *VariableName);
+			operatorOverload += TEXT("        {\n");
+			operatorOverload += FString::Printf(TEXT("            %s = (*mapValue)->AsString();\n"), *VariableName);
+			operatorOverload += TEXT("        }\n");
+		}
+		else
+		{
+			operatorOverload += FString::Printf(TEXT("        %s = InValue->AsString();\n"), *VariableName);
+		}
 	}
 	else
 	{
@@ -329,23 +337,39 @@ FString HLACodeGenerator::ResolveArrayToOverloadAssignment(const HLATypeRegistry
 		//No need to copy array if it is a fixed cardinality of 0
 		if (ArrayType.IsVariableArray || ArrayType.FixedArrayCardinality > 0)
 		{
-			operatorOverload += (IsStructField)
-				? FString::Printf(TEXT("        for (auto& arrayEntry : (*InValue->StructFields.Find(\"%s\"))->ArrayElements)\n"), *VariableName)
-				: FString::Printf(TEXT("        for (auto& arrayEntry : InValue->ArrayElements)\n"));
+			if (IsStructField)
+			{
+				operatorOverload += FString::Printf(TEXT("        if (auto* mapValue = InValue->StructFields.Find(\"%s\"); mapValue)\n"), *VariableName);
+				operatorOverload += TEXT("        {\n");
+
+				operatorOverload += FString::Printf(TEXT("            for (auto& arrayEntry : (*mapValue)->ArrayElements)\n"));
+			}
+			else
+			{
+				operatorOverload += FString::Printf(TEXT("        for (auto& arrayEntry : InValue->ArrayElements)\n"));
+			}
+
+			FString BlockIndent = IsStructField ? TEXT("            ") : TEXT("        ");
+			FString BodyIndent = IsStructField ? TEXT("                ") : TEXT("            ");
 
 			FString accessor = ResolveAccessor(ArrayDataType);
 			if (accessor.IsEmpty())
 			{
-				operatorOverload += TEXT("        {\n");
-				operatorOverload += FString::Printf(TEXT("            %s& itemToAdd = %s.AddDefaulted_GetRef();\n"), *VariableCppType, *VariableName);
-				operatorOverload += TEXT("            itemToAdd = arrayEntry;\n")
-					TEXT("        }\n");
+				operatorOverload += BlockIndent + TEXT("{\n");
+				operatorOverload += BodyIndent + FString::Printf(TEXT("%s& itemToAdd = %s.AddDefaulted_GetRef();\n"), *VariableCppType, *VariableName);
+				operatorOverload += BodyIndent + TEXT("itemToAdd = arrayEntry;\n");
+				operatorOverload += BlockIndent + TEXT("}\n");
 			}
 			else
 			{
 				operatorOverload += (ArrayDataType.GetKind() == HLATypeKind::ENUM)
-					? FString::Printf(TEXT("            %s.Add(static_cast<%s>(arrayEntry%s));\n\n"), *VariableName, *VariableCppType, *accessor)
-					: FString::Printf(TEXT("            %s.Add(arrayEntry%s);\n\n"), *VariableName, *accessor);
+					? BodyIndent + FString::Printf(TEXT("%s.Add(static_cast<%s>(arrayEntry%s));\n\n"), *VariableName, *VariableCppType, *accessor)
+					: BodyIndent + FString::Printf(TEXT("%s.Add(arrayEntry%s);\n\n"), *VariableName, *accessor);
+			}
+
+			if (IsStructField)
+			{
+				operatorOverload += TEXT("        }\n");
 			}
 		}
 	}
@@ -360,22 +384,30 @@ FString HLACodeGenerator::ResolveStructFieldToOverloadAssignment(const HLATypeRe
 	switch (BaseType.GetKind())
 	{
 	case HLATypeKind::BASIC:
-		operatorOverload += FString::Printf(TEXT("        %s = (*InValue->StructFields.Find(\"%s\"))%s;\n"),
-			*VariableName, *VariableName, *HLABasicTypeToAccessor(static_cast<const HLABasicType&>(BaseType)));
+		operatorOverload += FString::Printf(TEXT("        if (auto* mapValue = InValue->StructFields.Find(\"%s\"); mapValue)\n"), *VariableName);
+		operatorOverload += TEXT("        {\n");
+		operatorOverload += FString::Printf(TEXT("            %s = (*mapValue)%s;\n"), *VariableName, *HLABasicTypeToAccessor(static_cast<const HLABasicType&>(BaseType)));
+		operatorOverload += TEXT("        }\n");
 		break;
 	case HLATypeKind::SIMPLE:
-		operatorOverload += FString::Printf(TEXT("        %s = (*InValue->StructFields.Find(\"%s\"))%s;\n"),
-			*VariableName, *VariableName, *HLABasicTypeToAccessor(static_cast<const HLASimpleType&>(BaseType).Representation));
+		operatorOverload += FString::Printf(TEXT("        if (auto* mapValue = InValue->StructFields.Find(\"%s\"); mapValue)\n"), *VariableName);
+		operatorOverload += TEXT("        {\n");
+		operatorOverload += FString::Printf(TEXT("            %s = (*mapValue)%s;\n"), *VariableName, *HLABasicTypeToAccessor(static_cast<const HLASimpleType&>(BaseType).Representation));
+		operatorOverload += TEXT("        }\n");
 		break;
 	case HLATypeKind::ENUM:
 	{
 		HLAEnumType enumType = static_cast<const HLAEnumType&>(BaseType);
 
 		//Enum representations over uint8 are not supported within Unreal Engine blueprints. Just represent as int32 in this case
+		operatorOverload += FString::Printf(TEXT("        if (auto* mapValue = InValue->StructFields.Find(\"%s\"); mapValue)\n"), *VariableName);
+		operatorOverload += TEXT("        {\n");
 		operatorOverload += (enumType.Representation.BitSize > 8) ?
-			FString::Printf(TEXT("        %s = (*InValue->StructFields.Find(\"%s\"))->AsEnumValue();\n"), *VariableName, *VariableName) :
-			FString::Printf(TEXT("        %s = static_cast<%s>((*InValue->StructFields.Find(\"%s\"))->AsEnumValue());\n"),
-				*VariableName, *VariableCppType, *VariableName);
+			FString::Printf(TEXT("            %s = (*mapValue)->AsEnumValue();\n"), *VariableName) :
+			FString::Printf(TEXT("            %s = static_cast<%s>((*mapValue)->AsEnumValue());\n"), *VariableName, *VariableCppType);
+		operatorOverload += TEXT("        }\n");
+
+
 		break;
 	}
 	case HLATypeKind::ARRAY:
@@ -387,7 +419,10 @@ FString HLACodeGenerator::ResolveStructFieldToOverloadAssignment(const HLATypeRe
 			const HLABaseType& arrayBaseType = Registry.FindDataType(arrayType.DataType);
 			if (arrayBaseType.GetKind() == HLATypeKind::ARRAY)
 			{
-				operatorOverload += FString::Printf(TEXT("        %s = *InValue->StructFields.Find(\"%s\");\n"), *VariableName, *VariableName);
+				operatorOverload += FString::Printf(TEXT("        if (auto* mapValue = InValue->StructFields.Find(\"%s\"); mapValue)\n"), *VariableName);
+				operatorOverload += TEXT("        {\n");
+				operatorOverload += FString::Printf(TEXT("            %s = *mapValue;\n"), *VariableName);
+				operatorOverload += TEXT("        }\n");
 			}
 			else
 			{
@@ -403,7 +438,10 @@ FString HLACodeGenerator::ResolveStructFieldToOverloadAssignment(const HLATypeRe
 	}
 	case HLATypeKind::FIXED_RECORD:
 	case HLATypeKind::VARIANT_RECORD:
-		operatorOverload += FString::Printf(TEXT("        %s = *InValue->StructFields.Find(\"%s\");\n"), *VariableName, *VariableName);
+		operatorOverload += FString::Printf(TEXT("        if (auto* mapValue = InValue->StructFields.Find(\"%s\"); mapValue)\n"), *VariableName);
+		operatorOverload += TEXT("        {\n");
+		operatorOverload += FString::Printf(TEXT("            %s = *mapValue;\n"), *VariableName);
+		operatorOverload += TEXT("        }\n");
 		break;
 	}
 

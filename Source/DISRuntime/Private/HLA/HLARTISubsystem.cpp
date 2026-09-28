@@ -182,7 +182,7 @@ void UHLARTISubsystem::DisconnectRTI()
 	}
 }
 
-FString UHLARTISubsystem::CreateAndJoinFederationExecution(FFederationExecution FedEx, FString LogicalTimeImplementationName)
+void UHLARTISubsystem::CreateAndJoinFederationExecution(FFederationExecution FedEx, FString LogicalTimeImplementationName)
 {
 	if (RtiAmbassador.IsValid() && !JoinedExecution)
 	{
@@ -199,7 +199,7 @@ FString UHLARTISubsystem::CreateAndJoinFederationExecution(FFederationExecution 
 
 		if (result.success)
 		{
-			return JoinFederationExecution(FedEx);
+			JoinFederationExecution(FedEx);
 		}
 		else
 		{
@@ -207,11 +207,12 @@ FString UHLARTISubsystem::CreateAndJoinFederationExecution(FFederationExecution 
 			{
 			case HLAExceptionType::FederationExecutionAlreadyExists:
 			{
-				return JoinFederationExecution(FedEx);
+				JoinFederationExecution(FedEx);
+				break;
 			}
 			default:
 				UE_LOG(LogRTISubsystem, Error, TEXT("Create federation execution failed due to %s!"), result.errorMessage);
-				return FString();
+				break;
 			}
 		}
 	}
@@ -219,7 +220,6 @@ FString UHLARTISubsystem::CreateAndJoinFederationExecution(FFederationExecution 
 	{
 		FString errorMessage = (!JoinedExecution) ? TEXT("A federation execution is already joined.") : TEXT("HLA RtiAmbassador did not get properly created.");
 		UE_LOG(LogRTISubsystem, Error, TEXT("%s Create or join federation execution failed!"), *errorMessage);
-		return FString();
 	}
 }
 
@@ -243,7 +243,7 @@ void UHLARTISubsystem::DestroyFederationExecution(FString FederationName)
 		else
 		{
 			JoinedExecution = true;
-			OnFederationExecutionUpdated.Broadcast(JoinedExecution);
+			OnFederationExecutionUpdated.Broadcast(JoinedExecution, FString());
 		}
 	}
 	else
@@ -258,7 +258,7 @@ void UHLARTISubsystem::ListFederationExecutions()
 void UHLARTISubsystem::ListFederationExecutionMembers(FString FederationName)
 {}
 
-FString UHLARTISubsystem::JoinFederationExecution(FFederationExecution FedEx)
+void UHLARTISubsystem::JoinFederationExecution(FFederationExecution FedEx)
 {
 	if (RtiAmbassador.IsValid() && !JoinedExecution)
 	{
@@ -274,7 +274,7 @@ FString UHLARTISubsystem::JoinFederationExecution(FFederationExecution FedEx)
 			{
 				return HLASafeCall([&]()
 					{
-						return RtiAmbassador->joinFederationExecution(std::wstring(*Name), std::wstring(*FedEx.FederateType), std::wstring(*FedEx.FederationName), additionalFomModulesOut);
+						RtiAmbassador->joinFederationExecution(std::wstring(*Name), std::wstring(*FedEx.FederateType), std::wstring(*FedEx.FederationName), additionalFomModulesOut);
 					});
 			};
 
@@ -290,18 +290,15 @@ FString UHLARTISubsystem::JoinFederationExecution(FFederationExecution FedEx)
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Join federation execution failed due to %s!"), result.errorMessage);
-			return FString();
 		}
 
 		JoinedExecution = true;
-		OnFederationExecutionUpdated.Broadcast(JoinedExecution);
-		return federateNameUsed;
+		OnFederationExecutionUpdated.Broadcast(JoinedExecution, federateNameUsed);
 	}
 	else
 	{
 		FString errorMessage = (!JoinedExecution) ? TEXT("A federation execution is already joined.") : TEXT("HLA RtiAmbassador did not get properly created.");
 		UE_LOG(LogRTISubsystem, Error, TEXT("%s Join federation execution failed!"), *errorMessage);
-		return FString();
 	}
 }
 
@@ -321,7 +318,7 @@ void UHLARTISubsystem::ResignFederationExecution()
 		}
 
 		JoinedExecution = false;
-		OnFederationExecutionUpdated.Broadcast(JoinedExecution);
+		OnFederationExecutionUpdated.Broadcast(JoinedExecution, FString());
 	}
 	else
 	{
@@ -345,7 +342,7 @@ void UHLARTISubsystem::ResignFederationExecution(ResignAction resignAction)
 		}
 
 		JoinedExecution = false;
-		OnFederationExecutionUpdated.Broadcast(JoinedExecution);
+		OnFederationExecutionUpdated.Broadcast(JoinedExecution, FString());
 	}
 	else
 	{

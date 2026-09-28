@@ -16,7 +16,7 @@ class UHLAValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAReceiveComponent, Log, All);
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FReceivedAttributeUpdate, FString, AttributeName, UHLAValue*, AttributeData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FReceivedAttributeUpdate, FString, AttributeName, FString, AttributeDataType, UHLAValue*, AttributeData);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedDirectedInteraction, FInteractionData, InteractionData);
 
 /**
@@ -34,7 +34,7 @@ public:
 
 	virtual void InitializeComponent() override;
 
-	void HandleAttributeUpdate(const rti1516_2025::AttributeHandle& AttributeToUpdate, const FString& AttributeName, UHLAValue* DecodedValue);
+	void HandleAttributeUpdate(const rti1516_2025::AttributeHandle& AttributeToUpdate, const FString& AttributeName, const FString& AttributeDataType, UHLAValue* DecodedValue);
 	void HandleDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const FString& InteractionClassName, TMap<FString, UHLAValue*> ParameterValues);
 
 	/**
@@ -51,7 +51,7 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Receive Component|Event")
 	FReceivedDirectedInteraction OnReceivedDirectedInteraction;
 
-	rti1516_2025::ObjectInstanceHandle* HlaObjectInstanceHandle;
+	TSharedPtr<rti1516_2025::ObjectInstanceHandle> HlaObjectInstanceHandle;
 
 	/**
 	 * Whether or not the associated entity was spawned by the network or not.

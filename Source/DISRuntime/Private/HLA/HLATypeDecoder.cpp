@@ -4,6 +4,7 @@
 #include "HLA/HLATypeRegistry.h"
 #include "HLA/HLAEncodedElement.h"
 #include "HLA/HLACustomBasicData.h"
+#include "HLA/HLABridge.h"
 
 #include <RTI/encoding/BasicDataElements.h>
 #include <RTI/encoding/HLAfixedArray.h>
@@ -29,27 +30,25 @@ rti1516_2025::DataElement* HLATypeDecoder::BuildDecodeElement(const HLATypeRegis
 	}
 	case HLATypeKind::SIMPLE:
 	{
-		const HLASimpleType& simpleType = static_cast<const HLASimpleType&>(Type);
-
 		if (Type.CreateDataElement)
 		{
 			return Out.Adopt(Type.CreateDataElement());
 		}
 		else
 		{
+			const HLASimpleType& simpleType = static_cast<const HLASimpleType&>(Type);
 			return BuildDecodeElement(Registry, simpleType.Representation, Out);
 		}
 	}
 	case HLATypeKind::ENUM:
 	{
-		const HLAEnumType& enumType = static_cast<const HLAEnumType&>(Type);
-
 		if (Type.CreateDataElement)
 		{
 			return Out.Adopt(Type.CreateDataElement());
 		}
 		else
 		{
+			const HLAEnumType& enumType = static_cast<const HLAEnumType&>(Type);
 			return BuildDecodeElement(Registry, enumType.Representation, Out);
 		}
 	}
@@ -133,10 +132,47 @@ UHLAValue* HLATypeDecoder::ExtractUHLAValue(const HLATypeRegistry& Registry, con
 	switch (Type.GetKind())
 	{
 	case HLATypeKind::BASIC:
-	case HLATypeKind::SIMPLE:
-	case HLATypeKind::ENUM:
-		result->SetFromDataElementValue(Type.ExtractValueFromDataElement(Element));
+	{
+		if (Type.ExtractValueFromDataElement)
+		{
+			result->SetFromDataElementValue(Type.ExtractValueFromDataElement(Element));
+		}
+		else
+		{
+			const HLABasicType& basicType = static_cast<const HLABasicType&>(Type);
+
+			const auto* customData = static_cast<const CustomDataElementExtension*>(&Element);
+			HLADataElementValue dataElementValue = (basicType.IsSigned()) ? customData->getAsInt64() : customData->getAsUInt64();
+			result->SetFromDataElementValue(dataElementValue);
+		}
 		break;
+	}
+	case HLATypeKind::SIMPLE:
+	{
+		if (Type.ExtractValueFromDataElement)
+		{
+			result->SetFromDataElementValue(Type.ExtractValueFromDataElement(Element));
+		}
+		else
+		{
+			const HLASimpleType& simpleType = static_cast<const HLASimpleType&>(Type);
+			return ExtractUHLAValue(Registry, simpleType.Representation, Element);
+		}
+		break;
+	}
+	case HLATypeKind::ENUM:
+	{
+		if (Type.ExtractValueFromDataElement)
+		{
+			result->SetFromDataElementValue(Type.ExtractValueFromDataElement(Element));
+		}
+		else
+		{
+			const HLAEnumType& enumType = static_cast<const HLAEnumType&>(Type);
+			return ExtractUHLAValue(Registry, enumType.Representation, Element);
+		}
+		break;
+	}
 	case HLATypeKind::ARRAY:
 	{
 		const HLAArrayType& arrayType = static_cast<const HLAArrayType&>(Type);
@@ -168,7 +204,7 @@ UHLAValue* HLATypeDecoder::ExtractUHLAValue(const HLATypeRegistry& Registry, con
 		for (int32 i = 0; i < fixedType.Fields.Num(); ++i)
 		{
 			const HLABaseType& fieldType = Registry.FindDataType(fixedType.Fields[i].DataType);
-			result->StructFields.Add(fieldType.Name, ExtractUHLAValue(Registry, fieldType, record.get(i)));
+			result->StructFields.Add(fixedType.Fields[i].Name, ExtractUHLAValue(Registry, fieldType, record.get(i)));
 		}
 		break;
 	}
@@ -178,7 +214,21 @@ UHLAValue* HLATypeDecoder::ExtractUHLAValue(const HLATypeRegistry& Registry, con
 		const auto& variantRecord = static_cast<const rti1516_2025::HLAvariantRecord&>(Element);
 		const HLAEnumType& discrimEnum = *Registry.EnumTypes.FindRef(variantType.DiscriminantDataType);
 
-		result->SetFromDataElementValue(discrimEnum.ExtractValueFromDataElement(variantRecord.getDiscriminant()));
+		if (discrimEnum.CreateDataElementFromValue)
+		{
+			result->SetFromDataElementValue(discrimEnum.ExtractValueFromDataElement(variantRecord.getDiscriminant()));
+		}
+		else if (discrimEnum.Representation.CreateDataElementFromValue)
+		{
+			result->SetFromDataElementValue(discrimEnum.Representation.ExtractValueFromDataElement(variantRecord.getDiscriminant()));
+		}
+		else
+		{
+			const auto* customData = static_cast<const CustomDataElementExtension*>(&variantRecord.getDiscriminant());
+
+			HLADataElementValue dataElementValue = (discrimEnum.Representation.IsSigned()) ? customData->getAsInt64() : customData->getAsUInt64();
+			result->SetFromDataElementValue(dataElementValue);
+		}
 
 		if (const FString* enumName = discrimEnum.EnumEntries.Find(result->AsInt64()))
 		{
@@ -203,7 +253,17 @@ UHLAValue* HLATypeDecoder::FindAndDecodeDataType(const HLATypeRegistry& Registry
 
 		FHLAEncodedElement Tree;
 		Tree.Root = BuildDecodeElement(Registry, Type, Tree);
-		Tree.Root->decode(Data);
+
+		auto result = HLASafeCall([&]()
+			{
+				Tree.Decode(Data);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogHLATypeDecoder, Error, TEXT("Decode data type failed due to %s!"), result.errorMessage);
+			return nullptr;
+		}
 
 		return ExtractUHLAValue(Registry, Type, *Tree.Root);
 	}

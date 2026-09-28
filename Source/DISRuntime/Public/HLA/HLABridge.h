@@ -29,9 +29,9 @@ template<typename TReturn, typename TCallable>
 HLAValueResult<TReturn> HLASafeCall(TCallable&& fn)
 {
 	HLAValueResult<TReturn> valueResult{};
-	TReturn outValue{};
+	TOptional<TReturn> outValue;
 
-	auto adapted = [&]() { outValue = fn(); };
+	auto adapted = [&]() { outValue.Emplace(fn()); };
 
 	struct Thunk
 	{
@@ -43,8 +43,8 @@ HLAValueResult<TReturn> HLASafeCall(TCallable&& fn)
 	};
 
 	valueResult.result = HLA_SafeInvoke(&Thunk::call, &adapted);
-	if (valueResult.result.success)
-		valueResult.value = outValue;
+	if (valueResult.result.success && outValue.IsSet())
+		valueResult.value = MoveTemp(outValue.GetValue());
 
 	return valueResult;
 }

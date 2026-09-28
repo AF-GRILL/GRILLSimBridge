@@ -19,6 +19,8 @@ namespace rti1516_2025
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLASendComponent, Log, All);
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FFederationJoinedUpdated);
+
 /**
  * The HLASendComponent handles basic sending HLA functionality.
  * It should be attached to actors where sending HLA is desired.
@@ -29,6 +31,9 @@ class DISRUNTIME_API UHLASendComponent : public UActorComponent
 	GENERATED_BODY()
 
 public:
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Send Component|Event")
+	FFederationJoinedUpdated OnFederationJoined;
+
 	// Sets default values for this component's properties
 	UHLASendComponent();
 
@@ -54,10 +59,9 @@ protected:
 
 private:
 	UFUNCTION()
-	void HandleFederationExecutionUpdated(bool InFederationExecution);
+	void HandleFederationExecutionUpdated(bool InFederationExecution, FString FederateNameUsed);
 
 	UHLARTISubsystem* RtiSubsystem;
-	bool Initialized = false;
 	TMap<FString, rti1516_2025::AttributeHandle> AttributeNameToHandleMap;
 	TMap<rti1516_2025::AttributeHandle, rti1516_2025::VariableLengthData> MostRecentAttributeValues;
 };

@@ -309,7 +309,6 @@ bool HLAFomManager::LoadFomXmlIntoRegistry(const FString& FomFullFilePath)
 		allDataFullyParsed &= ParseFomObjects(root.select_node("objects/objectClass").node(), TEXT(""));
 		allDataFullyParsed &= ParseFomDataTypes(root.child("dataTypes"));
 		allDataFullyParsed &= ParseFomInteractions(root.select_node("interactions/interactionClass").node(), TEXT(""));
-
 	}
 
 	return allDataFullyParsed;
@@ -337,7 +336,7 @@ void HLAFomManager::GenerateFomCode(const FString& FomFullFilePath)
 		}), 0.0f);
 }
 
-bool HLAFomManager::ParseFomObjects(const pugi::xml_node& StartNode, const FString& RunningFullName)
+bool HLAFomManager::ParseFomObjects(const pugi::xml_node& StartNode, const FString& RunningFullName, const TMap<FString, HLAObjectAttribute>& RunningAttributeList)
 {
 	//Perform loose validation to make sure a valid key will be added to the registry
 	if (StartNode.empty() || StartNode.child("name").empty())
@@ -355,7 +354,8 @@ bool HLAFomManager::ParseFomObjects(const pugi::xml_node& StartNode, const FStri
 	HLAObject newObject{
 		updatedFullName,
 		newObjectName,
-		FString(StartNode.child("sharing").text().get()) != "Neither"
+		FString(StartNode.child("sharing").text().get()) != "Neither",
+		RunningAttributeList
 	};
 
 	bool allDataFullyParsed = true;
@@ -384,7 +384,7 @@ bool HLAFomManager::ParseFomObjects(const pugi::xml_node& StartNode, const FStri
 	//Recurse into children
 	for (pugi::xml_node childObjectClass : StartNode.children("objectClass"))
 	{
-		allDataFullyParsed &= ParseFomObjects(childObjectClass, updatedFullName);
+		allDataFullyParsed &= ParseFomObjects(childObjectClass, updatedFullName, newObject.Attributes);
 	}
 
 	return allDataFullyParsed;

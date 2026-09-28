@@ -107,8 +107,7 @@ void HLAFederateAmbassador::discoverObjectInstance(const ObjectInstanceHandle& o
 {
 	if (FederateSubsystem)
 	{
-		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem),
-			objectInstance, objectClass, objectInstanceName]()
+		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem),	objectInstance, objectClass, objectInstanceName]()
 			{
 				if (UHLAFederateSubsystem* Subsystem = FederateSubsystem.Get())
 				{
@@ -122,8 +121,7 @@ void HLAFederateAmbassador::provideAttributeValueUpdate(const ObjectInstanceHand
 {
 	if (FederateSubsystem)
 	{
-		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem),
-			objectInstance, attributes]()
+		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem), objectInstance, attributes]()
 			{
 				if (UHLAFederateSubsystem* Subsystem = FederateSubsystem.Get())
 				{
@@ -133,12 +131,12 @@ void HLAFederateAmbassador::provideAttributeValueUpdate(const ObjectInstanceHand
 	}
 }
 
-void HLAFederateAmbassador::reflectAttributeValues(const ObjectInstanceHandle& objectInstance, const AttributeHandleValueMap& attributeValues, const VariableLengthData& userSuppliedTag, const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate, const RegionHandleSet* optionalSentRegions)
+void HLAFederateAmbassador::reflectAttributeValues(const ObjectInstanceHandle& objectInstance, const AttributeHandleValueMap& attributeValues, const VariableLengthData& userSuppliedTag,
+	const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate, const RegionHandleSet* optionalSentRegions)
 {
 	if (FederateSubsystem)
 	{
-		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem),
-			objectInstance, attributeValues]()
+		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem), objectInstance, attributeValues]()
 			{
 				if (UHLAFederateSubsystem* Subsystem = FederateSubsystem.Get())
 				{
@@ -148,12 +146,12 @@ void HLAFederateAmbassador::reflectAttributeValues(const ObjectInstanceHandle& o
 	}
 }
 
-void HLAFederateAmbassador::receiveInteraction(const InteractionClassHandle& interactionClass, const ParameterHandleValueMap& parameterValues, const VariableLengthData& userSuppliedTag, const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate, const RegionHandleSet* optionalSentRegions)
+void HLAFederateAmbassador::receiveInteraction(const InteractionClassHandle& interactionClass, const ParameterHandleValueMap& parameterValues, const VariableLengthData& userSuppliedTag,
+	const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate, const RegionHandleSet* optionalSentRegions)
 {
 	if (FederateSubsystem)
 	{
-		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem),
-			interactionClass, parameterValues]()
+		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem), interactionClass, parameterValues]()
 			{
 				if (UHLAFederateSubsystem* Subsystem = FederateSubsystem.Get())
 				{
@@ -163,12 +161,12 @@ void HLAFederateAmbassador::receiveInteraction(const InteractionClassHandle& int
 	}
 }
 
-void HLAFederateAmbassador::receiveDirectedInteraction(const InteractionClassHandle& interactionClass, const ObjectInstanceHandle& objectInstance, const ParameterHandleValueMap& parameterValues, const VariableLengthData& userSuppliedTag, const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate)
+void HLAFederateAmbassador::receiveDirectedInteraction(const InteractionClassHandle& interactionClass, const ObjectInstanceHandle& objectInstance, const ParameterHandleValueMap& parameterValues,
+	const VariableLengthData& userSuppliedTag, const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate)
 {
 	if (FederateSubsystem)
 	{
-		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem),
-			interactionClass, objectInstance, parameterValues]()
+		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem), interactionClass, objectInstance, parameterValues]()
 			{
 				if (UHLAFederateSubsystem* Subsystem = FederateSubsystem.Get())
 				{
@@ -179,7 +177,18 @@ void HLAFederateAmbassador::receiveDirectedInteraction(const InteractionClassHan
 }
 
 void HLAFederateAmbassador::removeObjectInstance(const ObjectInstanceHandle& objectInstance, const VariableLengthData& userSuppliedTag, const FederateHandle& producingFederate)
-{}
+{
+	if (FederateSubsystem)
+	{
+		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem), objectInstance]()
+			{
+				if (UHLAFederateSubsystem* Subsystem = FederateSubsystem.Get())
+				{
+					Subsystem->RemoveObjectInstance(objectInstance);
+				}
+			});
+	}
+}
 
 void HLAFederateAmbassador::attributesInScope(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes)
 {}

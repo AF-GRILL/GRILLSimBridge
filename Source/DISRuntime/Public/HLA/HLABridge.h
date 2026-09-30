@@ -14,7 +14,6 @@ HLAResult HLASafeCall(TCallable&& fn)
 
 	struct Thunk
 	{
-		decltype(adapted)* fn;
 		static void call(void* userData)
 		{
 			(*static_cast<decltype(adapted)*>(userData))();
@@ -35,7 +34,6 @@ HLAValueResult<TReturn> HLASafeCall(TCallable&& fn)
 
 	struct Thunk
 	{
-		decltype(adapted)* fn;
 		static void call(void* userData)
 		{
 			(*static_cast<decltype(adapted)*>(userData))();

@@ -89,12 +89,12 @@ private:
 	UFUNCTION()
 	void HandleFederationExecutionUpdated(bool InFederationExecution, FString FederateNameUsed);
 
-	TMap<FString, UHLAValue*> DecodeInteractionParameters(const rti1516_2025::ParameterHandleValueMap& ParameterValues);
+	TMap<FString, UHLAValue*> DecodeInteractionParameters(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 
 	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandleSet> ObjectAttributeHandleSetMap;
-	TMap<rti1516_2025::AttributeHandle, HLAObjectAttribute> AttributeHandleMap;
+	TMap<TPair<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandle>, HLAObjectAttribute> AttributeHandleMap;
 	TMap<rti1516_2025::InteractionClassHandle, HLAInteraction> InteractionHandleMap;
-	TMap<rti1516_2025::ParameterHandle, HLAInteractionParameter> ParameterHandleMap;
+	TMap<TPair<rti1516_2025::InteractionClassHandle, rti1516_2025::ParameterHandle>, HLAInteractionParameter> ParameterHandleMap;
 
 	UWorld* WorldRef;
 	UHLARTISubsystem* RtiSubsystem;

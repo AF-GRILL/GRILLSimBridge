@@ -258,7 +258,7 @@ void HLAFomManager::InitializeArrayDataTypes()
 		[](const HLADataElementValue& v)
 		{
 			FString Str = CoerceString(v);
-			return std::make_unique<rti1516_2025::HLAunicodeString>(std::wstring(*Str));
+			return std::make_unique<rti1516_2025::HLAunicodeString>(*Str);
 		},
 		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return FString(static_cast<const rti1516_2025::HLAunicodeString&>(e).get().c_str()); });
 	add("HLAopaqueData", "HLAbyte", true,

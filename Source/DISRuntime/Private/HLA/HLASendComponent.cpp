@@ -105,7 +105,7 @@ void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecut
 	if (InFederationExecution)
 	{
 		ObjectClassHandle objectHandle = RtiSubsystem->GetObjectClassHandle(ObjectClassName);
-		if (objectHandle == ObjectClassHandle())
+		if (!objectHandle.isValid())
 		{
 			UE_LOG(LogHLASendComponent, Error, TEXT("HLA Object Class Handle was not found. HLA Send Component not initialized."));
 			return;
@@ -116,7 +116,7 @@ void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecut
 		{
 			AttributeHandle newAttributeHandle = RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
 
-			if (newAttributeHandle == AttributeHandle())
+			if (!newAttributeHandle.isValid())
 			{
 				UE_LOG(LogHLASendComponent, Error, TEXT("HLA Attribute Handle was not found for %s. Skipping..."), *attributeName);
 				continue;

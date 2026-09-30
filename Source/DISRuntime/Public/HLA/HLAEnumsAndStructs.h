@@ -126,9 +126,9 @@ struct FRtiConfiguration
 	{
 		rti1516_2025::RtiConfiguration OutRtiConfig;
 
-		OutRtiConfig.withConfigurationName(std::wstring(*ConfigurationName));
-		OutRtiConfig.withRtiAddress(std::wstring(*FString::Printf(TEXT("%s:%d"), *RtiIpAddress, RtiPort)));
-		OutRtiConfig.withAdditionalSettings(std::wstring(*AdditionalSettings));
+		OutRtiConfig.withConfigurationName(*ConfigurationName);
+		OutRtiConfig.withRtiAddress(*FString::Printf(TEXT("%s:%d"), *RtiIpAddress, RtiPort));
+		OutRtiConfig.withAdditionalSettings(*AdditionalSettings);
 
 		return OutRtiConfig;
 	}

@@ -17,10 +17,16 @@ void HLAFederateAmbassador::UpdateFederateSubsystem(UHLAFederateSubsystem* FedSu
 }
 
 void HLAFederateAmbassador::connectionLost(const std::wstring& faultDescription)
-{}
+{
+	//TODO: Handle this appropriately
+	UE_LOG(LogFederateAmbassador, Warning, TEXT("Connection Lost: %s"), *FString(faultDescription.c_str()));
+}
 
 void HLAFederateAmbassador::federateResigned(const std::wstring& reasonForResignDescription)
-{}
+{
+	//TODO: Handle this appropriately
+	UE_LOG(LogFederateAmbassador, Warning, TEXT("Federate Resigned: %s"), *FString(reasonForResignDescription.c_str()));
+}
 
 void HLAFederateAmbassador::reportFederationExecutions(const FederationExecutionInformationVector& report)
 {}
@@ -107,7 +113,7 @@ void HLAFederateAmbassador::discoverObjectInstance(const ObjectInstanceHandle& o
 {
 	if (FederateSubsystem)
 	{
-		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem),	objectInstance, objectClass, objectInstanceName]()
+		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem), objectInstance, objectClass, objectInstanceName]()
 			{
 				if (UHLAFederateSubsystem* Subsystem = FederateSubsystem.Get())
 				{

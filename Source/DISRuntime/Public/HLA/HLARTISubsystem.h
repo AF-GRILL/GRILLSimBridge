@@ -59,7 +59,9 @@ public:
 	//void CreateFederationExecution(FString FederationName, FString FomModule, FString LogicalTimeImplementationName);
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void CreateAndJoinFederationExecution(FFederationExecution FedEx, FString LogicalTimeImplementationName = "");
-	void CreateFederationExecutionWithMIM(FString FederationName, TArray<FString> FomModules, FString MimModule, FString LogicalTimeImplementationName = "");
+	//void CreateFederationExecutionWithMIM(FString FederationName, TArray<FString> FomModules, FString MimModule, FString LogicalTimeImplementationName = "");
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
+	void CreateAndJoinFederationExecutionWithMIM(FFederationExecution FedEx, FString MimModule, FString LogicalTimeImplementationName = "");
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void DestroyFederationExecution(FString FederationName);
 	void ListFederationExecutions();
@@ -116,7 +118,7 @@ public:
 	void ReserveMultipleObjectInstanceNames(TArray<FString> ObjectInstanceNames);
 	void ReleaseMultipleObjectInstanceNames(TArray<FString> ObjectInstanceNames);
 	rti1516_2025::ObjectInstanceHandle RegisterObjectInstance(FString ObjectClassName);
-	rti1516_2025::ObjectInstanceHandle RegisterObjectInstance(const rti1516_2025::ObjectClassHandle& ObjectClassHandle);
+	rti1516_2025::ObjectInstanceHandle RegisterObjectInstance(const rti1516_2025::ObjectClassHandle& ObjectClass);
 	rti1516_2025::ObjectInstanceHandle RegisterObjectInstance(const rti1516_2025::ObjectClassHandle& ObjectClass, FString ObjectInstanceName);
 	void UpdateAttributeValues(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleValueMap& AttributeValues, const rti1516_2025::VariableLengthData& UserSuppliedTag);
 	rti1516_2025::MessageRetractionHandle UpdateAttributeValues(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleValueMap& AttributeValues, const rti1516_2025::VariableLengthData& UserSuppliedTag, const rti1516_2025::LogicalTime& Time);
@@ -143,11 +145,11 @@ public:
 
 	void UnconditionalAttributeOwnershipDivestiture(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes, const rti1516_2025::VariableLengthData& UserSuppliedTag);
 	void NegotiatedAttributeOwnershipDivestiture(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes, const rti1516_2025::VariableLengthData& UserSuppliedTag);
-	void ConfirmDivestiture(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& confirmedAttributes, const rti1516_2025::VariableLengthData& UserSuppliedTag);
-	void AttributeOwnershipAcquisition(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& desiredAttributes, const rti1516_2025::VariableLengthData& UserSuppliedTag);
-	void AttributeOwnershipAcquisitionIfAvailable(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& desiredAttributes, const rti1516_2025::VariableLengthData& UserSuppliedTag);
+	void ConfirmDivestiture(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& ConfirmedAttributes, const rti1516_2025::VariableLengthData& UserSuppliedTag);
+	void AttributeOwnershipAcquisition(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& DesiredAttributes, const rti1516_2025::VariableLengthData& UserSuppliedTag);
+	void AttributeOwnershipAcquisitionIfAvailable(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& DesiredAttributes, const rti1516_2025::VariableLengthData& UserSuppliedTag);
 	void AttributeOwnershipReleaseDenied(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes, const rti1516_2025::VariableLengthData& UserSuppliedTag);
-	void AttributeOwnershipDivestitureIfWanted(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes, const rti1516_2025::VariableLengthData& UserSuppliedTag, const rti1516_2025::AttributeHandleSet& divestedAttributes);
+	void AttributeOwnershipDivestitureIfWanted(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes, const rti1516_2025::VariableLengthData& UserSuppliedTag, rti1516_2025::AttributeHandleSet& DivestedAttributes);
 	void CancelNegotiatedAttributeOwnershipDivestiture(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes);
 	void CancelAttributeOwnershipAcquisition(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes);
 	void QueryAttributeOwnership(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes);
@@ -172,11 +174,11 @@ public:
 	void QueryLogicalTime(rti1516_2025::LogicalTime& Time);
 	bool QueryLITS(rti1516_2025::LogicalTime& Time);
 	void ModifyLookahead(const rti1516_2025::LogicalTimeInterval& Lookahead);
-	void QueryLookahead(rti1516_2025::LogicalTimeInterval& interval);
-	void Retract(const rti1516_2025::MessageRetractionHandle& retraction);
-	void ChangeAttributeOrderType(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes, rti1516_2025::OrderType OrderType);
-	void ChangeDefaultAttributeOrderType(const rti1516_2025::ObjectClassHandle& ObjectClass, const rti1516_2025::AttributeHandleSet& Attributes, rti1516_2025::OrderType OrderType);
-	void ChangeInteractionOrderType(const rti1516_2025::InteractionClassHandle& InteractionClass, rti1516_2025::OrderType OrderType);
+	void QueryLookahead(rti1516_2025::LogicalTimeInterval& Interval);
+	void Retract(const rti1516_2025::MessageRetractionHandle& Retraction);
+	void ChangeAttributeOrderType(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes, rti1516_2025::OrderType Order);
+	void ChangeDefaultAttributeOrderType(const rti1516_2025::ObjectClassHandle& ObjectClass, const rti1516_2025::AttributeHandleSet& Attributes, rti1516_2025::OrderType Order);
+	void ChangeInteractionOrderType(const rti1516_2025::InteractionClassHandle& InteractionClass, rti1516_2025::OrderType Order);
 
 	//////////////////////////////////
 	// Data Distribution Management //
@@ -218,7 +220,7 @@ public:
 	rti1516_2025::ParameterHandle GetParameterHandle(const rti1516_2025::InteractionClassHandle& InteractionClass, FString ParameterName);
 	FString GetParameterName(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandle& Parameter);
 	rti1516_2025::OrderType GetOrderType(FString OrderTypeName);
-	FString GetOrderName(const rti1516_2025::OrderType OrderType);
+	FString GetOrderName(const rti1516_2025::OrderType Order);
 	rti1516_2025::TransportationTypeHandle GetTransportationTypeHandle(FString TransportationTypeName);
 	FString GetTransportationTypeName(const rti1516_2025::TransportationTypeHandle& TransportationType);
 	rti1516_2025::DimensionHandleSet GetAvailableDimensionsForObjectClass(const rti1516_2025::ObjectClassHandle& ObjectClass);
@@ -228,7 +230,7 @@ public:
 	unsigned long GetDimensionUpperBound(const rti1516_2025::DimensionHandle& Dimension);
 	rti1516_2025::DimensionHandleSet GetDimensionHandleSet(const rti1516_2025::RegionHandle& Region);
 	rti1516_2025::RangeBounds GetRangeBounds(const rti1516_2025::RegionHandle& Region, const rti1516_2025::DimensionHandle& Dimension);
-	void SetRangeBounds(const rti1516_2025::RegionHandle& Region, const rti1516_2025::DimensionHandle& Dimension, const rti1516_2025::RangeBounds& RangeBounds);
+	void SetRangeBounds(const rti1516_2025::RegionHandle& Region, const rti1516_2025::DimensionHandle& Dimension, const rti1516_2025::RangeBounds& Range);
 	unsigned long NormalizeServiceGroup(const rti1516_2025::ServiceGroup ServiceGroup);
 	unsigned long NormalizeFederateHandle(const rti1516_2025::FederateHandle& Federate);
 	unsigned long NormalizeObjectClassHandle(const rti1516_2025::ObjectClassHandle& ObjectClass);
@@ -282,13 +284,89 @@ public:
 	///////////////////
 
 	TSharedPtr<HLAFederateAmbassador> FedAmbassador;
-	rti1516_2025::ObjectClassHandle FindOrAddObjectClassHandle(FString ObjectClassName);
-	FString FindOrAddObjectClassName(rti1516_2025::ObjectClassHandle ObjectClassHandle);
+
+	rti1516_2025::ObjectClassHandle FindObjectClassHandleByName(FString ObjectClassName);
+	FString FindObjectClassNameByHandle(rti1516_2025::ObjectClassHandle ObjectClass);
+	bool RemoveFromObjectClassMaps(FString ObjectClassNameToRemove);
+	bool RemoveFromObjectClassMaps(rti1516_2025::ObjectClassHandle ObjectClassHandleToRemove);
+
+	rti1516_2025::ObjectInstanceHandle FindObjectInstanceHandleByName(FString ObjectInstanceName);
+	FString FindObjectInstanceNameByHandle(rti1516_2025::ObjectInstanceHandle ObjectInstance);
+
+	rti1516_2025::ObjectClassHandle FindObjectClassHandleByObjectInstance(rti1516_2025::ObjectInstanceHandle ObjectInstance);
+	bool RemoveFromAllObjectInstanceMaps(rti1516_2025::ObjectInstanceHandle ObjectInstance);
+	bool RemoveFromAllObjectInstanceMaps(FString ObjectInstanceName);
+	void AddToAllObjectInstanceMaps(rti1516_2025::ObjectInstanceHandle ObjectInstance, FString ObjectInstanceName);
+	void AddToAllObjectInstanceMaps(rti1516_2025::ObjectInstanceHandle ObjectInstance, rti1516_2025::ObjectClassHandle ObjectClass);
+	void AddToAllObjectInstanceMaps(rti1516_2025::ObjectInstanceHandle ObjectInstance, rti1516_2025::ObjectClassHandle ObjectClass, FString ObjectInstanceName);
+
+	rti1516_2025::AttributeHandle FindAttributeHandleByName(rti1516_2025::ObjectClassHandle ObjectClass, FString AttributeName);
+	FString FindAttributeNameByHandle(rti1516_2025::ObjectClassHandle ObjectClass, rti1516_2025::AttributeHandle Attribute);
+	bool RemoveFromAttributeMaps(rti1516_2025::ObjectClassHandle ObjectClass, FString AttributeName);
+	bool RemoveFromAttributeMaps(rti1516_2025::ObjectClassHandle ObjectClass, rti1516_2025::AttributeHandle Attribute);
+
+	rti1516_2025::InteractionClassHandle FindInteractionClassHandleByName(FString InteractionClassName);
+	FString FindInteractionClassNameByHandle(rti1516_2025::InteractionClassHandle InteractionClass);
+	bool RemoveFromInteractionClassMaps(FString InteractionClassName);
+	bool RemoveFromInteractionClassMaps(rti1516_2025::InteractionClassHandle InteractionClass);
+
+	rti1516_2025::ParameterHandle FindParameterHandleByName(rti1516_2025::InteractionClassHandle InteractionClass, FString ParameterName);
+	FString FindParameterNameByHandle(rti1516_2025::InteractionClassHandle InteractionClass, rti1516_2025::ParameterHandle Parameter);
+	bool RemoveFromParameterMaps(rti1516_2025::InteractionClassHandle InteractionClass, FString ParameterName);
+	bool RemoveFromParameterMaps(rti1516_2025::InteractionClassHandle InteractionClass, rti1516_2025::ParameterHandle Parameter);
+
+	rti1516_2025::OrderType FindOrderTypeByName(FString OrderTypeName);
+	FString FindOrderTypeNameByHandle(rti1516_2025::OrderType OrderTypeHandle);
+
+	rti1516_2025::TransportationTypeHandle FindTransportationTypeHandleByName(FString TransportationTypeName);
+	FString FindTransportationTypeNameByHandle(rti1516_2025::TransportationTypeHandle TransportationType);
+
+	rti1516_2025::DimensionHandleSet FindDimensionHandlesByObjectClass(rti1516_2025::ObjectClassHandle ObjectClass);
+	rti1516_2025::DimensionHandleSet FindDimensionHandlesByInteractionClass(rti1516_2025::InteractionClassHandle InteractionClass);
+
+	unsigned long FindDimensionUpperBoundByHandle(rti1516_2025::DimensionHandle Dimension);
+	rti1516_2025::DimensionHandle FindDimensionHandleByName(FString DimensionName);
+	FString FindDimensionNameByHandle(rti1516_2025::DimensionHandle Dimension);
 
 public:
 	TSharedPtr<rti1516_2025::RTIambassador> RtiAmbassador;
+
 	TMap<FString, rti1516_2025::ObjectClassHandle> ObjectClassHandlesMap;
 	TMap<rti1516_2025::ObjectClassHandle, FString> ObjectClassNamesMap;
+
+	TMap<FString, rti1516_2025::ObjectInstanceHandle> ObjectInstanceHandlesMap;
+	TMap<rti1516_2025::ObjectInstanceHandle, FString> ObjectInstanceNamesMap;
+
+	TMap<rti1516_2025::ObjectInstanceHandle, rti1516_2025::ObjectClassHandle> ObjectClassHandleByInstanceMap;
+
+	TMap<TPair<rti1516_2025::ObjectClassHandle, FString>, rti1516_2025::AttributeHandle> AttributeHandlesMap;
+	TMap<TPair<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandle>, FString> AttributeNamesMap;
+
+	TMap<FString, rti1516_2025::InteractionClassHandle> InteractionClassHandlesMap;
+	TMap<rti1516_2025::InteractionClassHandle, FString> InteractionClassNamesMap;
+
+	TMap<TPair<rti1516_2025::InteractionClassHandle, FString>, rti1516_2025::ParameterHandle> ParameterHandlesMap;
+	TMap<TPair<rti1516_2025::InteractionClassHandle, rti1516_2025::ParameterHandle>, FString> ParameterNamesMap;
+
+	TMap<FString, rti1516_2025::OrderType> OrderTypeHandlesMap;
+	TMap<rti1516_2025::OrderType, FString> OrderTypeNamesMap;
+
+	TMap<FString, rti1516_2025::TransportationTypeHandle> TransportationTypeHandlesMap;
+	TMap<rti1516_2025::TransportationTypeHandle, FString> TransportationTypeNamesMap;
+
+	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::DimensionHandleSet> ObjectDimensionHandlesMap;
+	TMap<rti1516_2025::InteractionClassHandle, rti1516_2025::DimensionHandleSet> InteractionDimensionHandlesMap;
+
+	TMap<rti1516_2025::DimensionHandle, unsigned long> DimensionUpperBoundMap;
+	TMap<FString, rti1516_2025::DimensionHandle> DimensionHandlesMap;
+	TMap<rti1516_2025::DimensionHandle, FString> DimensionNamesMap;
+
 	bool RtiConnected = false;
 	bool JoinedExecution = false;
+
+private:
+	void ClearAllMaps();
+
+	bool RemoveFromObjectClassHandleByInstanceMap(rti1516_2025::ObjectInstanceHandle ObjectInstance);
+	bool RemoveFromObjectInstanceMaps(rti1516_2025::ObjectInstanceHandle ObjectInstance);
 };

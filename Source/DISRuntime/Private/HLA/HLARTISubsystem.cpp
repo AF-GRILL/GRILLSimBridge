@@ -19,7 +19,7 @@ void UHLARTISubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	RTIambassadorFactory factory;
 	RtiAmbassador = MakeShareable(factory.createRTIambassador().release());
 
-	if (!RtiAmbassador.IsValid() && RtiConnected)
+	if (!RtiAmbassador.IsValid())
 	{
 		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created!"));
 	}
@@ -38,6 +38,8 @@ void UHLARTISubsystem::NotifyFederateSubsystemReady(UHLAFederateSubsystem* FedSu
 void UHLARTISubsystem::Deinitialize()
 {
 	DisconnectRTI();
+
+	RtiAmbassador.Reset();
 
 	Super::Deinitialize();
 }
@@ -144,20 +146,47 @@ void UHLARTISubsystem::ConnectRtiAndJoinFederationExecution(FRtiConfiguration Rt
 			{
 				AsyncTask(ENamedThreads::GameThread, [weakThis, localFedEx, ConnectionSuccesful]()
 					{
-						if (ConnectionSuccesful)
+						if (ConnectionSuccesful && weakThis.IsValid())
 						{
 							weakThis->CreateAndJoinFederationExecution(localFedEx);
 						}
+						else
+						{
+							UE_LOG(LogRTISubsystem, Error, TEXT("Failed to connect to RTI or RTISubsystem is invalid. Skipping creating/joining federation execution."));
+						}
 					});
 			});
+}
+
+void UHLARTISubsystem::ClearAllMaps()
+{
+	//Empty all lookup maps
+	ObjectClassHandlesMap.Empty();
+	ObjectClassNamesMap.Empty();
+	ObjectInstanceHandlesMap.Empty();
+	ObjectInstanceNamesMap.Empty();
+	ObjectClassHandleByInstanceMap.Empty();
+	AttributeHandlesMap.Empty();
+	AttributeNamesMap.Empty();
+	InteractionClassHandlesMap.Empty();
+	InteractionClassNamesMap.Empty();
+	ParameterHandlesMap.Empty();
+	ParameterNamesMap.Empty();
+	OrderTypeHandlesMap.Empty();
+	OrderTypeNamesMap.Empty();
+	TransportationTypeHandlesMap.Empty();
+	TransportationTypeNamesMap.Empty();
+	ObjectDimensionHandlesMap.Empty();
+	InteractionDimensionHandlesMap.Empty();
+	DimensionUpperBoundMap.Empty();
+	DimensionHandlesMap.Empty();
+	DimensionNamesMap.Empty();
 }
 
 void UHLARTISubsystem::DisconnectRTI()
 {
 	if (IsRTIValidAndConnected())
 	{
-		ObjectClassHandlesMap.Empty();
-		ObjectClassNamesMap.Empty();
 		ResignFederationExecution();
 
 		auto result = HLASafeCall([&]()
@@ -170,8 +199,6 @@ void UHLARTISubsystem::DisconnectRTI()
 			UE_LOG(LogRTISubsystem, Error, TEXT("Failed to disconnect from RTI due to %s!"), result.errorMessage);
 			return;
 		}
-
-		RtiAmbassador.Reset();
 
 		RtiConnected = false;
 		OnRtiConnectionUpdated.Broadcast(RtiConnected);
@@ -187,14 +214,15 @@ void UHLARTISubsystem::CreateAndJoinFederationExecution(FFederationExecution Fed
 	if (RtiAmbassador.IsValid() && !JoinedExecution)
 	{
 		std::vector<std::wstring> fomModulesOut;
+		fomModulesOut.reserve(FedEx.AdditionalFomModules.Num());
 		for (FString fomModule : FedEx.AdditionalFomModules)
 		{
-			fomModulesOut.push_back(std::wstring(*(FString::Printf(TEXT("file:/%s"), *fomModule))));
+			fomModulesOut.emplace_back(*(FString::Printf(TEXT("file:/%s"), *fomModule)));
 		}
 
 		auto result = HLASafeCall([&]()
 			{
-				RtiAmbassador->createFederationExecution(std::wstring(*FedEx.FederationName), fomModulesOut, std::wstring(*LogicalTimeImplementationName));
+				RtiAmbassador->createFederationExecution(*FedEx.FederationName, fomModulesOut, *LogicalTimeImplementationName);
 			});
 
 		if (result.success)
@@ -218,32 +246,65 @@ void UHLARTISubsystem::CreateAndJoinFederationExecution(FFederationExecution Fed
 	}
 	else
 	{
-		FString errorMessage = (!JoinedExecution) ? TEXT("A federation execution is already joined.") : TEXT("HLA RtiAmbassador did not get properly created.");
+		FString errorMessage = (JoinedExecution) ? TEXT("A federation execution is already joined.") : TEXT("HLA RtiAmbassador did not get properly created.");
 		UE_LOG(LogRTISubsystem, Error, TEXT("%s Create or join federation execution failed!"), *errorMessage);
 	}
 }
 
-void UHLARTISubsystem::CreateFederationExecutionWithMIM(FString FederationName, TArray<FString> FomModules, FString MimModule, FString LogicalTimeImplementationName)
-{}
+void UHLARTISubsystem::CreateAndJoinFederationExecutionWithMIM(FFederationExecution FedEx, FString MimModule, FString LogicalTimeImplementationName)
+{
+	if (RtiAmbassador.IsValid() && !JoinedExecution)
+	{
+		std::vector<std::wstring> fomModulesOut;
+		fomModulesOut.reserve(FedEx.AdditionalFomModules.Num());
+		for (FString fomModule : FedEx.AdditionalFomModules)
+		{
+			fomModulesOut.emplace_back(*(FString::Printf(TEXT("file:/%s"), *fomModule)));
+		}
+
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->createFederationExecutionWithMIM(*FedEx.FederationName, fomModulesOut, *MimModule, *LogicalTimeImplementationName);
+			});
+
+		if (result.success)
+		{
+			JoinFederationExecution(FedEx);
+		}
+		else
+		{
+			switch (result.exceptionType)
+			{
+			case HLAExceptionType::FederationExecutionAlreadyExists:
+			{
+				JoinFederationExecution(FedEx);
+				break;
+			}
+			default:
+				UE_LOG(LogRTISubsystem, Error, TEXT("Create federation execution with MIM failed due to %s!"), result.errorMessage);
+				break;
+			}
+		}
+	}
+	else
+	{
+		FString errorMessage = (JoinedExecution) ? TEXT("A federation execution is already joined.") : TEXT("HLA RtiAmbassador did not get properly created.");
+		UE_LOG(LogRTISubsystem, Error, TEXT("%s Create or join federation execution failed!"), *errorMessage);
+	}
+}
 
 void UHLARTISubsystem::DestroyFederationExecution(FString FederationName)
 {
-	if (IsFederationExecutionValid())
+	if (IsRTIValidAndConnected())
 	{
 		auto result = HLASafeCall([&]()
 			{
-				RtiAmbassador->destroyFederationExecution(std::wstring(*FederationName));
+				RtiAmbassador->destroyFederationExecution(*FederationName);
 			});
 
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Destroy federation execution failed due to %s!"), result.errorMessage);
-			return;
-		}
-		else
-		{
-			JoinedExecution = true;
-			OnFederationExecutionUpdated.Broadcast(JoinedExecution, FString());
 		}
 	}
 	else
@@ -253,10 +314,44 @@ void UHLARTISubsystem::DestroyFederationExecution(FString FederationName)
 }
 
 void UHLARTISubsystem::ListFederationExecutions()
-{}
+{
+	if (IsRTIValidAndConnected())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->listFederationExecutions();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("List federation executions failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. List federation executions failed!"));
+	}
+}
 
 void UHLARTISubsystem::ListFederationExecutionMembers(FString FederationName)
-{}
+{
+	if (IsRTIValidAndConnected())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->listFederationExecutionMembers(*FederationName);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("List federation execution members failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. List federation execution members failed!"));
+	}
+}
 
 void UHLARTISubsystem::JoinFederationExecution(FFederationExecution FedEx)
 {
@@ -265,16 +360,17 @@ void UHLARTISubsystem::JoinFederationExecution(FFederationExecution FedEx)
 		FString federateNameUsed = FedEx.FederateName;
 
 		std::vector<std::wstring> additionalFomModulesOut;
+		additionalFomModulesOut.reserve(FedEx.AdditionalFomModules.Num());
 		for (FString fomModule : FedEx.AdditionalFomModules)
 		{
-			additionalFomModulesOut.push_back(std::wstring(*(FString::Printf(TEXT("file:/%s"), *fomModule))));
+			additionalFomModulesOut.emplace_back(*(FString::Printf(TEXT("file:/%s"), *fomModule)));
 		}
 
 		auto TryJoin = [&](const FString& Name)
 			{
 				return HLASafeCall([&]()
 					{
-						RtiAmbassador->joinFederationExecution(std::wstring(*Name), std::wstring(*FedEx.FederateType), std::wstring(*FedEx.FederationName), additionalFomModulesOut);
+						RtiAmbassador->joinFederationExecution(*Name, *FedEx.FederateType, *FedEx.FederationName, additionalFomModulesOut);
 					});
 			};
 
@@ -290,6 +386,7 @@ void UHLARTISubsystem::JoinFederationExecution(FFederationExecution FedEx)
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Join federation execution failed due to %s!"), result.errorMessage);
+			return;
 		}
 
 		JoinedExecution = true;
@@ -297,33 +394,14 @@ void UHLARTISubsystem::JoinFederationExecution(FFederationExecution FedEx)
 	}
 	else
 	{
-		FString errorMessage = (!JoinedExecution) ? TEXT("A federation execution is already joined.") : TEXT("HLA RtiAmbassador did not get properly created.");
+		FString errorMessage = (JoinedExecution) ? TEXT("A federation execution is already joined.") : TEXT("HLA RtiAmbassador did not get properly created.");
 		UE_LOG(LogRTISubsystem, Error, TEXT("%s Join federation execution failed!"), *errorMessage);
 	}
 }
 
 void UHLARTISubsystem::ResignFederationExecution()
 {
-	if (IsFederationExecutionValid())
-	{
-		auto result = HLASafeCall([&]()
-			{
-				RtiAmbassador->resignFederationExecution(CANCEL_THEN_DELETE_THEN_DIVEST);
-			});
-
-		if (!result.success)
-		{
-			UE_LOG(LogRTISubsystem, Error, TEXT("Resign federation execution failed due to %s!"), result.errorMessage);
-			return;
-		}
-
-		JoinedExecution = false;
-		OnFederationExecutionUpdated.Broadcast(JoinedExecution, FString());
-	}
-	else
-	{
-		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Resign federation execution failed!"));
-	}
+	ResignFederationExecution(ResignAction::CANCEL_THEN_DELETE_THEN_DIVEST);
 }
 
 void UHLARTISubsystem::ResignFederationExecution(ResignAction resignAction)
@@ -341,6 +419,8 @@ void UHLARTISubsystem::ResignFederationExecution(ResignAction resignAction)
 			return;
 		}
 
+		ClearAllMaps();
+
 		JoinedExecution = false;
 		OnFederationExecutionUpdated.Broadcast(JoinedExecution, FString());
 	}
@@ -356,13 +436,12 @@ void UHLARTISubsystem::RegisterFederationSynchronizationPoint(FString Synchroniz
 	{
 		auto result = HLASafeCall([&]()
 			{
-				RtiAmbassador->registerFederationSynchronizationPoint(std::wstring(*SynchronizationPointLabel), UserSuppliedTag);
+				RtiAmbassador->registerFederationSynchronizationPoint(*SynchronizationPointLabel, UserSuppliedTag);
 			});
 
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Register federation synchronization point failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -372,7 +451,24 @@ void UHLARTISubsystem::RegisterFederationSynchronizationPoint(FString Synchroniz
 }
 
 void UHLARTISubsystem::RegisterFederationSynchronizationPoint(FString SynchronizationPointLabel, const VariableLengthData& userSuppliedTag, const FederateHandleSet& SynchronizationSet)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->registerFederationSynchronizationPoint(*SynchronizationPointLabel, userSuppliedTag, SynchronizationSet);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Register federation synchronization point failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Register federation synchronization point failed!"));
+	}
+}
 
 void UHLARTISubsystem::SynchronizationPointAchieved(FString SynchronizationPointLabel, bool Successfully)
 {
@@ -380,13 +476,12 @@ void UHLARTISubsystem::SynchronizationPointAchieved(FString SynchronizationPoint
 	{
 		auto result = HLASafeCall([&]()
 			{
-				RtiAmbassador->synchronizationPointAchieved(std::wstring(*SynchronizationPointLabel), Successfully);
+				RtiAmbassador->synchronizationPointAchieved(*SynchronizationPointLabel, Successfully);
 			});
 
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Synchronization point achieved failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -396,40 +491,244 @@ void UHLARTISubsystem::SynchronizationPointAchieved(FString SynchronizationPoint
 }
 
 void UHLARTISubsystem::RequestFederationSave(FString Label)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->requestFederationSave(*Label);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Request federation save failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Request federation save failed!"));
+	}
+}
 
 void UHLARTISubsystem::RequestFederationSave(FString Label, const LogicalTime& Time)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->requestFederationSave(*Label, Time);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Request federation save failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Request federation save failed!"));
+	}
+}
 
 void UHLARTISubsystem::FederateSaveBegun()
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->federateSaveBegun();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Federate save begun failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Federate save begun failed!"));
+	}
+}
 
 void UHLARTISubsystem::FederateSaveComplete()
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->federateSaveComplete();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Federate save complete failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Federate save complete failed!"));
+	}
+}
 
 void UHLARTISubsystem::FederateSaveNotComplete()
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->federateSaveNotComplete();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Federate save not complete failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Federate save not complete failed!"));
+	}
+}
 
 void UHLARTISubsystem::AbortFederationSave()
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->abortFederationSave();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Abort federation save failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Abort federation save failed!"));
+	}
+}
 
 void UHLARTISubsystem::QueryFederationSaveStatus()
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->queryFederationSaveStatus();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Query federation save status failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Query federation save status failed!"));
+	}
+}
 
 void UHLARTISubsystem::RequestFederationRestore(FString Label)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->requestFederationRestore(*Label);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Request federation restore failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Request federation restore failed!"));
+	}
+}
 
 void UHLARTISubsystem::FederateRestoreComplete()
-{}
+{//TODO: Should this clear my maps?
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->federateRestoreComplete();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Federate restore complete failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Federate restore complete failed!"));
+	}
+}
 
 void UHLARTISubsystem::FederateRestoreNotComplete()
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->federateRestoreNotComplete();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Federate restore not complete failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Federate restore not complete failed!"));
+	}
+}
 
 void UHLARTISubsystem::AbortFederationRestore()
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->abortFederationRestore();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Abort federation restore failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Abort federation restore failed!"));
+	}
+}
 
 void UHLARTISubsystem::QueryFederationRestoreStatus()
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->queryFederationRestoreStatus();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Query federation restore status failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Query federation restore status failed!"));
+	}
+}
 
 void UHLARTISubsystem::PublishObjectClassAttributes(const ObjectClassHandle& ObjectClass, const AttributeHandleSet& Attributes)
 {
@@ -443,7 +742,6 @@ void UHLARTISubsystem::PublishObjectClassAttributes(const ObjectClassHandle& Obj
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Publish object class attributes failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -464,7 +762,6 @@ void UHLARTISubsystem::UnpublishObjectClass(const ObjectClassHandle& ObjectClass
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Unpublish object class failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -485,7 +782,6 @@ void UHLARTISubsystem::UnpublishObjectClassAttributes(const ObjectClassHandle& O
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Unpublish object class attributes failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -506,7 +802,6 @@ void UHLARTISubsystem::PublishInteractionClass(const InteractionClassHandle& Int
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Publish interaction class failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -527,7 +822,6 @@ void UHLARTISubsystem::UnpublishInteractionClass(const InteractionClassHandle& I
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Unpublish interaction class failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -548,7 +842,6 @@ void UHLARTISubsystem::PublishObjectClassDirectedInteractions(const ObjectClassH
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Publish object class directed interactions failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -569,7 +862,6 @@ void UHLARTISubsystem::UnpublishObjectClassDirectedInteractions(const ObjectClas
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Unpublish object class directed interactions failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -590,7 +882,6 @@ void UHLARTISubsystem::UnpublishObjectClassDirectedInteractions(const ObjectClas
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Unpublish object class directed interactions failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -605,13 +896,12 @@ void UHLARTISubsystem::SubscribeObjectClassAttributes(const ObjectClassHandle& O
 	{
 		auto result = HLASafeCall([&]()
 			{
-				RtiAmbassador->subscribeObjectClassAttributes(ObjectClass, Attributes, Active, std::wstring(*UpdateRateDesignator));
+				RtiAmbassador->subscribeObjectClassAttributes(ObjectClass, Attributes, Active, *UpdateRateDesignator);
 			});
 
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Subscribe object class attributes failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -632,7 +922,6 @@ void UHLARTISubsystem::UnsubscribeObjectClass(const ObjectClassHandle& ObjectCla
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Unsubscribe object class failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -653,7 +942,6 @@ void UHLARTISubsystem::UnsubscribeObjectClassAttributes(const ObjectClassHandle&
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Unsubscribe object class attributes failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -674,7 +962,6 @@ void UHLARTISubsystem::SubscribeInteractionClass(const InteractionClassHandle& I
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Subscribe interaction class failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -695,7 +982,6 @@ void UHLARTISubsystem::UnsubscribeInteractionClass(const InteractionClassHandle&
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Unsubscribe interaction class failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -716,7 +1002,6 @@ void UHLARTISubsystem::SubscribeObjectClassDirectedInteractions(const ObjectClas
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Subscribe directed interactions failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -737,7 +1022,6 @@ void UHLARTISubsystem::UnsubscribeObjectClassDirectedInteractions(const ObjectCl
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Unsubscribe directed interactions failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -758,7 +1042,6 @@ void UHLARTISubsystem::UnsubscribeObjectClassDirectedInteractions(const ObjectCl
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Unsubscribe directed interactions failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -768,22 +1051,108 @@ void UHLARTISubsystem::UnsubscribeObjectClassDirectedInteractions(const ObjectCl
 }
 
 void UHLARTISubsystem::ReserveObjectInstanceName(FString ObjectInstanceName)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->reserveObjectInstanceName(*ObjectInstanceName);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Reserve object instance name failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Reserve object instance name failed!"));
+	}
+}
 
 void UHLARTISubsystem::ReleaseObjectInstanceName(FString ObjectInstanceName)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->releaseObjectInstanceName(*ObjectInstanceName);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Release object instance name failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Release object instance name failed!"));
+	}
+}
 
 void UHLARTISubsystem::ReserveMultipleObjectInstanceNames(TArray<FString> ObjectInstanceNames)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		std::set<std::wstring> objectNames;
+		for (const FString& name : ObjectInstanceNames)
+		{
+			objectNames.emplace(*name);
+		}
+
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->reserveMultipleObjectInstanceNames(objectNames);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Reserve multiple object instance names failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Reserve multiple object instance names failed!"));
+	}
+}
 
 void UHLARTISubsystem::ReleaseMultipleObjectInstanceNames(TArray<FString> ObjectInstanceNames)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		std::set<std::wstring> objectNames;
+		for (const FString& name : ObjectInstanceNames)
+		{
+			objectNames.emplace(*name);
+		}
+
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->releaseMultipleObjectInstanceNames(objectNames);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Release multiple object instance names failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Release multiple object instance names failed!"));
+	}
+}
 
 ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstance(FString ObjectClassName)
 {
 	if (IsFederationExecutionValid())
 	{
-		ObjectClassHandle handle = FindOrAddObjectClassHandle(ObjectClassName);
+		ObjectClassHandle handle = FindObjectClassHandleByName(ObjectClassName);
+
+		if (!handle.isValid())
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Could not find object class handle for object class name! Register object instance failed!"));
+			return ObjectInstanceHandle();
+		}
 
 		auto result = HLASafeCall<ObjectInstanceHandle>([&]()
 			{
@@ -793,7 +1162,10 @@ ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstance(FString ObjectClas
 		if (!result.result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Register object instance failed due to %s!"), result.result.errorMessage);
+			return ObjectInstanceHandle();
 		}
+
+		AddToAllObjectInstanceMaps(result.value, handle);
 
 		return result.value;
 	}
@@ -804,19 +1176,22 @@ ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstance(FString ObjectClas
 	}
 }
 
-ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstance(const ObjectClassHandle& ObjectClassHandle)
+ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstance(const ObjectClassHandle& ObjectClass)
 {
 	if (IsFederationExecutionValid())
 	{
 		auto result = HLASafeCall<ObjectInstanceHandle>([&]()
 			{
-				return RtiAmbassador->registerObjectInstance(ObjectClassHandle);
+				return RtiAmbassador->registerObjectInstance(ObjectClass);
 			});
 
 		if (!result.result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Register object instance failed due to %s!"), result.result.errorMessage);
+			return ObjectInstanceHandle();
 		}
+
+		AddToAllObjectInstanceMaps(result.value, ObjectClass);
 
 		return result.value;
 	}
@@ -833,13 +1208,16 @@ ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstance(const ObjectClassH
 	{
 		auto result = HLASafeCall<ObjectInstanceHandle>([&]()
 			{
-				return RtiAmbassador->registerObjectInstance(ObjectClass, std::wstring(*ObjectInstanceName));
+				return RtiAmbassador->registerObjectInstance(ObjectClass, *ObjectInstanceName);
 			});
 
 		if (!result.result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Register object instance failed due to %s!"), result.result.errorMessage);
+			return ObjectInstanceHandle();
 		}
+
+		AddToAllObjectInstanceMaps(result.value, ObjectClass, ObjectInstanceName);
 
 		return result.value;
 	}
@@ -862,7 +1240,6 @@ void UHLARTISubsystem::UpdateAttributeValues(const ObjectInstanceHandle& ObjectI
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Update attribute values failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -883,6 +1260,7 @@ MessageRetractionHandle UHLARTISubsystem::UpdateAttributeValues(const ObjectInst
 		if (!result.result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Update attribute values failed due to %s!"), result.result.errorMessage);
+			return MessageRetractionHandle();
 		}
 
 		return result.value;
@@ -895,7 +1273,24 @@ MessageRetractionHandle UHLARTISubsystem::UpdateAttributeValues(const ObjectInst
 }
 
 void UHLARTISubsystem::SendInteraction(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues, const VariableLengthData& UserSuppliedTag)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->sendInteraction(InteractionClass, ParameterValues, UserSuppliedTag);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Send interaction failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Send interaction failed!"));
+	}
+}
 
 MessageRetractionHandle UHLARTISubsystem::SendInteraction(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues, const VariableLengthData& UserSuppliedTag, const LogicalTime& Time)
 {
@@ -909,6 +1304,7 @@ MessageRetractionHandle UHLARTISubsystem::SendInteraction(const InteractionClass
 		if (!result.result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Send interaction failed due to %s!"), result.result.errorMessage);
+			return MessageRetractionHandle();
 		}
 
 		return result.value;
@@ -921,7 +1317,24 @@ MessageRetractionHandle UHLARTISubsystem::SendInteraction(const InteractionClass
 }
 
 void UHLARTISubsystem::SendDirectedInteraction(const InteractionClassHandle& InteractionClass, const ObjectInstanceHandle& ObjectInstance, const ParameterHandleValueMap& ParameterValues, const VariableLengthData& UserSuppliedTag)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->sendDirectedInteraction(InteractionClass, ObjectInstance, ParameterValues, UserSuppliedTag);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Send directed interaction failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Send directed interaction failed!"));
+	}
+}
 
 MessageRetractionHandle UHLARTISubsystem::SendDirectedInteraction(const InteractionClassHandle& InteractionClass, const ObjectInstanceHandle& ObjectInstance, const ParameterHandleValueMap& ParameterValues,
 	const VariableLengthData& UserSuppliedTag, const LogicalTime& Time)
@@ -936,6 +1349,7 @@ MessageRetractionHandle UHLARTISubsystem::SendDirectedInteraction(const Interact
 		if (!result.result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Send directed interaction failed due to %s!"), result.result.errorMessage);
+			return MessageRetractionHandle();
 		}
 
 		return result.value;
@@ -961,6 +1375,8 @@ void UHLARTISubsystem::DeleteObjectInstance(const ObjectInstanceHandle& ObjectIn
 			UE_LOG(LogRTISubsystem, Error, TEXT("Delete object instance failed due to %s!"), result.errorMessage);
 			return;
 		}
+
+		RemoveFromAllObjectInstanceMaps(ObjectInstance);
 	}
 	else
 	{
@@ -980,7 +1396,10 @@ MessageRetractionHandle UHLARTISubsystem::DeleteObjectInstance(const ObjectInsta
 		if (!result.result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Delete object instance failed due to %s!"), result.result.errorMessage);
+			return MessageRetractionHandle();
 		}
+
+		RemoveFromAllObjectInstanceMaps(ObjectInstance);
 
 		return result.value;
 	}
@@ -992,7 +1411,27 @@ MessageRetractionHandle UHLARTISubsystem::DeleteObjectInstance(const ObjectInsta
 }
 
 void UHLARTISubsystem::LocalDeleteObjectInstance(const ObjectInstanceHandle& ObjectInstance)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->localDeleteObjectInstance(ObjectInstance);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Local delete object instance failed due to %s!"), result.errorMessage);
+			return;
+		}
+
+		RemoveFromAllObjectInstanceMaps(ObjectInstance);
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Local delete object instance failed!"));
+	}
+}
 
 void UHLARTISubsystem::RequestAttributeValueUpdate(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes, const VariableLengthData& UserSuppliedTag)
 {
@@ -1006,7 +1445,6 @@ void UHLARTISubsystem::RequestAttributeValueUpdate(const ObjectInstanceHandle& O
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Request attribute value update failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -1027,7 +1465,6 @@ void UHLARTISubsystem::RequestAttributeValueUpdate(const ObjectClassHandle& Obje
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Request attribute value update failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -1037,66 +1474,408 @@ void UHLARTISubsystem::RequestAttributeValueUpdate(const ObjectClassHandle& Obje
 }
 
 void UHLARTISubsystem::RequestAttributeTransportationTypeChange(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes, const TransportationTypeHandle& TransportationType)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->requestAttributeTransportationTypeChange(ObjectInstance, Attributes, TransportationType);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Request attribute transportation type change failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Request attribute transportation type change failed!"));
+	}
+}
 
 void UHLARTISubsystem::ChangeDefaultAttributeTransportationType(const ObjectClassHandle& ObjectClass, const AttributeHandleSet& Attributes, const TransportationTypeHandle& TransportationType)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->changeDefaultAttributeTransportationType(ObjectClass, Attributes, TransportationType);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Change default attribute transportation type failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Change default attribute transportation type failed!"));
+	}
+}
 
 void UHLARTISubsystem::QueryAttributeTransportationType(const ObjectInstanceHandle& ObjectInstance, const AttributeHandle& Attribute)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->queryAttributeTransportationType(ObjectInstance, Attribute);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Query attribute transportation type failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Query attribute transportation type failed!"));
+	}
+}
 
 void UHLARTISubsystem::RequestInteractionTransportationTypeChange(const InteractionClassHandle& InteractionClass, const TransportationTypeHandle& TransportationType)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->requestInteractionTransportationTypeChange(InteractionClass, TransportationType);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Request interaction transportation type change failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Request interaction transportation type change failed!"));
+	}
+}
 
 void UHLARTISubsystem::QueryInteractionTransportationType(const FederateHandle& Federate, const InteractionClassHandle& InteractionClass)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->queryInteractionTransportationType(Federate, InteractionClass);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Query interaction transportation type failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Query interaction transportation type failed!"));
+	}
+}
 
 void UHLARTISubsystem::UnconditionalAttributeOwnershipDivestiture(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes, const VariableLengthData& UserSuppliedTag)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->unconditionalAttributeOwnershipDivestiture(ObjectInstance, Attributes, UserSuppliedTag);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Unconditional attribute ownership divestiture failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Unconditional attribute ownership divestiture failed!"));
+	}
+}
 
 void UHLARTISubsystem::NegotiatedAttributeOwnershipDivestiture(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes, const VariableLengthData& UserSuppliedTag)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->negotiatedAttributeOwnershipDivestiture(ObjectInstance, Attributes, UserSuppliedTag);
+			});
 
-void UHLARTISubsystem::ConfirmDivestiture(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& confirmedAttributes, const VariableLengthData& UserSuppliedTag)
-{}
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Negotiated attribute ownership divestiture failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Negotiated attribute ownership divestiture failed!"));
+	}
+}
 
-void UHLARTISubsystem::AttributeOwnershipAcquisition(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& desiredAttributes, const VariableLengthData& UserSuppliedTag)
-{}
+void UHLARTISubsystem::ConfirmDivestiture(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& ConfirmedAttributes, const VariableLengthData& UserSuppliedTag)
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->confirmDivestiture(ObjectInstance, ConfirmedAttributes, UserSuppliedTag);
+			});
 
-void UHLARTISubsystem::AttributeOwnershipAcquisitionIfAvailable(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& desiredAttributes, const VariableLengthData& UserSuppliedTag)
-{}
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Confirm divestiture failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Confirm divestiture failed!"));
+	}
+}
+
+void UHLARTISubsystem::AttributeOwnershipAcquisition(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& DesiredAttributes, const VariableLengthData& UserSuppliedTag)
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->attributeOwnershipAcquisition(ObjectInstance, DesiredAttributes, UserSuppliedTag);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Attribute ownership acquisition failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Attribute ownership acquisition failed!"));
+	}
+}
+
+void UHLARTISubsystem::AttributeOwnershipAcquisitionIfAvailable(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& DesiredAttributes, const VariableLengthData& UserSuppliedTag)
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->attributeOwnershipAcquisitionIfAvailable(ObjectInstance, DesiredAttributes, UserSuppliedTag);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Attribute ownership acquisition if available failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Attribute ownership acquisition if available failed!"));
+	}
+}
 
 void UHLARTISubsystem::AttributeOwnershipReleaseDenied(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes, const VariableLengthData& UserSuppliedTag)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->attributeOwnershipReleaseDenied(ObjectInstance, Attributes, UserSuppliedTag);
+			});
 
-void UHLARTISubsystem::AttributeOwnershipDivestitureIfWanted(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes, const VariableLengthData& UserSuppliedTag, const AttributeHandleSet& divestedAttributes)
-{}
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Attribute ownership release denied failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Attribute ownership release denied failed!"));
+	}
+}
+
+void UHLARTISubsystem::AttributeOwnershipDivestitureIfWanted(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes, const VariableLengthData& UserSuppliedTag, AttributeHandleSet& DivestedAttributes)
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->attributeOwnershipDivestitureIfWanted(ObjectInstance, Attributes, UserSuppliedTag, DivestedAttributes);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Attribute ownership divestiture if wanted failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Attribute ownership divestiture if wanted failed!"));
+	}
+}
 
 void UHLARTISubsystem::CancelNegotiatedAttributeOwnershipDivestiture(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->cancelNegotiatedAttributeOwnershipDivestiture(ObjectInstance, Attributes);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Cancel negotiated attribute ownership divestiture failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Cancel negotiated attribute ownership divestiture failed!"));
+	}
+}
 
 void UHLARTISubsystem::CancelAttributeOwnershipAcquisition(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->cancelAttributeOwnershipAcquisition(ObjectInstance, Attributes);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Cancel attribute ownership acquisition failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Cancel attribute ownership acquisition failed!"));
+	}
+}
 
 void UHLARTISubsystem::QueryAttributeOwnership(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->queryAttributeOwnership(ObjectInstance, Attributes);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Query attribute ownership failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Query attribute ownership failed!"));
+	}
+}
 
 bool UHLARTISubsystem::IsAttributeOwnedByFederate(const ObjectInstanceHandle& ObjectInstance, const AttributeHandle& Attribute)
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->isAttributeOwnedByFederate(ObjectInstance, Attribute);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Is attribute owned by federate failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Is attribute owned by federate failed!"));
+		return false;
+	}
 }
 
 void UHLARTISubsystem::EnableTimeRegulation(const LogicalTimeInterval& Lookahead)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->enableTimeRegulation(Lookahead);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Enable time regulation failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Enable time regulation failed!"));
+	}
+}
 
 void UHLARTISubsystem::DisableTimeRegulation()
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->disableTimeRegulation();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Disable time regulation failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Disable time regulation failed!"));
+	}
+}
 
 void UHLARTISubsystem::EnableTimeConstrained()
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->enableTimeConstrained();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Enable time constrained failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Enable time constrained failed!"));
+	}
+}
 
 void UHLARTISubsystem::DisableTimeConstrained()
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->disableTimeConstrained();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Disable time constrained failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Disable time constrained failed!"));
+	}
+}
 
 void UHLARTISubsystem::TimeAdvanceRequest(const LogicalTime& Time)
 {
@@ -1110,7 +1889,6 @@ void UHLARTISubsystem::TimeAdvanceRequest(const LogicalTime& Time)
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Time advance request failed due to %s!"), result.errorMessage);
-			return;
 		}
 	}
 	else
@@ -1120,124 +1898,671 @@ void UHLARTISubsystem::TimeAdvanceRequest(const LogicalTime& Time)
 }
 
 void UHLARTISubsystem::TimeAdvanceRequestAvailable(const LogicalTime& Time)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->timeAdvanceRequestAvailable(Time);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Time advance request available failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Time advance request available failed!"));
+	}
+}
 
 void UHLARTISubsystem::NextMessageRequest(const LogicalTime& Time)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->nextMessageRequest(Time);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Next message request failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Next message request failed!"));
+	}
+}
 
 void UHLARTISubsystem::NextMessageRequestAvailable(const LogicalTime& Time)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->nextMessageRequestAvailable(Time);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Next message request available failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Next message request available failed!"));
+	}
+}
 
 void UHLARTISubsystem::FlushQueueRequest(const LogicalTime& Time)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->flushQueueRequest(Time);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Flush queue request failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Flush queue request failed!"));
+	}
+}
 
 void UHLARTISubsystem::EnableAsynchronousDelivery()
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->enableAsynchronousDelivery();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Enable asynchronous delivery failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Enable asynchronous delivery failed!"));
+	}
+}
 
 void UHLARTISubsystem::DisableAsynchronousDelivery()
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->disableAsynchronousDelivery();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Disable asynchronous delivery failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Disable asynchronous delivery failed!"));
+	}
+}
 
 bool UHLARTISubsystem::QueryGALT(LogicalTime& Time)
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->queryGALT(Time);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Query GALT failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Query GALT failed!"));
+		return false;
+	}
 }
 
 void UHLARTISubsystem::QueryLogicalTime(LogicalTime& Time)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->queryLogicalTime(Time);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Query logical time failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Query logical time failed!"));
+	}
+}
 
 bool UHLARTISubsystem::QueryLITS(LogicalTime& Time)
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->queryLITS(Time);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Query LITS failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Query LITS failed!"));
+		return false;
+	}
 }
 
 void UHLARTISubsystem::ModifyLookahead(const LogicalTimeInterval& Lookahead)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->modifyLookahead(Lookahead);
+			});
 
-void UHLARTISubsystem::QueryLookahead(LogicalTimeInterval& interval)
-{}
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Modify lookahead failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Modify lookahead failed!"));
+	}
+}
 
-void UHLARTISubsystem::Retract(const MessageRetractionHandle& retraction)
-{}
+void UHLARTISubsystem::QueryLookahead(LogicalTimeInterval& Interval)
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->queryLookahead(Interval);
+			});
 
-void UHLARTISubsystem::ChangeAttributeOrderType(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes, OrderType OrderType)
-{}
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Query lookahead failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Query lookahead failed!"));
+	}
+}
 
-void UHLARTISubsystem::ChangeDefaultAttributeOrderType(const ObjectClassHandle& ObjectClass, const AttributeHandleSet& Attributes, OrderType OrderType)
-{}
+void UHLARTISubsystem::Retract(const MessageRetractionHandle& Retraction)
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->retract(Retraction);
+			});
 
-void UHLARTISubsystem::ChangeInteractionOrderType(const InteractionClassHandle& InteractionClass, OrderType OrderType)
-{}
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Retract failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Retract failed!"));
+	}
+}
+
+void UHLARTISubsystem::ChangeAttributeOrderType(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes, OrderType Order)
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->changeAttributeOrderType(ObjectInstance, Attributes, Order);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Change attribute order type failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Change attribute order type failed!"));
+	}
+}
+
+void UHLARTISubsystem::ChangeDefaultAttributeOrderType(const ObjectClassHandle& ObjectClass, const AttributeHandleSet& Attributes, OrderType Order)
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->changeDefaultAttributeOrderType(ObjectClass, Attributes, Order);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Change default attribute order type failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Change default attribute order type failed!"));
+	}
+}
+
+void UHLARTISubsystem::ChangeInteractionOrderType(const InteractionClassHandle& InteractionClass, OrderType Order)
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->changeInteractionOrderType(InteractionClass, Order);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Change interaction order type failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Change interaction order type failed!"));
+	}
+}
 
 RegionHandle UHLARTISubsystem::CreateRegion(const DimensionHandleSet& Dimensions)
 {
-	return RegionHandle();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<RegionHandle>([&]()
+			{
+				return RtiAmbassador->createRegion(Dimensions);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Create region failed due to %s!"), result.result.errorMessage);
+			return RegionHandle();
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Create region failed!"));
+		return RegionHandle();
+	}
 }
 
 void UHLARTISubsystem::CommitRegionModifications(const RegionHandleSet& Regions)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->commitRegionModifications(Regions);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Commit region modifications failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Commit region modifications failed!"));
+	}
+}
 
 void UHLARTISubsystem::DeleteRegion(const RegionHandle& Region)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->deleteRegion(Region);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Delete region failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Delete region failed!"));
+	}
+}
 
 ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstanceWithRegions(const ObjectClassHandle& ObjectClass, const AttributeHandleSetRegionHandleSetPairVector& AttributesAndRegions)
 {
-	return ObjectInstanceHandle();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<ObjectInstanceHandle>([&]()
+			{
+				return RtiAmbassador->registerObjectInstanceWithRegions(ObjectClass, AttributesAndRegions);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Register object instance with regions failed due to %s!"), result.result.errorMessage);
+			return ObjectInstanceHandle();
+		}
+
+		AddToAllObjectInstanceMaps(result.value, ObjectClass);
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Register object instance with regions failed!"));
+		return ObjectInstanceHandle();
+	}
 }
 
 ObjectInstanceHandle UHLARTISubsystem::RegisterObjectInstanceWithRegions(const ObjectClassHandle& ObjectClass, const AttributeHandleSetRegionHandleSetPairVector& AttributesAndRegions, FString ObjectInstanceName)
 {
-	return ObjectInstanceHandle();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<ObjectInstanceHandle>([&]()
+			{
+				return RtiAmbassador->registerObjectInstanceWithRegions(ObjectClass, AttributesAndRegions, *ObjectInstanceName);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Register object instance with regions failed due to %s!"), result.result.errorMessage);
+			return ObjectInstanceHandle();
+		}
+
+		AddToAllObjectInstanceMaps(result.value, ObjectClass, ObjectInstanceName);
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Register object instance with regions failed!"));
+		return ObjectInstanceHandle();
+	}
 }
 
 void UHLARTISubsystem::AssociateRegionsForUpdates(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSetRegionHandleSetPairVector& AttributesAndRegions)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->associateRegionsForUpdates(ObjectInstance, AttributesAndRegions);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Associate regions for updates failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Associate regions for updates failed!"));
+	}
+}
 
 void UHLARTISubsystem::UnassociateRegionsForUpdates(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSetRegionHandleSetPairVector& AttributesAndRegions)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->unassociateRegionsForUpdates(ObjectInstance, AttributesAndRegions);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Unassociate regions for updates failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Unassociate regions for updates failed!"));
+	}
+}
 
 void UHLARTISubsystem::SubscribeObjectClassAttributesWithRegions(const ObjectClassHandle& ObjectClass, const AttributeHandleSetRegionHandleSetPairVector& AttributesAndRegions, bool Active, FString UpdateRateDesignator)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->subscribeObjectClassAttributesWithRegions(ObjectClass, AttributesAndRegions, Active, *UpdateRateDesignator);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Subscribe object class attributes with regions failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Subscribe object class attributes with regions failed!"));
+	}
+}
 
 void UHLARTISubsystem::UnsubscribeObjectClassAttributesWithRegions(const ObjectClassHandle& ObjectClass, const AttributeHandleSetRegionHandleSetPairVector& AttributesAndRegions)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->unsubscribeObjectClassAttributesWithRegions(ObjectClass, AttributesAndRegions);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Unsubscribe object class attributes with regions failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Unsubscribe object class attributes with regions failed!"));
+	}
+}
 
 void UHLARTISubsystem::SubscribeInteractionClassWithRegions(const InteractionClassHandle& InteractionClass, const RegionHandleSet& Regions, bool Active)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->subscribeInteractionClassWithRegions(InteractionClass, Regions, Active);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Subscribe interaction class with regions failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Subscribe interaction class with regions failed!"));
+	}
+}
 
 void UHLARTISubsystem::UnsubscribeInteractionClassWithRegions(const InteractionClassHandle& InteractionClass, const RegionHandleSet& Regions)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->unsubscribeInteractionClassWithRegions(InteractionClass, Regions);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Unsubscribe interaction class with regions failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Unsubscribe interaction class with regions failed!"));
+	}
+}
 
 void UHLARTISubsystem::SendInteractionWithRegions(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues, const RegionHandleSet& Regions, const VariableLengthData& UserSuppliedTag)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->sendInteractionWithRegions(InteractionClass, ParameterValues, Regions, UserSuppliedTag);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Send interaction with regions failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Send interaction with regions failed!"));
+	}
+}
 
 MessageRetractionHandle UHLARTISubsystem::SendInteractionWithRegions(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues, const RegionHandleSet& Regions,
 	const VariableLengthData& UserSuppliedTag, const LogicalTime& Time)
 {
-	return MessageRetractionHandle();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<MessageRetractionHandle>([&]()
+			{
+				return RtiAmbassador->sendInteractionWithRegions(InteractionClass, ParameterValues, Regions, UserSuppliedTag, Time);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Send interaction with regions failed due to %s!"), result.result.errorMessage);
+			return MessageRetractionHandle();
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Send interaction with regions failed!"));
+		return MessageRetractionHandle();
+	}
 }
 
 void UHLARTISubsystem::RequestAttributeValueUpdateWithRegions(const ObjectClassHandle& ObjectClass, const AttributeHandleSetRegionHandleSetPairVector& AttributesAndRegions, const VariableLengthData& UserSuppliedTag)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->requestAttributeValueUpdateWithRegions(ObjectClass, AttributesAndRegions, UserSuppliedTag);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Request attribute value update with regions failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Request attribute value update with regions failed!"));
+	}
+}
 
 FederateHandle UHLARTISubsystem::GetFederateHandle(FString FederateName)
 {
-	return FederateHandle();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<FederateHandle>([&]()
+			{
+				return RtiAmbassador->getFederateHandle(*FederateName);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get federate handle failed due to %s!"), result.result.errorMessage);
+			return FederateHandle();
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get federate handle failed!"));
+		return FederateHandle();
+	}
 }
 
 FString UHLARTISubsystem::GetFederateName(const FederateHandle& Federate)
 {
-	return FString();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<std::wstring>([&]()
+			{
+				return RtiAmbassador->getFederateName(Federate);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get federate name failed due to %s!"), result.result.errorMessage);
+			return FString();
+		}
+
+		return FString(result.value.c_str());
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get federate name failed!"));
+		return FString();
+	}
 }
 
 ObjectClassHandle UHLARTISubsystem::GetObjectClassHandle(FString ObjectClassName)
 {
 	if (IsFederationExecutionValid())
 	{
-		return FindOrAddObjectClassHandle(ObjectClassName);
+		return FindObjectClassHandleByName(ObjectClassName);
 	}
 	else
 	{
-		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get known object class handle failed!"));
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get object class handle failed!"));
 		return ObjectClassHandle();
 	}
 }
@@ -1246,35 +2571,34 @@ FString UHLARTISubsystem::GetObjectClassName(const ObjectClassHandle& ObjectClas
 {
 	if (IsFederationExecutionValid())
 	{
-		return FindOrAddObjectClassName(ObjectClass);
+		return FindObjectClassNameByHandle(ObjectClass);
 	}
 	else
 	{
-		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get known object class name failed!"));
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get object class name failed!"));
 		return FString();
 	}
 }
 
 ObjectClassHandle UHLARTISubsystem::GetKnownObjectClassHandle(const ObjectInstanceHandle& ObjectInstance)
 {
-	return ObjectClassHandle();
+
+	if (IsFederationExecutionValid())
+	{
+		return FindObjectClassHandleByObjectInstance(ObjectInstance);
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get known object class handle failed!"));
+		return ObjectClassHandle();
+	}
 }
 
 ObjectInstanceHandle UHLARTISubsystem::GetObjectInstanceHandle(FString ObjectInstanceName)
 {
 	if (IsFederationExecutionValid())
 	{
-		auto result = HLASafeCall<ObjectInstanceHandle>([&]()
-			{
-				return RtiAmbassador->getObjectInstanceHandle(std::wstring(*ObjectInstanceName));
-			});
-
-		if (!result.result.success)
-		{
-			UE_LOG(LogRTISubsystem, Error, TEXT("Get object instance handle failed due to %s!"), result.result.errorMessage);
-		}
-
-		return result.value;
+		return FindObjectInstanceHandleByName(ObjectInstanceName);
 	}
 	else
 	{
@@ -1285,24 +2609,22 @@ ObjectInstanceHandle UHLARTISubsystem::GetObjectInstanceHandle(FString ObjectIns
 
 FString UHLARTISubsystem::GetObjectInstanceName(const ObjectInstanceHandle& ObjectInstance)
 {
-	return FString();
+	if (IsFederationExecutionValid())
+	{
+		return FindObjectInstanceNameByHandle(ObjectInstance);
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get object instance name failed!"));
+		return FString();
+	}
 }
 
 AttributeHandle UHLARTISubsystem::GetAttributeHandle(const ObjectClassHandle& ObjectClass, FString AttributeName)
 {
 	if (IsFederationExecutionValid())
 	{
-		auto result = HLASafeCall<AttributeHandle>([&]()
-			{
-				return RtiAmbassador->getAttributeHandle(ObjectClass, std::wstring(*AttributeName));
-			});
-
-		if (!result.result.success)
-		{
-			UE_LOG(LogRTISubsystem, Error, TEXT("Get attribute handle failed due to %s!"), result.result.errorMessage);
-		}
-
-		return result.value;
+		return FindAttributeHandleByName(ObjectClass, AttributeName);
 	}
 	else
 	{
@@ -1313,34 +2635,70 @@ AttributeHandle UHLARTISubsystem::GetAttributeHandle(const ObjectClassHandle& Ob
 
 FString UHLARTISubsystem::GetAttributeName(const ObjectClassHandle& ObjectClass, const AttributeHandle& Attribute)
 {
-	return FString();
+	if (IsFederationExecutionValid())
+	{
+		return FindAttributeNameByHandle(ObjectClass, Attribute);
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get attribute name failed!"));
+		return FString();
+	}
 }
 
 double UHLARTISubsystem::GetUpdateRateValue(FString UpdateRateDesignator)
 {
-	return 0.0;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<double>([&]()
+			{
+				return RtiAmbassador->getUpdateRateValue(*UpdateRateDesignator);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get update rate value failed due to %s!"), result.result.errorMessage);
+			return 0.0;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get update rate value failed!"));
+		return 0.0;
+	}
 }
 
 double UHLARTISubsystem::GetUpdateRateValueForAttribute(const ObjectInstanceHandle& ObjectInstance, const AttributeHandle& Attribute)
 {
-	return 0.0;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<double>([&]()
+			{
+				return RtiAmbassador->getUpdateRateValueForAttribute(ObjectInstance, Attribute);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get update rate value for attribute failed due to %s!"), result.result.errorMessage);
+			return 0.0;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get update rate value for attribute failed!"));
+		return 0.0;
+	}
 }
 
 InteractionClassHandle UHLARTISubsystem::GetInteractionClassHandle(FString InteractionClassName)
 {
 	if (IsFederationExecutionValid())
 	{
-		auto result = HLASafeCall<InteractionClassHandle>([&]()
-			{
-				return RtiAmbassador->getInteractionClassHandle(std::wstring(*InteractionClassName));
-			});
-
-		if (!result.result.success)
-		{
-			UE_LOG(LogRTISubsystem, Error, TEXT("Get interaction class handle failed due to %s!"), result.result.errorMessage);
-		}
-
-		return result.value;
+		return FindInteractionClassHandleByName(InteractionClassName);
 	}
 	else
 	{
@@ -1351,24 +2709,22 @@ InteractionClassHandle UHLARTISubsystem::GetInteractionClassHandle(FString Inter
 
 FString UHLARTISubsystem::GetInteractionClassName(const InteractionClassHandle& InteractionClass)
 {
-	return FString();
+	if (IsFederationExecutionValid())
+	{
+		return FindInteractionClassNameByHandle(InteractionClass);
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get interaction class name failed!"));
+		return FString();
+	}
 }
 
 ParameterHandle UHLARTISubsystem::GetParameterHandle(const InteractionClassHandle& InteractionClass, FString ParameterName)
 {
 	if (IsFederationExecutionValid())
 	{
-		auto result = HLASafeCall<ParameterHandle>([&]()
-			{
-				return RtiAmbassador->getParameterHandle(InteractionClass, std::wstring(*ParameterName));
-			});
-
-		if (!result.result.success)
-		{
-			UE_LOG(LogRTISubsystem, Error, TEXT("Unsubscribe interaction class failed due to %s!"), result.result.errorMessage);
-		}
-
-		return result.value;
+		return FindParameterHandleByName(InteractionClass, ParameterName);
 	}
 	else
 	{
@@ -1379,256 +2735,1167 @@ ParameterHandle UHLARTISubsystem::GetParameterHandle(const InteractionClassHandl
 
 FString UHLARTISubsystem::GetParameterName(const InteractionClassHandle& InteractionClass, const ParameterHandle& Parameter)
 {
-	return FString();
+	if (IsFederationExecutionValid())
+	{
+		return FindParameterNameByHandle(InteractionClass, Parameter);
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get parameter name failed!"));
+		return FString();
+	}
 }
 
 OrderType UHLARTISubsystem::GetOrderType(FString OrderTypeName)
 {
-	return OrderType();
+	if (IsFederationExecutionValid())
+	{
+		return FindOrderTypeByName(OrderTypeName);
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get order type failed!"));
+		return OrderType();
+	}
 }
 
-FString UHLARTISubsystem::GetOrderName(OrderType OrderType)
+FString UHLARTISubsystem::GetOrderName(OrderType Order)
 {
-	return FString();
+	if (IsFederationExecutionValid())
+	{
+		return FindOrderTypeNameByHandle(Order);
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get order type name failed!"));
+		return FString();
+	}
 }
 
 TransportationTypeHandle UHLARTISubsystem::GetTransportationTypeHandle(FString TransportationTypeName)
 {
-	return TransportationTypeHandle();
+	if (IsFederationExecutionValid())
+	{
+		return FindTransportationTypeHandleByName(TransportationTypeName);
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get transportation type handle failed!"));
+		return TransportationTypeHandle();
+	}
 }
 
 FString UHLARTISubsystem::GetTransportationTypeName(const TransportationTypeHandle& TransportationType)
 {
-	return FString();
+	if (IsFederationExecutionValid())
+	{
+		return FindTransportationTypeNameByHandle(TransportationType);
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get transportation type name failed!"));
+		return FString();
+	}
 }
 
 DimensionHandleSet UHLARTISubsystem::GetAvailableDimensionsForObjectClass(const ObjectClassHandle& ObjectClass)
 {
-	return DimensionHandleSet();
+	if (IsFederationExecutionValid())
+	{
+		return FindDimensionHandlesByObjectClass(ObjectClass);
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get dimensions for object class failed!"));
+		return DimensionHandleSet();
+	}
 }
 
 DimensionHandleSet UHLARTISubsystem::GetAvailableDimensionsForInteractionClass(const InteractionClassHandle& InteractionClass)
 {
-	return DimensionHandleSet();
+	if (IsFederationExecutionValid())
+	{
+		return FindDimensionHandlesByInteractionClass(InteractionClass);
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get dimensions for interaction class failed!"));
+		return DimensionHandleSet();
+	}
 }
 
 DimensionHandle UHLARTISubsystem::GetDimensionHandle(FString DimensionName)
 {
-	return DimensionHandle();
+	if (IsFederationExecutionValid())
+	{
+		return FindDimensionHandleByName(DimensionName);
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get dimension handle failed!"));
+		return DimensionHandle();
+	}
 }
 
 FString UHLARTISubsystem::GetDimensionName(const DimensionHandle& Dimension)
 {
-	return FString();
+	if (IsFederationExecutionValid())
+	{
+		return FindDimensionNameByHandle(Dimension);
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get dimension name failed!"));
+		return FString();
+	}
 }
 
 unsigned long UHLARTISubsystem::GetDimensionUpperBound(const DimensionHandle& Dimension)
 {
-	return 0;
+	if (IsFederationExecutionValid())
+	{
+		return FindDimensionUpperBoundByHandle(Dimension);
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get dimension upper bound failed!"));
+		return 0;
+	}
 }
 
 DimensionHandleSet UHLARTISubsystem::GetDimensionHandleSet(const RegionHandle& Region)
 {
-	return DimensionHandleSet();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<DimensionHandleSet>([&]()
+			{
+				return RtiAmbassador->getDimensionHandleSet(Region);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get dimension handle set failed due to %s!"), result.result.errorMessage);
+			return DimensionHandleSet();
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get dimension handle set failed!"));
+		return DimensionHandleSet();
+	}
 }
 
 RangeBounds UHLARTISubsystem::GetRangeBounds(const RegionHandle& Region, const DimensionHandle& Dimension)
 {
-	return RangeBounds();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<RangeBounds>([&]()
+			{
+				return RtiAmbassador->getRangeBounds(Region, Dimension);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get range bounds failed due to %s!"), result.result.errorMessage);
+			return RangeBounds();
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get range bounds failed!"));
+		return RangeBounds();
+	}
 }
 
-void UHLARTISubsystem::SetRangeBounds(const RegionHandle& Region, const DimensionHandle& Dimension, const RangeBounds& RangeBounds)
-{}
+void UHLARTISubsystem::SetRangeBounds(const RegionHandle& Region, const DimensionHandle& Dimension, const RangeBounds& Range)
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				return RtiAmbassador->setRangeBounds(Region, Dimension, Range);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Set range bounds failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Set range bounds failed!"));
+	}
+}
 
 unsigned long UHLARTISubsystem::NormalizeServiceGroup(ServiceGroup ServiceGroup)
 {
-	return 0;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<unsigned long>([&]()
+			{
+				return RtiAmbassador->normalizeServiceGroup(ServiceGroup);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Normalize service group failed due to %s!"), result.result.errorMessage);
+			return 0;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Normalize service group failed!"));
+		return 0;
+	}
 }
 
 unsigned long UHLARTISubsystem::NormalizeFederateHandle(const FederateHandle& Federate)
 {
-	return 0;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<unsigned long>([&]()
+			{
+				return RtiAmbassador->normalizeFederateHandle(Federate);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Normalize federate handle failed due to %s!"), result.result.errorMessage);
+			return 0;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Normalize federate handle failed!"));
+		return 0;
+	}
 }
 
 unsigned long UHLARTISubsystem::NormalizeObjectClassHandle(const ObjectClassHandle& ObjectClass)
 {
-	return 0;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<unsigned long>([&]()
+			{
+				return RtiAmbassador->normalizeObjectClassHandle(ObjectClass);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Normalize object class handle failed due to %s!"), result.result.errorMessage);
+			return 0;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Normalize object class handle failed!"));
+		return 0;
+	}
 }
 
 unsigned long UHLARTISubsystem::NormalizeInteractionClassHandle(const InteractionClassHandle& InteractionClass)
 {
-	return 0;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<unsigned long>([&]()
+			{
+				return RtiAmbassador->normalizeInteractionClassHandle(InteractionClass);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Normalize interaction class handle failed due to %s!"), result.result.errorMessage);
+			return 0;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Normalize interaction class handle failed!"));
+		return 0;
+	}
 }
 
 unsigned long UHLARTISubsystem::NormalizeObjectInstanceHandle(const ObjectInstanceHandle& ObjectInstance)
 {
-	return 0;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<unsigned long>([&]()
+			{
+				return RtiAmbassador->normalizeObjectInstanceHandle(ObjectInstance);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Normalize object instance handle failed due to %s!"), result.result.errorMessage);
+			return 0;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Normalize object instance handle failed!"));
+		return 0;
+	}
 }
 
 bool UHLARTISubsystem::GetObjectClassRelevanceAdvisorySwitch()
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->getObjectClassRelevanceAdvisorySwitch();
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get object class relevance advisory switch failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get object class relevance advisory switch failed!"));
+		return false;
+	}
 }
 
 void UHLARTISubsystem::SetObjectClassRelevanceAdvisorySwitch(bool SwitchValue)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				return RtiAmbassador->setObjectClassRelevanceAdvisorySwitch(SwitchValue);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Set object class relevance advisory switch failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Set object class relevance advisory switch failed!"));
+	}
+}
 
 bool UHLARTISubsystem::GetAttributeRelevanceAdvisorySwitch()
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->getAttributeRelevanceAdvisorySwitch();
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get attribute relevance advisory switch failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get attribute relevance advisory switch failed!"));
+		return false;
+	}
 }
 
 void UHLARTISubsystem::SetAttributeRelevanceAdvisorySwitch(bool SwitchValue)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				return RtiAmbassador->setAttributeRelevanceAdvisorySwitch(SwitchValue);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Set attribute relevance advisory switch failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Set attribute relevance advisory switch failed!"));
+	}
+}
 
 bool UHLARTISubsystem::GetAttributeScopeAdvisorySwitch()
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->getAttributeScopeAdvisorySwitch();
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get attribute scope advisory switch failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get attribute scope advisory switch failed!"));
+		return false;
+	}
 }
 
 void UHLARTISubsystem::SetAttributeScopeAdvisorySwitch(bool SwitchValue)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				return RtiAmbassador->setAttributeScopeAdvisorySwitch(SwitchValue);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Set attribute scope advisory switch failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Set attribute scope advisory switch failed!"));
+	}
+}
 
 bool UHLARTISubsystem::GetInteractionRelevanceAdvisorySwitch()
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->getInteractionRelevanceAdvisorySwitch();
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get interaction relevance advisory switch failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get interaction relevance advisory switch failed!"));
+		return false;
+	}
 }
 
 void UHLARTISubsystem::SetInteractionRelevanceAdvisorySwitch(bool SwitchValue)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				return RtiAmbassador->setInteractionRelevanceAdvisorySwitch(SwitchValue);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Set interaction relevance advisory switch failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Set interaction relevance advisory switch failed!"));
+	}
+}
 
 bool UHLARTISubsystem::GetConveyRegionDesignatorSetsSwitch()
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->getConveyRegionDesignatorSetsSwitch();
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get convey region designator sets switch failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get convey region designator sets switch failed!"));
+		return false;
+	}
 }
 
 void UHLARTISubsystem::SetConveyRegionDesignatorSetsSwitch(bool SwitchValue)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				return RtiAmbassador->setConveyRegionDesignatorSetsSwitch(SwitchValue);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Set convey region designator sets switch failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Set convey region designator sets switch failed!"));
+	}
+}
 
 ResignAction UHLARTISubsystem::GetAutomaticResignDirective()
 {
-	return ResignAction();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<ResignAction>([&]()
+			{
+				return RtiAmbassador->getAutomaticResignDirective();
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get automatic resign directive failed due to %s!"), result.result.errorMessage);
+			return ResignAction();
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get automatic resign directive failed!"));
+		return ResignAction();
+	}
 }
 
 void UHLARTISubsystem::SetAutomaticResignDirective(ResignAction ResignAction)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				return RtiAmbassador->setAutomaticResignDirective(ResignAction);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Set automatic resign directive failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Set automatic resign directive failed!"));
+	}
+}
 
 bool UHLARTISubsystem::GetServiceReportingSwitch()
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->getServiceReportingSwitch();
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get service reporting switch failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get service reporting switch failed!"));
+		return false;
+	}
 }
 
 void UHLARTISubsystem::SetServiceReportingSwitch(bool SwitchValue)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				return RtiAmbassador->setServiceReportingSwitch(SwitchValue);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Set service reporting switch failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Set service reporting switch failed!"));
+	}
+}
 
 bool UHLARTISubsystem::GetExceptionReportingSwitch()
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->getExceptionReportingSwitch();
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get exception reporting switch failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get exception reporting switch failed!"));
+		return false;
+	}
 }
 
 void UHLARTISubsystem::SetExceptionReportingSwitch(bool SwitchValue)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				return RtiAmbassador->setExceptionReportingSwitch(SwitchValue);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Set exception reporting switch failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Set exception reporting switch failed!"));
+	}
+}
 
 bool UHLARTISubsystem::GetSendServiceReportsToFileSwitch()
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->getSendServiceReportsToFileSwitch();
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get send service reports to file switch failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get send service reports to file switch failed!"));
+		return false;
+	}
 }
 
 void UHLARTISubsystem::SetSendServiceReportsToFileSwitch(bool SwitchValue)
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				return RtiAmbassador->setSendServiceReportsToFileSwitch(SwitchValue);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Set send service reports to file switch failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Set send service reports to file switch failed!"));
+	}
+}
 
 bool UHLARTISubsystem::GetAutoProvideSwitch()
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->getAutoProvideSwitch();
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get auto provide switch failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get auto provide switch failed!"));
+		return false;
+	}
 }
 
 bool UHLARTISubsystem::GetDelaySubscriptionEvaluationSwitch()
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->getDelaySubscriptionEvaluationSwitch();
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get delay subscription evaluation switch failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get delay subscription evaluation switch failed!"));
+		return false;
+	}
 }
 
 bool UHLARTISubsystem::GetAdvisoriesUseKnownClassSwitch()
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->getAdvisoriesUseKnownClassSwitch();
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get advisories use known class switch failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get advisories use known class switch failed!"));
+		return false;
+	}
 }
 
 bool UHLARTISubsystem::GetAllowRelaxedDDMSwitch()
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->getAllowRelaxedDDMSwitch();
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get allow relaxed DDM switch failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get allow relaxed DDM switch failed!"));
+		return false;
+	}
 }
 
 bool UHLARTISubsystem::GetNonRegulatedGrantSwitch()
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->getNonRegulatedGrantSwitch();
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get non regulated grant switch failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get non regulated grant switch failed!"));
+		return false;
+	}
 }
 
 bool UHLARTISubsystem::EvokeCallback(double ApproximateMinimumTimeInSeconds)
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->evokeCallback(ApproximateMinimumTimeInSeconds);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Evoke callback failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Evoke callback failed!"));
+		return false;
+	}
 }
 
 bool UHLARTISubsystem::EvokeMultipleCallbacks(double ApproximateMinimumTimeInSeconds, double ApproximateMaximumTimeInSeconds)
 {
-	return false;
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<bool>([&]()
+			{
+				return RtiAmbassador->evokeMultipleCallbacks(ApproximateMinimumTimeInSeconds, ApproximateMaximumTimeInSeconds);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Evoke multiple callbacks failed due to %s!"), result.result.errorMessage);
+			return false;
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Evoke multiple callbacks failed!"));
+		return false;
+	}
 }
 
 void UHLARTISubsystem::EnableCallbacks()
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				return RtiAmbassador->enableCallbacks();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Enable callbacks failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Enable callbacks failed!"));
+	}
+}
 
 void UHLARTISubsystem::DisableCallbacks()
-{}
+{
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall([&]()
+			{
+				return RtiAmbassador->disableCallbacks();
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Disable callbacks failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Disable callbacks failed!"));
+	}
+}
 
 std::unique_ptr<LogicalTimeFactory> UHLARTISubsystem::GetTimeFactory()
 {
-	return std::unique_ptr<LogicalTimeFactory>();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<std::unique_ptr<LogicalTimeFactory>>([&]()
+			{
+				return RtiAmbassador->getTimeFactory();
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Get time factory failed due to %s!"), result.result.errorMessage);
+			return nullptr;
+		}
+
+		return std::move(result.value);
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Get time factory failed!"));
+		return nullptr;
+	}
 }
 
 FederateHandle UHLARTISubsystem::DecodeFederateHandle(const VariableLengthData& EncodedValue)
 {
-	return FederateHandle();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<FederateHandle>([&]()
+			{
+				return RtiAmbassador->decodeFederateHandle(EncodedValue);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Decode federate handle failed due to %s!"), result.result.errorMessage);
+			return FederateHandle();
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Decode federate handle failed!"));
+		return FederateHandle();
+	}
 }
 
 ObjectClassHandle UHLARTISubsystem::DecodeObjectClassHandle(const VariableLengthData& EncodedValue)
 {
-	return ObjectClassHandle();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<ObjectClassHandle>([&]()
+			{
+				return RtiAmbassador->decodeObjectClassHandle(EncodedValue);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Decode object class handle failed due to %s!"), result.result.errorMessage);
+			return ObjectClassHandle();
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Decode object class handle failed!"));
+		return ObjectClassHandle();
+	}
 }
 
 InteractionClassHandle UHLARTISubsystem::DecodeInteractionClassHandle(const VariableLengthData& EncodedValue)
 {
-	return InteractionClassHandle();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<InteractionClassHandle>([&]()
+			{
+				return RtiAmbassador->decodeInteractionClassHandle(EncodedValue);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Decode interaction class handle failed due to %s!"), result.result.errorMessage);
+			return InteractionClassHandle();
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Decode interaction class handle failed!"));
+		return InteractionClassHandle();
+	}
 }
 
 ObjectInstanceHandle UHLARTISubsystem::DecodeObjectInstanceHandle(const VariableLengthData& EncodedValue)
 {
-	return ObjectInstanceHandle();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<ObjectInstanceHandle>([&]()
+			{
+				return RtiAmbassador->decodeObjectInstanceHandle(EncodedValue);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Decode object instance handle failed due to %s!"), result.result.errorMessage);
+			return ObjectInstanceHandle();
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Decode object instance handle failed!"));
+		return ObjectInstanceHandle();
+	}
 }
 
 AttributeHandle UHLARTISubsystem::DecodeAttributeHandle(const VariableLengthData& EncodedValue)
 {
-	return AttributeHandle();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<AttributeHandle>([&]()
+			{
+				return RtiAmbassador->decodeAttributeHandle(EncodedValue);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Decode attribute handle failed due to %s!"), result.result.errorMessage);
+			return AttributeHandle();
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Decode attribute handle failed!"));
+		return AttributeHandle();
+	}
 }
 
 ParameterHandle UHLARTISubsystem::DecodeParameterHandle(const VariableLengthData& EncodedValue)
 {
-	return ParameterHandle();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<ParameterHandle>([&]()
+			{
+				return RtiAmbassador->decodeParameterHandle(EncodedValue);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Decode parameter handle failed due to %s!"), result.result.errorMessage);
+			return ParameterHandle();
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Decode parameter handle failed!"));
+		return ParameterHandle();
+	}
 }
 
 DimensionHandle UHLARTISubsystem::DecodeDimensionHandle(const VariableLengthData& EncodedValue)
 {
-	return DimensionHandle();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<DimensionHandle>([&]()
+			{
+				return RtiAmbassador->decodeDimensionHandle(EncodedValue);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Decode dimension handle failed due to %s!"), result.result.errorMessage);
+			return DimensionHandle();
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Decode dimension handle failed!"));
+		return DimensionHandle();
+	}
 }
 
 MessageRetractionHandle UHLARTISubsystem::DecodeMessageRetractionHandle(const VariableLengthData& EncodedValue)
 {
-	return MessageRetractionHandle();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<MessageRetractionHandle>([&]()
+			{
+				return RtiAmbassador->decodeMessageRetractionHandle(EncodedValue);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Decode message retraction handle failed due to %s!"), result.result.errorMessage);
+			return MessageRetractionHandle();
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Decode message retraction handle failed!"));
+		return MessageRetractionHandle();
+	}
 }
 
 RegionHandle UHLARTISubsystem::DecodeRegionHandle(const VariableLengthData& EncodedValue)
 {
-	return RegionHandle();
+	if (IsFederationExecutionValid())
+	{
+		auto result = HLASafeCall<RegionHandle>([&]()
+			{
+				return RtiAmbassador->decodeRegionHandle(EncodedValue);
+			});
+
+		if (!result.result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Decode region handle failed due to %s!"), result.result.errorMessage);
+			return RegionHandle();
+		}
+
+		return result.value;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Decode region handle failed!"));
+		return RegionHandle();
+	}
 }
 
-ObjectClassHandle UHLARTISubsystem::FindOrAddObjectClassHandle(FString ObjectClassName)
+ObjectClassHandle UHLARTISubsystem::FindObjectClassHandleByName(FString ObjectClassName)
 {
 	if (IsFederationExecutionValid())
 	{
@@ -1638,7 +3905,7 @@ ObjectClassHandle UHLARTISubsystem::FindOrAddObjectClassHandle(FString ObjectCla
 		{
 			auto result = HLASafeCall<ObjectClassHandle>([&]()
 				{
-					return RtiAmbassador->getObjectClassHandle(std::wstring(*ObjectClassName));
+					return RtiAmbassador->getObjectClassHandle(*ObjectClassName);
 				});
 
 			if (!result.result.success)
@@ -1666,17 +3933,23 @@ ObjectClassHandle UHLARTISubsystem::FindOrAddObjectClassHandle(FString ObjectCla
 	}
 }
 
-FString UHLARTISubsystem::FindOrAddObjectClassName(ObjectClassHandle ObjectClassHandle)
+FString UHLARTISubsystem::FindObjectClassNameByHandle(ObjectClassHandle ObjectClass)
 {
 	if (IsFederationExecutionValid())
 	{
-		FString* className = ObjectClassNamesMap.Find(ObjectClassHandle);
+		if (!ObjectClass.isValid())
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Invalid ObjectClassHandle passed. Failed to add new object name and class to lookup map."));
+			return FString();
+		}
+
+		FString* className = ObjectClassNamesMap.Find(ObjectClass);
 
 		if (className == nullptr)
 		{
 			auto result = HLASafeCall<std::wstring>([&]()
 				{
-					return RtiAmbassador->getObjectClassName(ObjectClassHandle);
+					return RtiAmbassador->getObjectClassName(ObjectClass);
 				});
 
 			if (!result.result.success)
@@ -1686,11 +3959,11 @@ FString UHLARTISubsystem::FindOrAddObjectClassName(ObjectClassHandle ObjectClass
 			}
 
 			FString newClassName = FString(result.value.c_str());
-			ObjectClassNamesMap.Add(ObjectClassHandle, newClassName);
+			ObjectClassNamesMap.Add(ObjectClass, newClassName);
 
 			if (!ObjectClassHandlesMap.Contains(newClassName))
 			{
-				ObjectClassHandlesMap.Add(newClassName, ObjectClassHandle);
+				ObjectClassHandlesMap.Add(newClassName, ObjectClass);
 			}
 
 			return newClassName;
@@ -1701,6 +3974,1030 @@ FString UHLARTISubsystem::FindOrAddObjectClassName(ObjectClassHandle ObjectClass
 	else
 	{
 		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new object name and class to lookup map."));
+		return FString();
+	}
+}
+
+bool UHLARTISubsystem::RemoveFromObjectClassMaps(FString ObjectClassNameToRemove)
+{
+	bool removed = false;
+	ObjectClassHandle removedHandle;
+	ObjectClassHandlesMap.RemoveAndCopyValue(ObjectClassNameToRemove, removedHandle);
+	if (removedHandle.isValid())
+	{
+		ObjectClassNamesMap.Remove(removedHandle);
+		removed = true;
+	}
+
+	return removed;
+}
+
+bool UHLARTISubsystem::RemoveFromObjectClassMaps(ObjectClassHandle ObjectClassHandleToRemove)
+{
+	bool removed = false;
+
+	if (!ObjectClassHandleToRemove.isValid())
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Invalid ObjectClassHandle passed. Failed to remove object class handle from lookup maps."));
+		return removed;
+	}
+
+	FString removedName;
+	ObjectClassNamesMap.RemoveAndCopyValue(ObjectClassHandleToRemove, removedName);
+	if (!removedName.IsEmpty())
+	{
+		ObjectClassHandlesMap.Remove(removedName);
+		removed = true;
+	}
+
+	return removed;
+}
+
+ObjectClassHandle UHLARTISubsystem::FindObjectClassHandleByObjectInstance(ObjectInstanceHandle ObjectInstance)
+{
+	if (IsFederationExecutionValid())
+	{
+		if (!ObjectInstance.isValid())
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Invalid ObjectInstanceHandle passed. Failed to add new object instance and handle to lookup map."));
+			return ObjectClassHandle();
+		}
+
+		ObjectClassHandle* classHandle = ObjectClassHandleByInstanceMap.Find(ObjectInstance);
+
+		if (classHandle == nullptr)
+		{
+			auto result = HLASafeCall<ObjectClassHandle>([&]()
+				{
+					return RtiAmbassador->getKnownObjectClassHandle(ObjectInstance);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new object instance and handle to lookup map due to %s!"), result.result.errorMessage);
+				return ObjectClassHandle();
+			}
+
+			ObjectClassHandleByInstanceMap.Add(ObjectInstance, result.value);
+
+			return result.value;
+		}
+
+		return *classHandle;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new object instance and handle to lookup map."));
+		return ObjectClassHandle();
+	}
+}
+
+ObjectInstanceHandle UHLARTISubsystem::FindObjectInstanceHandleByName(FString ObjectInstanceName)
+{
+	if (IsFederationExecutionValid())
+	{
+		ObjectInstanceHandle* classHandle = ObjectInstanceHandlesMap.Find(ObjectInstanceName);
+
+		if (classHandle == nullptr)
+		{
+			auto result = HLASafeCall<ObjectInstanceHandle>([&]()
+				{
+					return RtiAmbassador->getObjectInstanceHandle(*ObjectInstanceName);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new object instance and name to lookup map due to %s!"), result.result.errorMessage);
+				return ObjectInstanceHandle();
+			}
+
+			AddToAllObjectInstanceMaps(result.value, ObjectInstanceName);
+
+			return result.value;
+		}
+
+		return *classHandle;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new object instance and name to lookup map."));
+		return ObjectInstanceHandle();
+	}
+}
+
+FString UHLARTISubsystem::FindObjectInstanceNameByHandle(ObjectInstanceHandle ObjectInstance)
+{
+	if (IsFederationExecutionValid())
+	{
+		if (!ObjectInstance.isValid())
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Invalid ObjectInstanceHandle passed. Failed to add new object instance name and class to lookup map."));
+			return FString();
+		}
+
+		FString* className = ObjectInstanceNamesMap.Find(ObjectInstance);
+
+		if (className == nullptr)
+		{
+			auto result = HLASafeCall<std::wstring>([&]()
+				{
+					return RtiAmbassador->getObjectInstanceName(ObjectInstance);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new object instance name and class to lookup map due to %s!"), result.result.errorMessage);
+				return FString();
+			}
+
+			FString newClassName = FString(result.value.c_str());
+			AddToAllObjectInstanceMaps(ObjectInstance, newClassName);
+
+			return newClassName;
+		}
+
+		return *className;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new object instance name and class to lookup map."));
+		return FString();
+	}
+}
+
+bool UHLARTISubsystem::RemoveFromAllObjectInstanceMaps(ObjectInstanceHandle ObjectInstance)
+{
+	bool removed = RemoveFromObjectClassHandleByInstanceMap(ObjectInstance);
+	removed |= RemoveFromObjectInstanceMaps(ObjectInstance);
+
+	return removed;
+}
+
+bool UHLARTISubsystem::RemoveFromAllObjectInstanceMaps(FString ObjectInstanceName)
+{
+	bool removed = false;
+	ObjectInstanceHandle removedHandle;
+	ObjectInstanceHandlesMap.RemoveAndCopyValue(ObjectInstanceName, removedHandle);
+	if (removedHandle.isValid())
+	{
+		ObjectInstanceNamesMap.Remove(removedHandle);
+		RemoveFromObjectClassHandleByInstanceMap(removedHandle);
+		removed = true;
+	}
+
+	return removed;
+}
+
+void UHLARTISubsystem::AddToAllObjectInstanceMaps(ObjectInstanceHandle ObjectInstance, FString ObjectInstanceName)
+{
+	if (!ObjectInstance.isValid())
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Invalid ObjectInstance passed. Failed to add new object instance and object class lookup map."));
+		return;
+	}
+
+	auto result = HLASafeCall<ObjectClassHandle>([&]()
+		{
+			return RtiAmbassador->getKnownObjectClassHandle(ObjectInstance);
+		});
+
+	if (!result.result.success)
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new object instance and object class lookup map due to %s! Still adding to object instance and name maps."), result.result.errorMessage);
+	}
+	else
+	{
+		ObjectClassHandleByInstanceMap.Add(ObjectInstance, result.value);
+	}
+
+	ObjectInstanceHandlesMap.Add(ObjectInstanceName, ObjectInstance);
+	ObjectInstanceNamesMap.Add(ObjectInstance, ObjectInstanceName);
+}
+
+void UHLARTISubsystem::AddToAllObjectInstanceMaps(ObjectInstanceHandle ObjectInstance, ObjectClassHandle ObjectClass)
+{
+	if (!ObjectInstance.isValid() || !ObjectClass.isValid())
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Invalid handle passed. Failed to add new object instance and name to lookup maps."));
+		return;
+	}
+
+	auto result = HLASafeCall<std::wstring>([&]()
+		{
+			return RtiAmbassador->getObjectInstanceName(ObjectInstance);
+		});
+
+	if (!result.result.success)
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new object instance and name to lookup maps due to %s! Still adding to object instance and name maps."), result.result.errorMessage);
+	}
+	else
+	{
+		FString objectInstanceName(result.value.c_str());
+		ObjectInstanceHandlesMap.Add(objectInstanceName, ObjectInstance);
+		ObjectInstanceNamesMap.Add(ObjectInstance, objectInstanceName);
+	}
+
+	ObjectClassHandleByInstanceMap.Add(ObjectInstance, ObjectClass);
+}
+
+void UHLARTISubsystem::AddToAllObjectInstanceMaps(ObjectInstanceHandle ObjectInstance, ObjectClassHandle ObjectClass, FString ObjectInstanceName)
+{
+	if (!ObjectInstance.isValid() || !ObjectClass.isValid())
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Invalid handle passed. Failed to add new object instance and name to lookup maps."));
+		return;
+	}
+
+	ObjectInstanceHandlesMap.Add(ObjectInstanceName, ObjectInstance);
+	ObjectInstanceNamesMap.Add(ObjectInstance, ObjectInstanceName);
+	ObjectClassHandleByInstanceMap.Add(ObjectInstance, ObjectClass);
+}
+
+bool UHLARTISubsystem::RemoveFromObjectInstanceMaps(ObjectInstanceHandle ObjectInstance)
+{
+	bool removed = false;
+
+	if (!ObjectInstance.isValid())
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Invalid ObjectInstanceHandle passed. Failed to remove object instance and name from lookup map."));
+		return removed;
+	}
+
+	FString removedName;
+	ObjectInstanceNamesMap.RemoveAndCopyValue(ObjectInstance, removedName);
+	if (!removedName.IsEmpty())
+	{
+		ObjectInstanceHandlesMap.Remove(removedName);
+		removed = true;
+	}
+
+	return removed;
+}
+
+bool UHLARTISubsystem::RemoveFromObjectClassHandleByInstanceMap(ObjectInstanceHandle ObjectInstance)
+{
+	if (ObjectInstance.isValid())
+	{
+		int amountRemoved = ObjectClassHandleByInstanceMap.Remove(ObjectInstance);
+		return (amountRemoved > 0);
+	}
+
+	return false;
+}
+
+AttributeHandle UHLARTISubsystem::FindAttributeHandleByName(ObjectClassHandle ObjectClass, FString AttributeName)
+{
+	if (IsFederationExecutionValid())
+	{
+		if (!ObjectClass.isValid())
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Invalid ObjectClassHandle passed. Failed to add new attribute and name to lookup map."));
+			return AttributeHandle();
+		}
+
+		TPair<ObjectClassHandle, FString> attributeNamePair(ObjectClass, AttributeName);
+		AttributeHandle* classHandle = AttributeHandlesMap.Find(attributeNamePair);
+
+		if (classHandle == nullptr)
+		{
+			auto result = HLASafeCall<AttributeHandle>([&]()
+				{
+					return RtiAmbassador->getAttributeHandle(ObjectClass, *AttributeName);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new attribute and name to lookup map due to %s!"), result.result.errorMessage);
+				return AttributeHandle();
+			}
+
+			AttributeHandlesMap.Add(attributeNamePair, result.value);
+
+			TPair<ObjectClassHandle, AttributeHandle> attributeHandlePair(ObjectClass, result.value);
+			if (!AttributeNamesMap.Contains(attributeHandlePair))
+			{
+				AttributeNamesMap.Add(attributeHandlePair, AttributeName);
+			}
+
+			return result.value;
+		}
+
+		return *classHandle;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new attribute and name to lookup map."));
+		return AttributeHandle();
+	}
+}
+
+FString UHLARTISubsystem::FindAttributeNameByHandle(ObjectClassHandle ObjectClass, AttributeHandle Attribute)
+{
+	if (IsFederationExecutionValid())
+	{
+		if (!ObjectClass.isValid() || !Attribute.isValid())
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Invalid handle passed. Failed to add new attribute and class to lookup map."));
+			return FString();
+		}
+
+		TPair<ObjectClassHandle, AttributeHandle> attributeHandlePair(ObjectClass, Attribute);
+		FString* className = AttributeNamesMap.Find(attributeHandlePair);
+
+		if (className == nullptr)
+		{
+			auto result = HLASafeCall<std::wstring>([&]()
+				{
+					return RtiAmbassador->getAttributeName(ObjectClass, Attribute);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new attribute and class to lookup map due to %s!"), result.result.errorMessage);
+				return FString();
+			}
+
+			FString newClassName = FString(result.value.c_str());
+			AttributeNamesMap.Add(attributeHandlePair, newClassName);
+
+			TPair<ObjectClassHandle, FString> attributeNamePair(ObjectClass, newClassName);
+			if (!AttributeHandlesMap.Contains(attributeNamePair))
+			{
+				AttributeHandlesMap.Add(attributeNamePair, Attribute);
+			}
+
+			return newClassName;
+		}
+
+		return *className;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new attribute and class to lookup map."));
+		return FString();
+	}
+}
+
+bool UHLARTISubsystem::RemoveFromAttributeMaps(ObjectClassHandle ObjectClass, FString AttributeName)
+{
+	bool removed = false;
+
+	if (!ObjectClass.isValid())
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Invalid ObjectClassHandle passed. Failed to remove attribute from lookup maps."));
+		return removed;
+	}
+
+	AttributeHandle removedAttributeHandle;
+	TPair<ObjectClassHandle, FString> attributeNamePair(ObjectClass, AttributeName);
+	AttributeHandlesMap.RemoveAndCopyValue(attributeNamePair, removedAttributeHandle);
+	if (removedAttributeHandle.isValid())
+	{
+		TPair<ObjectClassHandle, AttributeHandle> attributeHandlePair(ObjectClass, removedAttributeHandle);
+		AttributeNamesMap.Remove(attributeHandlePair);
+		removed = true;
+	}
+
+	return removed;
+}
+
+bool UHLARTISubsystem::RemoveFromAttributeMaps(ObjectClassHandle ObjectClass, AttributeHandle Attribute)
+{
+	bool removed = false;
+
+	if (!ObjectClass.isValid() || !Attribute.isValid())
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Invalid handle passed. Failed to remove attribute from lookup maps."));
+		return removed;
+	}
+
+	FString removedAttributeName;
+	TPair<ObjectClassHandle, AttributeHandle> attributeHandlePair(ObjectClass, Attribute);
+	AttributeNamesMap.RemoveAndCopyValue(attributeHandlePair, removedAttributeName);
+	if (!removedAttributeName.IsEmpty())
+	{
+		TPair<ObjectClassHandle, FString> attributeNamePair(ObjectClass, removedAttributeName);
+		AttributeHandlesMap.Remove(attributeNamePair);
+		removed = true;
+	}
+
+	return removed;
+}
+
+InteractionClassHandle UHLARTISubsystem::FindInteractionClassHandleByName(FString InteractionClassName)
+{
+	if (IsFederationExecutionValid())
+	{
+		InteractionClassHandle* classHandle = InteractionClassHandlesMap.Find(InteractionClassName);
+
+		if (classHandle == nullptr)
+		{
+			auto result = HLASafeCall<InteractionClassHandle>([&]()
+				{
+					return RtiAmbassador->getInteractionClassHandle(*InteractionClassName);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new interaction class and name to lookup map due to %s!"), result.result.errorMessage);
+				return InteractionClassHandle();
+			}
+
+			InteractionClassHandlesMap.Add(InteractionClassName, result.value);
+
+			if (!InteractionClassNamesMap.Contains(result.value))
+			{
+				InteractionClassNamesMap.Add(result.value, InteractionClassName);
+			}
+
+			return result.value;
+		}
+
+		return *classHandle;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new interaction class and name to lookup map."));
+		return InteractionClassHandle();
+	}
+}
+
+FString UHLARTISubsystem::FindInteractionClassNameByHandle(InteractionClassHandle InteractionClass)
+{
+	if (IsFederationExecutionValid())
+	{
+		if (!InteractionClass.isValid())
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Invalid InteractionClassHandle passed. Failed to add new interaction name and class to lookup map."));
+			return FString();
+		}
+
+		FString* className = InteractionClassNamesMap.Find(InteractionClass);
+
+		if (className == nullptr)
+		{
+			auto result = HLASafeCall<std::wstring>([&]()
+				{
+					return RtiAmbassador->getInteractionClassName(InteractionClass);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new interaction name and class to lookup map due to %s!"), result.result.errorMessage);
+				return FString();
+			}
+
+			FString newClassName = FString(result.value.c_str());
+			InteractionClassNamesMap.Add(InteractionClass, newClassName);
+
+			if (!InteractionClassHandlesMap.Contains(newClassName))
+			{
+				InteractionClassHandlesMap.Add(newClassName, InteractionClass);
+			}
+
+			return newClassName;
+		}
+
+		return *className;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new interaction name and class to lookup map."));
+		return FString();
+	}
+}
+
+bool UHLARTISubsystem::RemoveFromInteractionClassMaps(FString InteractionClassName)
+{
+	bool removed = false;
+	InteractionClassHandle removedHandle;
+	InteractionClassHandlesMap.RemoveAndCopyValue(InteractionClassName, removedHandle);
+	if (removedHandle.isValid())
+	{
+		InteractionClassNamesMap.Remove(removedHandle);
+		removed = true;
+	}
+
+	return removed;
+}
+
+bool UHLARTISubsystem::RemoveFromInteractionClassMaps(InteractionClassHandle InteractionClass)
+{
+	bool removed = false;
+
+	if (!InteractionClass.isValid())
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Invalid InteractionClassHandle passed. Failed to remove interaction class and name from lookup map."));
+		return removed;
+	}
+
+	FString removedName;
+	InteractionClassNamesMap.RemoveAndCopyValue(InteractionClass, removedName);
+	if (!removedName.IsEmpty())
+	{
+		InteractionClassHandlesMap.Remove(removedName);
+		removed = true;
+	}
+
+	return removed;
+}
+
+ParameterHandle UHLARTISubsystem::FindParameterHandleByName(InteractionClassHandle InteractionClass, FString ParameterName)
+{
+	if (IsFederationExecutionValid())
+	{
+		if (!InteractionClass.isValid())
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Invalid InteractionClassHandle passed. Failed to add new parameter and name to lookup map."));
+			return ParameterHandle();
+		}
+
+		TPair<InteractionClassHandle, FString> parameterNamePair(InteractionClass, ParameterName);
+		ParameterHandle* classHandle = ParameterHandlesMap.Find(parameterNamePair);
+
+		if (classHandle == nullptr)
+		{
+			auto result = HLASafeCall<ParameterHandle>([&]()
+				{
+					return RtiAmbassador->getParameterHandle(InteractionClass, *ParameterName);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new parameter and name to lookup map due to %s!"), result.result.errorMessage);
+				return ParameterHandle();
+			}
+
+			ParameterHandlesMap.Add(parameterNamePair, result.value);
+
+			TPair<InteractionClassHandle, ParameterHandle> parameterHandlePair(InteractionClass, result.value);
+			if (!ParameterNamesMap.Contains(parameterHandlePair))
+			{
+				ParameterNamesMap.Add(parameterHandlePair, ParameterName);
+			}
+
+			return result.value;
+		}
+
+		return *classHandle;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new parameter and name to lookup map."));
+		return ParameterHandle();
+	}
+}
+
+FString UHLARTISubsystem::FindParameterNameByHandle(InteractionClassHandle InteractionClass, ParameterHandle Parameter)
+{
+	if (IsFederationExecutionValid())
+	{
+		if (!InteractionClass.isValid() || !Parameter.isValid())
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Invalid handle passed. Failed to add new parameter and class to lookup map."));
+			return FString();
+		}
+
+		TPair<InteractionClassHandle, ParameterHandle> parameterHandlePair(InteractionClass, Parameter);
+		FString* className = ParameterNamesMap.Find(parameterHandlePair);
+
+		if (className == nullptr)
+		{
+			auto result = HLASafeCall<std::wstring>([&]()
+				{
+					return RtiAmbassador->getParameterName(InteractionClass, Parameter);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new parameter and class to lookup map due to %s!"), result.result.errorMessage);
+				return FString();
+			}
+
+			FString newClassName = FString(result.value.c_str());
+			ParameterNamesMap.Add(parameterHandlePair, newClassName);
+
+			TPair<InteractionClassHandle, FString> parameterNamePair(InteractionClass, newClassName);
+			if (!ParameterHandlesMap.Contains(parameterNamePair))
+			{
+				ParameterHandlesMap.Add(parameterNamePair, Parameter);
+			}
+
+			return newClassName;
+		}
+
+		return *className;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new parameter and class to lookup map."));
+		return FString();
+	}
+}
+
+bool UHLARTISubsystem::RemoveFromParameterMaps(InteractionClassHandle InteractionClass, FString ParameterName)
+{
+	bool removed = false;
+
+	if (!InteractionClass.isValid())
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Invalid InteractionClassHandle passed. Failed to remove parameter from lookup maps."));
+		return removed;
+	}
+
+	ParameterHandle removedHandle;
+	TPair<InteractionClassHandle, FString> parameterNamePair(InteractionClass, ParameterName);
+	ParameterHandlesMap.RemoveAndCopyValue(parameterNamePair, removedHandle);
+	if (removedHandle.isValid())
+	{
+		TPair<InteractionClassHandle, ParameterHandle> parameterHandlePair(InteractionClass, removedHandle);
+		ParameterNamesMap.Remove(parameterHandlePair);
+		removed = true;
+	}
+
+	return removed;
+}
+
+bool UHLARTISubsystem::RemoveFromParameterMaps(InteractionClassHandle InteractionClass, ParameterHandle Parameter)
+{
+	bool removed = false;
+
+	if (!InteractionClass.isValid() || !Parameter.isValid())
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Invalid handle passed. Failed to remove parameter from lookup maps."));
+		return removed;
+	}
+
+	FString removedName;
+	TPair<InteractionClassHandle, ParameterHandle> parameterHandlePair(InteractionClass, Parameter);
+	ParameterNamesMap.RemoveAndCopyValue(parameterHandlePair, removedName);
+	if (!removedName.IsEmpty())
+	{
+		TPair<InteractionClassHandle, FString> parameterNamePair(InteractionClass, removedName);
+		ParameterHandlesMap.Remove(parameterNamePair);
+		removed = true;
+	}
+
+	return removed;
+}
+
+OrderType UHLARTISubsystem::FindOrderTypeByName(FString OrderTypeName)
+{
+	if (IsFederationExecutionValid())
+	{
+		OrderType* classHandle = OrderTypeHandlesMap.Find(OrderTypeName);
+
+		if (classHandle == nullptr)
+		{
+			auto result = HLASafeCall<OrderType>([&]()
+				{
+					return RtiAmbassador->getOrderType(*OrderTypeName);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new order type and name to lookup map due to %s!"), result.result.errorMessage);
+				return OrderType();
+			}
+
+			OrderTypeHandlesMap.Add(OrderTypeName, result.value);
+
+			if (!OrderTypeNamesMap.Contains(result.value))
+			{
+				OrderTypeNamesMap.Add(result.value, OrderTypeName);
+			}
+
+			return result.value;
+		}
+
+		return *classHandle;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new order type and name to lookup map."));
+		return OrderType();
+	}
+}
+
+FString UHLARTISubsystem::FindOrderTypeNameByHandle(OrderType OrderTypeHandle)
+{
+	if (IsFederationExecutionValid())
+	{
+		FString* className = OrderTypeNamesMap.Find(OrderTypeHandle);
+
+		if (className == nullptr)
+		{
+			auto result = HLASafeCall<std::wstring>([&]()
+				{
+					return RtiAmbassador->getOrderName(OrderTypeHandle);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new order name and class to lookup map due to %s!"), result.result.errorMessage);
+				return FString();
+			}
+
+			FString newClassName = FString(result.value.c_str());
+			OrderTypeNamesMap.Add(OrderTypeHandle, newClassName);
+
+			if (!OrderTypeHandlesMap.Contains(newClassName))
+			{
+				OrderTypeHandlesMap.Add(newClassName, OrderTypeHandle);
+			}
+
+			return newClassName;
+		}
+
+		return *className;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new order name and class to lookup map."));
+		return FString();
+	}
+}
+
+TransportationTypeHandle UHLARTISubsystem::FindTransportationTypeHandleByName(FString TransportationTypeName)
+{
+	if (IsFederationExecutionValid())
+	{
+		TransportationTypeHandle* classHandle = TransportationTypeHandlesMap.Find(TransportationTypeName);
+
+		if (classHandle == nullptr)
+		{
+			auto result = HLASafeCall<TransportationTypeHandle>([&]()
+				{
+					return RtiAmbassador->getTransportationTypeHandle(*TransportationTypeName);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new transportation type and name to lookup map due to %s!"), result.result.errorMessage);
+				return TransportationTypeHandle();
+			}
+
+			TransportationTypeHandlesMap.Add(TransportationTypeName, result.value);
+
+			if (!TransportationTypeNamesMap.Contains(result.value))
+			{
+				TransportationTypeNamesMap.Add(result.value, TransportationTypeName);
+			}
+
+			return result.value;
+		}
+
+		return *classHandle;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new transportation type and name to lookup map."));
+		return TransportationTypeHandle();
+	}
+}
+
+FString UHLARTISubsystem::FindTransportationTypeNameByHandle(TransportationTypeHandle TransportationType)
+{
+	if (IsFederationExecutionValid())
+	{
+		if (!TransportationType.isValid())
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Invalid TransportationTypeHandle passed. Failed to add new transportation name and class to lookup map."));
+			return FString();
+		}
+
+		FString* className = TransportationTypeNamesMap.Find(TransportationType);
+
+		if (className == nullptr)
+		{
+			auto result = HLASafeCall<std::wstring>([&]()
+				{
+					return RtiAmbassador->getTransportationTypeName(TransportationType);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new transportation name and class to lookup map due to %s!"), result.result.errorMessage);
+				return FString();
+			}
+
+			FString newClassName = FString(result.value.c_str());
+			TransportationTypeNamesMap.Add(TransportationType, newClassName);
+
+			if (!TransportationTypeHandlesMap.Contains(newClassName))
+			{
+				TransportationTypeHandlesMap.Add(newClassName, TransportationType);
+			}
+
+			return newClassName;
+		}
+
+		return *className;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new transportation name and class to lookup map."));
+		return FString();
+	}
+}
+
+DimensionHandleSet UHLARTISubsystem::FindDimensionHandlesByObjectClass(ObjectClassHandle ObjectClass)
+{
+	if (IsFederationExecutionValid())
+	{
+		if (!ObjectClass.isValid())
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Invalid ObjectClassHandle passed. Failed to add new dimension set for object class to lookup map."));
+			return DimensionHandleSet();
+		}
+
+		DimensionHandleSet* classHandle = ObjectDimensionHandlesMap.Find(ObjectClass);
+
+		if (classHandle == nullptr)
+		{
+			auto result = HLASafeCall<DimensionHandleSet>([&]()
+				{
+					return RtiAmbassador->getAvailableDimensionsForObjectClass(ObjectClass);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new dimension set for object class to lookup map due to %s!"), result.result.errorMessage);
+				return DimensionHandleSet();
+			}
+
+			ObjectDimensionHandlesMap.Add(ObjectClass, result.value);
+
+			return result.value;
+		}
+
+		return *classHandle;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new dimension set for object class to lookup map."));
+		return DimensionHandleSet();
+	}
+}
+
+DimensionHandleSet UHLARTISubsystem::FindDimensionHandlesByInteractionClass(InteractionClassHandle InteractionClass)
+{
+	if (IsFederationExecutionValid())
+	{
+		if (!InteractionClass.isValid())
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Invalid InteractionClassHandle passed. Failed to add new dimension set for interaction class to lookup map."));
+			return DimensionHandleSet();
+		}
+
+		DimensionHandleSet* classHandle = InteractionDimensionHandlesMap.Find(InteractionClass);
+
+		if (classHandle == nullptr)
+		{
+			auto result = HLASafeCall<DimensionHandleSet>([&]()
+				{
+					return RtiAmbassador->getAvailableDimensionsForInteractionClass(InteractionClass);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new dimension set for interaction class to lookup map due to %s!"), result.result.errorMessage);
+				return DimensionHandleSet();
+			}
+
+			InteractionDimensionHandlesMap.Add(InteractionClass, result.value);
+
+			return result.value;
+		}
+
+		return *classHandle;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new dimension set for interaction class to lookup map."));
+		return DimensionHandleSet();
+	}
+}
+
+unsigned long UHLARTISubsystem::FindDimensionUpperBoundByHandle(DimensionHandle Dimension)
+{
+	if (IsFederationExecutionValid())
+	{
+		if (!Dimension.isValid())
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Invalid DimensionHandle passed. Failed to add new dimension handle and upper bound to lookup map."));
+			return 0;
+		}
+
+		unsigned long* upperBound = DimensionUpperBoundMap.Find(Dimension);
+
+		if (upperBound == nullptr)
+		{
+			auto result = HLASafeCall<unsigned long>([&]()
+				{
+					return RtiAmbassador->getDimensionUpperBound(Dimension);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new dimension handle and upper bound to lookup map due to %s!"), result.result.errorMessage);
+				return 0;
+			}
+
+			DimensionUpperBoundMap.Add(Dimension, result.value);
+
+			return result.value;
+		}
+
+		return *upperBound;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new dimension handle and upper bound to lookup map."));
+		return 0;
+	}
+}
+
+DimensionHandle UHLARTISubsystem::FindDimensionHandleByName(FString DimensionName)
+{
+	if (IsFederationExecutionValid())
+	{
+		DimensionHandle* classHandle = DimensionHandlesMap.Find(DimensionName);
+
+		if (classHandle == nullptr)
+		{
+			auto result = HLASafeCall<DimensionHandle>([&]()
+				{
+					return RtiAmbassador->getDimensionHandle(*DimensionName);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new dimension and name to lookup map due to %s!"), result.result.errorMessage);
+				return DimensionHandle();
+			}
+
+			DimensionHandlesMap.Add(DimensionName, result.value);
+
+			if (!DimensionNamesMap.Contains(result.value))
+			{
+				DimensionNamesMap.Add(result.value, DimensionName);
+			}
+
+			return result.value;
+		}
+
+		return *classHandle;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new dimension and name to lookup map."));
+		return DimensionHandle();
+	}
+}
+
+FString UHLARTISubsystem::FindDimensionNameByHandle(DimensionHandle Dimension)
+{
+	if (IsFederationExecutionValid())
+	{
+		if (!Dimension.isValid())
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Invalid DimensionHandle passed. Failed to add new dimension name and class to lookup map due."));
+			return FString();
+		}
+
+		FString* className = DimensionNamesMap.Find(Dimension);
+
+		if (className == nullptr)
+		{
+			auto result = HLASafeCall<std::wstring>([&]()
+				{
+					return RtiAmbassador->getDimensionName(Dimension);
+				});
+
+			if (!result.result.success)
+			{
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to add new dimension name and class to lookup map due to %s!"), result.result.errorMessage);
+				return FString();
+			}
+
+			FString newClassName = FString(result.value.c_str());
+			DimensionNamesMap.Add(Dimension, newClassName);
+
+			if (!DimensionHandlesMap.Contains(newClassName))
+			{
+				DimensionHandlesMap.Add(newClassName, Dimension);
+			}
+
+			return newClassName;
+		}
+
+		return *className;
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Failed to add new dimension name and class to lookup map."));
 		return FString();
 	}
 }

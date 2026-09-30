@@ -651,7 +651,7 @@ void UHLARTISubsystem::RequestFederationRestore(FString Label)
 }
 
 void UHLARTISubsystem::FederateRestoreComplete()
-{//TODO: Should this clear my maps?
+{
 	if (IsFederationExecutionValid())
 	{
 		auto result = HLASafeCall([&]()

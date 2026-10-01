@@ -220,7 +220,7 @@ public:
 	rti1516_2025::ParameterHandle GetParameterHandle(const rti1516_2025::InteractionClassHandle& InteractionClass, FString ParameterName);
 	FString GetParameterName(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandle& Parameter);
 	rti1516_2025::OrderType GetOrderType(FString OrderTypeName);
-	FString GetOrderName(const rti1516_2025::OrderType Order);
+	FString GetOrderName(rti1516_2025::OrderType Order);
 	rti1516_2025::TransportationTypeHandle GetTransportationTypeHandle(FString TransportationTypeName);
 	FString GetTransportationTypeName(const rti1516_2025::TransportationTypeHandle& TransportationType);
 	rti1516_2025::DimensionHandleSet GetAvailableDimensionsForObjectClass(const rti1516_2025::ObjectClassHandle& ObjectClass);
@@ -286,47 +286,47 @@ public:
 	TSharedPtr<HLAFederateAmbassador> FedAmbassador;
 
 	rti1516_2025::ObjectClassHandle FindObjectClassHandleByName(FString ObjectClassName);
-	FString FindObjectClassNameByHandle(rti1516_2025::ObjectClassHandle ObjectClass);
+	FString FindObjectClassNameByHandle(const rti1516_2025::ObjectClassHandle& ObjectClass);
 	bool RemoveFromObjectClassMaps(FString ObjectClassNameToRemove);
-	bool RemoveFromObjectClassMaps(rti1516_2025::ObjectClassHandle ObjectClassHandleToRemove);
+	bool RemoveFromObjectClassMaps(const rti1516_2025::ObjectClassHandle& ObjectClassHandleToRemove);
 
 	rti1516_2025::ObjectInstanceHandle FindObjectInstanceHandleByName(FString ObjectInstanceName);
-	FString FindObjectInstanceNameByHandle(rti1516_2025::ObjectInstanceHandle ObjectInstance);
+	FString FindObjectInstanceNameByHandle(const rti1516_2025::ObjectInstanceHandle& ObjectInstance);
 
-	rti1516_2025::ObjectClassHandle FindObjectClassHandleByObjectInstance(rti1516_2025::ObjectInstanceHandle ObjectInstance);
-	bool RemoveFromAllObjectInstanceMaps(rti1516_2025::ObjectInstanceHandle ObjectInstance);
+	rti1516_2025::ObjectClassHandle FindObjectClassHandleByObjectInstance(const rti1516_2025::ObjectInstanceHandle& ObjectInstance);
+	bool RemoveFromAllObjectInstanceMaps(const rti1516_2025::ObjectInstanceHandle& ObjectInstance);
 	bool RemoveFromAllObjectInstanceMaps(FString ObjectInstanceName);
-	void AddToAllObjectInstanceMaps(rti1516_2025::ObjectInstanceHandle ObjectInstance, FString ObjectInstanceName);
-	void AddToAllObjectInstanceMaps(rti1516_2025::ObjectInstanceHandle ObjectInstance, rti1516_2025::ObjectClassHandle ObjectClass);
-	void AddToAllObjectInstanceMaps(rti1516_2025::ObjectInstanceHandle ObjectInstance, rti1516_2025::ObjectClassHandle ObjectClass, FString ObjectInstanceName);
+	void AddToAllObjectInstanceMaps(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, FString ObjectInstanceName);
+	void AddToAllObjectInstanceMaps(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::ObjectClassHandle& ObjectClass);
+	void AddToAllObjectInstanceMaps(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::ObjectClassHandle& ObjectClass, FString ObjectInstanceName);
 
-	rti1516_2025::AttributeHandle FindAttributeHandleByName(rti1516_2025::ObjectClassHandle ObjectClass, FString AttributeName);
-	FString FindAttributeNameByHandle(rti1516_2025::ObjectClassHandle ObjectClass, rti1516_2025::AttributeHandle Attribute);
-	bool RemoveFromAttributeMaps(rti1516_2025::ObjectClassHandle ObjectClass, FString AttributeName);
-	bool RemoveFromAttributeMaps(rti1516_2025::ObjectClassHandle ObjectClass, rti1516_2025::AttributeHandle Attribute);
+	rti1516_2025::AttributeHandle FindAttributeHandleByName(const rti1516_2025::ObjectClassHandle& ObjectClass, FString AttributeName);
+	FString FindAttributeNameByHandle(const rti1516_2025::ObjectClassHandle& ObjectClass, const rti1516_2025::AttributeHandle& Attribute);
+	bool RemoveFromAttributeMaps(const rti1516_2025::ObjectClassHandle& ObjectClass, FString AttributeName);
+	bool RemoveFromAttributeMaps(const rti1516_2025::ObjectClassHandle& ObjectClass, const rti1516_2025::AttributeHandle& Attribute);
 
 	rti1516_2025::InteractionClassHandle FindInteractionClassHandleByName(FString InteractionClassName);
-	FString FindInteractionClassNameByHandle(rti1516_2025::InteractionClassHandle InteractionClass);
+	FString FindInteractionClassNameByHandle(const rti1516_2025::InteractionClassHandle& InteractionClass);
 	bool RemoveFromInteractionClassMaps(FString InteractionClassName);
-	bool RemoveFromInteractionClassMaps(rti1516_2025::InteractionClassHandle InteractionClass);
+	bool RemoveFromInteractionClassMaps(const rti1516_2025::InteractionClassHandle& InteractionClass);
 
-	rti1516_2025::ParameterHandle FindParameterHandleByName(rti1516_2025::InteractionClassHandle InteractionClass, FString ParameterName);
-	FString FindParameterNameByHandle(rti1516_2025::InteractionClassHandle InteractionClass, rti1516_2025::ParameterHandle Parameter);
-	bool RemoveFromParameterMaps(rti1516_2025::InteractionClassHandle InteractionClass, FString ParameterName);
-	bool RemoveFromParameterMaps(rti1516_2025::InteractionClassHandle InteractionClass, rti1516_2025::ParameterHandle Parameter);
+	rti1516_2025::ParameterHandle FindParameterHandleByName(const rti1516_2025::InteractionClassHandle& InteractionClass, FString ParameterName);
+	FString FindParameterNameByHandle(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandle& Parameter);
+	bool RemoveFromParameterMaps(const rti1516_2025::InteractionClassHandle& InteractionClass, FString ParameterName);
+	bool RemoveFromParameterMaps(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandle& Parameter);
 
 	rti1516_2025::OrderType FindOrderTypeByName(FString OrderTypeName);
 	FString FindOrderTypeNameByHandle(rti1516_2025::OrderType OrderTypeHandle);
 
 	rti1516_2025::TransportationTypeHandle FindTransportationTypeHandleByName(FString TransportationTypeName);
-	FString FindTransportationTypeNameByHandle(rti1516_2025::TransportationTypeHandle TransportationType);
+	FString FindTransportationTypeNameByHandle(const rti1516_2025::TransportationTypeHandle& TransportationType);
 
-	rti1516_2025::DimensionHandleSet FindDimensionHandlesByObjectClass(rti1516_2025::ObjectClassHandle ObjectClass);
-	rti1516_2025::DimensionHandleSet FindDimensionHandlesByInteractionClass(rti1516_2025::InteractionClassHandle InteractionClass);
+	rti1516_2025::DimensionHandleSet FindDimensionHandlesByObjectClass(const rti1516_2025::ObjectClassHandle& ObjectClass);
+	rti1516_2025::DimensionHandleSet FindDimensionHandlesByInteractionClass(const rti1516_2025::InteractionClassHandle& InteractionClass);
 
-	unsigned long FindDimensionUpperBoundByHandle(rti1516_2025::DimensionHandle Dimension);
+	unsigned long FindDimensionUpperBoundByHandle(const rti1516_2025::DimensionHandle& Dimension);
 	rti1516_2025::DimensionHandle FindDimensionHandleByName(FString DimensionName);
-	FString FindDimensionNameByHandle(rti1516_2025::DimensionHandle Dimension);
+	FString FindDimensionNameByHandle(const rti1516_2025::DimensionHandle& Dimension);
 
 public:
 	TSharedPtr<rti1516_2025::RTIambassador> RtiAmbassador;
@@ -367,6 +367,6 @@ public:
 private:
 	void ClearAllMaps();
 
-	bool RemoveFromObjectClassHandleByInstanceMap(rti1516_2025::ObjectInstanceHandle ObjectInstance);
-	bool RemoveFromObjectInstanceMaps(rti1516_2025::ObjectInstanceHandle ObjectInstance);
+	bool RemoveFromObjectClassHandleByInstanceMap(const rti1516_2025::ObjectInstanceHandle& ObjectInstance);
+	bool RemoveFromObjectInstanceMaps(const rti1516_2025::ObjectInstanceHandle& ObjectInstance);
 };

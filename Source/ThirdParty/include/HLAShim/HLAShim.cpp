@@ -158,4 +158,13 @@ void HLA_SafeVectorAppend(std::vector<rti1516_2025::Octet>* TargetVector, const 
     }
 }
 
+// Destroy RTI-allocated objects in the DLL that allocated them
+__declspec(dllexport) void HLA_DestroyWString(std::wstring* P) { std::destroy_at(P); }
+__declspec(dllexport) void HLA_DestroyDimensionHandleSet(rti1516_2025::DimensionHandleSet* P) { std::destroy_at(P); }
+__declspec(dllexport) void HLA_DestroyConfigurationResult(rti1516_2025::ConfigurationResult* P) { std::destroy_at(P); }
+
+// Out-parameter containers: allocate and free entirely inside the shim
+__declspec(dllexport) rti1516_2025::AttributeHandleSet* HLA_NewAttributeHandleSet() { return new rti1516_2025::AttributeHandleSet(); }
+__declspec(dllexport) void HLA_DeleteAttributeHandleSet(rti1516_2025::AttributeHandleSet* P) { delete P; }
+
 } // extern "C"

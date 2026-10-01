@@ -3,7 +3,6 @@
 #include "HLA/HLAReceiveComponent.h"
 #include "HLA/HLAValue.h"
 
-#include "Kismet/GameplayStatics.h"
 #include "HLA/HLAFederateSubsystem.h"
 
 DEFINE_LOG_CATEGORY(LogHLAReceiveComponent);

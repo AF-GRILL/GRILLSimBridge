@@ -51,7 +51,10 @@ void UHLASendComponent::UpdateAttributeValues(TArray<FAttributeData> AttributesT
 	}
 
 	VariableLengthData userTag;
-	RtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
+	if (HlaObjectInstanceHandle.IsValid())
+	{
+		RtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
+	}
 }
 
 void UHLASendComponent::ProvideAttributeValueUpdates(const AttributeHandleSet& Attributes)
@@ -66,7 +69,10 @@ void UHLASendComponent::ProvideAttributeValueUpdates(const AttributeHandleSet& A
 	}
 
 	VariableLengthData userTag;
-	RtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
+	if (HlaObjectInstanceHandle.IsValid())
+	{
+		RtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
+	}
 }
 
 // Called when the game starts
@@ -91,7 +97,7 @@ void UHLASendComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 
 void UHLASendComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	if (HlaObjectInstanceHandle)
+	if (HlaObjectInstanceHandle.IsValid())
 	{
 		VariableLengthData tag;
 		RtiSubsystem->DeleteObjectInstance(*HlaObjectInstanceHandle, tag);
@@ -128,7 +134,7 @@ void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecut
 
 		RtiSubsystem->PublishObjectClassAttributes(objectHandle, attributeHandlesSet);
 
-		HlaObjectInstanceHandle = new ObjectInstanceHandle(RtiSubsystem->RegisterObjectInstance(objectHandle));
+		HlaObjectInstanceHandle = MakeUnique<rti1516_2025::ObjectInstanceHandle>(RtiSubsystem->RegisterObjectInstance(objectHandle));
 
 		//Register the sender as a Federate object
 		GetWorld()->GetSubsystem<UHLAFederateSubsystem>()->ObjectInstanceActorMap.Add(*HlaObjectInstanceHandle, GetOwner());

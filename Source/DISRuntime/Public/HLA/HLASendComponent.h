@@ -12,10 +12,6 @@
 
 //Forward declarations
 class UHLARTISubsystem;
-namespace rti1516_2025
-{
-	class ObjectInstanceHandle;
-}
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLASendComponent, Log, All);
 
@@ -49,7 +45,7 @@ public:
 		meta = (Tooltip = "The FOM attributes of the given class name for this HLA Object to publish. Example attribute types: Health, Marking, Spatial"))
 	TArray<FString> AttributesToPublish;
 
-	rti1516_2025::ObjectInstanceHandle* HlaObjectInstanceHandle;
+	TUniquePtr<rti1516_2025::ObjectInstanceHandle> HlaObjectInstanceHandle;
 
 protected:
 	virtual void BeginPlay() override;

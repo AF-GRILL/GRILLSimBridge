@@ -3,16 +3,22 @@
 #pragma once
 
 #include <memory>
-#include <RTI/Typedefs.h>
+//#include <RTI/Typedefs.h>
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
-#include "HLATypeRegistryDefs.h"
 #include "HLAEnumsAndStructs.h"
 #include "HLAReceiveComponent.generated.h"
 
 //Forward declarations
 class UHLAValue;
+
+namespace rti1516_2025
+{
+	class ObjectInstanceHandle;
+	class AttributeHandle;
+	class InteractionClassHandle;
+}
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAReceiveComponent, Log, All);
 

@@ -66,7 +66,7 @@ TFuture<bool> UHLARTISubsystem::ConnectRTI(RtiConfiguration Configuration)
 		//Create copies of variables for thread safety
 		Async(EAsyncExecution::Thread, [weakThis, localRtiAmb = RtiAmbassador, localFedAmb = FedAmbassador, localConfig = Configuration, promise]()
 			{
-				auto connectionResult = HLASafeCall<ConfigurationResult>([&]()
+				auto connectionResult = HLASafeCallConnect([&]()
 					{
 						return localRtiAmb->connect(*localFedAmb, HLA_IMMEDIATE, localConfig);
 					});
@@ -101,19 +101,19 @@ TFuture<bool> UHLARTISubsystem::ConnectRTI(RtiConfiguration Configuration)
 					});
 
 				UE_LOG(LogRTISubsystem, Log, TEXT("RTI connected!"));
-				if (!connectionResult.value.configurationUsed)
+				if (!connectionResult.value.bConfigurationUsed)
 				{
 					UE_LOG(LogRTISubsystem, Warning, TEXT("Configuration was not used in RTI connection!"));
 				}
-				if (!connectionResult.value.addressUsed)
+				if (!connectionResult.value.bAddressUsed)
 				{
 					UE_LOG(LogRTISubsystem, Warning, TEXT("Address %s was not used in RTI connection!"), *FString(localConfig.rtiAddress().c_str()));
 				}
-				if (!connectionResult.value.message.empty())
+				if (!connectionResult.value.Message.IsEmpty())
 				{
-					UE_LOG(LogRTISubsystem, Warning, TEXT("RTI connection return with the following message: %s"), *FString(connectionResult.value.message.c_str()));
+					UE_LOG(LogRTISubsystem, Warning, TEXT("RTI connection return with the following message: %s"), *connectionResult.value.Message);
 				}
-				switch (connectionResult.value.additionalSettingsResult)
+				switch (connectionResult.value.SettingsResult)
 				{
 				case AdditionalSettingsResultCode::SETTINGS_APPLIED:
 					UE_LOG(LogRTISubsystem, Log, TEXT("RTI connection additional settings were applied successfully!"));
@@ -1697,14 +1697,19 @@ void UHLARTISubsystem::AttributeOwnershipDivestitureIfWanted(const ObjectInstanc
 {
 	if (IsFederationExecutionValid())
 	{
+		FShimAttributeHandleSet Divested;
 		auto result = HLASafeCall([&]()
 			{
-				RtiAmbassador->attributeOwnershipDivestitureIfWanted(ObjectInstance, Attributes, UserSuppliedTag, DivestedAttributes);
+				RtiAmbassador->attributeOwnershipDivestitureIfWanted(ObjectInstance, Attributes, UserSuppliedTag, *Divested.Ptr);
 			});
 
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Attribute ownership divestiture if wanted failed due to %s!"), result.errorMessage);
+		}
+		else
+		{
+			DivestedAttributes = *Divested.Ptr;
 		}
 	}
 	else
@@ -2534,7 +2539,7 @@ FString UHLARTISubsystem::GetFederateName(const FederateHandle& Federate)
 {
 	if (IsFederationExecutionValid())
 	{
-		auto result = HLASafeCall<std::wstring>([&]()
+		auto result = HLASafeCallString([&]()
 			{
 				return RtiAmbassador->getFederateName(Federate);
 			});
@@ -2545,7 +2550,7 @@ FString UHLARTISubsystem::GetFederateName(const FederateHandle& Federate)
 			return FString();
 		}
 
-		return FString(result.value.c_str());
+		return result.value;
 	}
 	else
 	{
@@ -2867,7 +2872,7 @@ DimensionHandleSet UHLARTISubsystem::GetDimensionHandleSet(const RegionHandle& R
 {
 	if (IsFederationExecutionValid())
 	{
-		auto result = HLASafeCall<DimensionHandleSet>([&]()
+		auto result = HLASafeCallDimensionSet([&]()
 			{
 				return RtiAmbassador->getDimensionHandleSet(Region);
 			});
@@ -3933,7 +3938,7 @@ ObjectClassHandle UHLARTISubsystem::FindObjectClassHandleByName(FString ObjectCl
 	}
 }
 
-FString UHLARTISubsystem::FindObjectClassNameByHandle(ObjectClassHandle ObjectClass)
+FString UHLARTISubsystem::FindObjectClassNameByHandle(const ObjectClassHandle& ObjectClass)
 {
 	if (IsFederationExecutionValid())
 	{
@@ -3947,7 +3952,7 @@ FString UHLARTISubsystem::FindObjectClassNameByHandle(ObjectClassHandle ObjectCl
 
 		if (className == nullptr)
 		{
-			auto result = HLASafeCall<std::wstring>([&]()
+			auto result = HLASafeCallString([&]()
 				{
 					return RtiAmbassador->getObjectClassName(ObjectClass);
 				});
@@ -3958,15 +3963,14 @@ FString UHLARTISubsystem::FindObjectClassNameByHandle(ObjectClassHandle ObjectCl
 				return FString();
 			}
 
-			FString newClassName = FString(result.value.c_str());
-			ObjectClassNamesMap.Add(ObjectClass, newClassName);
+			ObjectClassNamesMap.Add(ObjectClass, result.value);
 
-			if (!ObjectClassHandlesMap.Contains(newClassName))
+			if (!ObjectClassHandlesMap.Contains(result.value))
 			{
-				ObjectClassHandlesMap.Add(newClassName, ObjectClass);
+				ObjectClassHandlesMap.Add(result.value, ObjectClass);
 			}
 
-			return newClassName;
+			return result.value;
 		}
 
 		return *className;
@@ -3992,7 +3996,7 @@ bool UHLARTISubsystem::RemoveFromObjectClassMaps(FString ObjectClassNameToRemove
 	return removed;
 }
 
-bool UHLARTISubsystem::RemoveFromObjectClassMaps(ObjectClassHandle ObjectClassHandleToRemove)
+bool UHLARTISubsystem::RemoveFromObjectClassMaps(const ObjectClassHandle& ObjectClassHandleToRemove)
 {
 	bool removed = false;
 
@@ -4013,7 +4017,7 @@ bool UHLARTISubsystem::RemoveFromObjectClassMaps(ObjectClassHandle ObjectClassHa
 	return removed;
 }
 
-ObjectClassHandle UHLARTISubsystem::FindObjectClassHandleByObjectInstance(ObjectInstanceHandle ObjectInstance)
+ObjectClassHandle UHLARTISubsystem::FindObjectClassHandleByObjectInstance(const ObjectInstanceHandle& ObjectInstance)
 {
 	if (IsFederationExecutionValid())
 	{
@@ -4085,7 +4089,7 @@ ObjectInstanceHandle UHLARTISubsystem::FindObjectInstanceHandleByName(FString Ob
 	}
 }
 
-FString UHLARTISubsystem::FindObjectInstanceNameByHandle(ObjectInstanceHandle ObjectInstance)
+FString UHLARTISubsystem::FindObjectInstanceNameByHandle(const ObjectInstanceHandle& ObjectInstance)
 {
 	if (IsFederationExecutionValid())
 	{
@@ -4099,7 +4103,7 @@ FString UHLARTISubsystem::FindObjectInstanceNameByHandle(ObjectInstanceHandle Ob
 
 		if (className == nullptr)
 		{
-			auto result = HLASafeCall<std::wstring>([&]()
+			auto result = HLASafeCallString([&]()
 				{
 					return RtiAmbassador->getObjectInstanceName(ObjectInstance);
 				});
@@ -4110,10 +4114,9 @@ FString UHLARTISubsystem::FindObjectInstanceNameByHandle(ObjectInstanceHandle Ob
 				return FString();
 			}
 
-			FString newClassName = FString(result.value.c_str());
-			AddToAllObjectInstanceMaps(ObjectInstance, newClassName);
+			AddToAllObjectInstanceMaps(ObjectInstance, result.value);
 
-			return newClassName;
+			return result.value;
 		}
 
 		return *className;
@@ -4125,7 +4128,7 @@ FString UHLARTISubsystem::FindObjectInstanceNameByHandle(ObjectInstanceHandle Ob
 	}
 }
 
-bool UHLARTISubsystem::RemoveFromAllObjectInstanceMaps(ObjectInstanceHandle ObjectInstance)
+bool UHLARTISubsystem::RemoveFromAllObjectInstanceMaps(const ObjectInstanceHandle& ObjectInstance)
 {
 	bool removed = RemoveFromObjectClassHandleByInstanceMap(ObjectInstance);
 	removed |= RemoveFromObjectInstanceMaps(ObjectInstance);
@@ -4148,7 +4151,7 @@ bool UHLARTISubsystem::RemoveFromAllObjectInstanceMaps(FString ObjectInstanceNam
 	return removed;
 }
 
-void UHLARTISubsystem::AddToAllObjectInstanceMaps(ObjectInstanceHandle ObjectInstance, FString ObjectInstanceName)
+void UHLARTISubsystem::AddToAllObjectInstanceMaps(const ObjectInstanceHandle& ObjectInstance, FString ObjectInstanceName)
 {
 	if (!ObjectInstance.isValid())
 	{
@@ -4174,7 +4177,7 @@ void UHLARTISubsystem::AddToAllObjectInstanceMaps(ObjectInstanceHandle ObjectIns
 	ObjectInstanceNamesMap.Add(ObjectInstance, ObjectInstanceName);
 }
 
-void UHLARTISubsystem::AddToAllObjectInstanceMaps(ObjectInstanceHandle ObjectInstance, ObjectClassHandle ObjectClass)
+void UHLARTISubsystem::AddToAllObjectInstanceMaps(const ObjectInstanceHandle& ObjectInstance, const ObjectClassHandle& ObjectClass)
 {
 	if (!ObjectInstance.isValid() || !ObjectClass.isValid())
 	{
@@ -4182,7 +4185,7 @@ void UHLARTISubsystem::AddToAllObjectInstanceMaps(ObjectInstanceHandle ObjectIns
 		return;
 	}
 
-	auto result = HLASafeCall<std::wstring>([&]()
+	auto result = HLASafeCallString([&]()
 		{
 			return RtiAmbassador->getObjectInstanceName(ObjectInstance);
 		});
@@ -4193,15 +4196,14 @@ void UHLARTISubsystem::AddToAllObjectInstanceMaps(ObjectInstanceHandle ObjectIns
 	}
 	else
 	{
-		FString objectInstanceName(result.value.c_str());
-		ObjectInstanceHandlesMap.Add(objectInstanceName, ObjectInstance);
-		ObjectInstanceNamesMap.Add(ObjectInstance, objectInstanceName);
+		ObjectInstanceHandlesMap.Add(result.value, ObjectInstance);
+		ObjectInstanceNamesMap.Add(ObjectInstance, result.value);
 	}
 
 	ObjectClassHandleByInstanceMap.Add(ObjectInstance, ObjectClass);
 }
 
-void UHLARTISubsystem::AddToAllObjectInstanceMaps(ObjectInstanceHandle ObjectInstance, ObjectClassHandle ObjectClass, FString ObjectInstanceName)
+void UHLARTISubsystem::AddToAllObjectInstanceMaps(const ObjectInstanceHandle& ObjectInstance, const ObjectClassHandle& ObjectClass, FString ObjectInstanceName)
 {
 	if (!ObjectInstance.isValid() || !ObjectClass.isValid())
 	{
@@ -4214,7 +4216,7 @@ void UHLARTISubsystem::AddToAllObjectInstanceMaps(ObjectInstanceHandle ObjectIns
 	ObjectClassHandleByInstanceMap.Add(ObjectInstance, ObjectClass);
 }
 
-bool UHLARTISubsystem::RemoveFromObjectInstanceMaps(ObjectInstanceHandle ObjectInstance)
+bool UHLARTISubsystem::RemoveFromObjectInstanceMaps(const rti1516_2025::ObjectInstanceHandle& ObjectInstance)
 {
 	bool removed = false;
 
@@ -4235,7 +4237,7 @@ bool UHLARTISubsystem::RemoveFromObjectInstanceMaps(ObjectInstanceHandle ObjectI
 	return removed;
 }
 
-bool UHLARTISubsystem::RemoveFromObjectClassHandleByInstanceMap(ObjectInstanceHandle ObjectInstance)
+bool UHLARTISubsystem::RemoveFromObjectClassHandleByInstanceMap(const ObjectInstanceHandle& ObjectInstance)
 {
 	if (ObjectInstance.isValid())
 	{
@@ -4246,7 +4248,7 @@ bool UHLARTISubsystem::RemoveFromObjectClassHandleByInstanceMap(ObjectInstanceHa
 	return false;
 }
 
-AttributeHandle UHLARTISubsystem::FindAttributeHandleByName(ObjectClassHandle ObjectClass, FString AttributeName)
+AttributeHandle UHLARTISubsystem::FindAttributeHandleByName(const ObjectClassHandle& ObjectClass, FString AttributeName)
 {
 	if (IsFederationExecutionValid())
 	{
@@ -4292,7 +4294,7 @@ AttributeHandle UHLARTISubsystem::FindAttributeHandleByName(ObjectClassHandle Ob
 	}
 }
 
-FString UHLARTISubsystem::FindAttributeNameByHandle(ObjectClassHandle ObjectClass, AttributeHandle Attribute)
+FString UHLARTISubsystem::FindAttributeNameByHandle(const ObjectClassHandle& ObjectClass, const AttributeHandle& Attribute)
 {
 	if (IsFederationExecutionValid())
 	{
@@ -4307,7 +4309,7 @@ FString UHLARTISubsystem::FindAttributeNameByHandle(ObjectClassHandle ObjectClas
 
 		if (className == nullptr)
 		{
-			auto result = HLASafeCall<std::wstring>([&]()
+			auto result = HLASafeCallString([&]()
 				{
 					return RtiAmbassador->getAttributeName(ObjectClass, Attribute);
 				});
@@ -4318,16 +4320,15 @@ FString UHLARTISubsystem::FindAttributeNameByHandle(ObjectClassHandle ObjectClas
 				return FString();
 			}
 
-			FString newClassName = FString(result.value.c_str());
-			AttributeNamesMap.Add(attributeHandlePair, newClassName);
+			AttributeNamesMap.Add(attributeHandlePair, result.value);
 
-			TPair<ObjectClassHandle, FString> attributeNamePair(ObjectClass, newClassName);
+			TPair<ObjectClassHandle, FString> attributeNamePair(ObjectClass, result.value);
 			if (!AttributeHandlesMap.Contains(attributeNamePair))
 			{
 				AttributeHandlesMap.Add(attributeNamePair, Attribute);
 			}
 
-			return newClassName;
+			return result.value;
 		}
 
 		return *className;
@@ -4339,7 +4340,7 @@ FString UHLARTISubsystem::FindAttributeNameByHandle(ObjectClassHandle ObjectClas
 	}
 }
 
-bool UHLARTISubsystem::RemoveFromAttributeMaps(ObjectClassHandle ObjectClass, FString AttributeName)
+bool UHLARTISubsystem::RemoveFromAttributeMaps(const ObjectClassHandle& ObjectClass, FString AttributeName)
 {
 	bool removed = false;
 
@@ -4362,7 +4363,7 @@ bool UHLARTISubsystem::RemoveFromAttributeMaps(ObjectClassHandle ObjectClass, FS
 	return removed;
 }
 
-bool UHLARTISubsystem::RemoveFromAttributeMaps(ObjectClassHandle ObjectClass, AttributeHandle Attribute)
+bool UHLARTISubsystem::RemoveFromAttributeMaps(const ObjectClassHandle& ObjectClass, const AttributeHandle& Attribute)
 {
 	bool removed = false;
 
@@ -4423,7 +4424,7 @@ InteractionClassHandle UHLARTISubsystem::FindInteractionClassHandleByName(FStrin
 	}
 }
 
-FString UHLARTISubsystem::FindInteractionClassNameByHandle(InteractionClassHandle InteractionClass)
+FString UHLARTISubsystem::FindInteractionClassNameByHandle(const InteractionClassHandle& InteractionClass)
 {
 	if (IsFederationExecutionValid())
 	{
@@ -4437,7 +4438,7 @@ FString UHLARTISubsystem::FindInteractionClassNameByHandle(InteractionClassHandl
 
 		if (className == nullptr)
 		{
-			auto result = HLASafeCall<std::wstring>([&]()
+			auto result = HLASafeCallString([&]()
 				{
 					return RtiAmbassador->getInteractionClassName(InteractionClass);
 				});
@@ -4448,15 +4449,14 @@ FString UHLARTISubsystem::FindInteractionClassNameByHandle(InteractionClassHandl
 				return FString();
 			}
 
-			FString newClassName = FString(result.value.c_str());
-			InteractionClassNamesMap.Add(InteractionClass, newClassName);
+			InteractionClassNamesMap.Add(InteractionClass, result.value);
 
-			if (!InteractionClassHandlesMap.Contains(newClassName))
+			if (!InteractionClassHandlesMap.Contains(result.value))
 			{
-				InteractionClassHandlesMap.Add(newClassName, InteractionClass);
+				InteractionClassHandlesMap.Add(result.value, InteractionClass);
 			}
 
-			return newClassName;
+			return result.value;
 		}
 
 		return *className;
@@ -4482,7 +4482,7 @@ bool UHLARTISubsystem::RemoveFromInteractionClassMaps(FString InteractionClassNa
 	return removed;
 }
 
-bool UHLARTISubsystem::RemoveFromInteractionClassMaps(InteractionClassHandle InteractionClass)
+bool UHLARTISubsystem::RemoveFromInteractionClassMaps(const InteractionClassHandle& InteractionClass)
 {
 	bool removed = false;
 
@@ -4503,7 +4503,7 @@ bool UHLARTISubsystem::RemoveFromInteractionClassMaps(InteractionClassHandle Int
 	return removed;
 }
 
-ParameterHandle UHLARTISubsystem::FindParameterHandleByName(InteractionClassHandle InteractionClass, FString ParameterName)
+ParameterHandle UHLARTISubsystem::FindParameterHandleByName(const InteractionClassHandle& InteractionClass, FString ParameterName)
 {
 	if (IsFederationExecutionValid())
 	{
@@ -4549,7 +4549,7 @@ ParameterHandle UHLARTISubsystem::FindParameterHandleByName(InteractionClassHand
 	}
 }
 
-FString UHLARTISubsystem::FindParameterNameByHandle(InteractionClassHandle InteractionClass, ParameterHandle Parameter)
+FString UHLARTISubsystem::FindParameterNameByHandle(const InteractionClassHandle& InteractionClass, const ParameterHandle& Parameter)
 {
 	if (IsFederationExecutionValid())
 	{
@@ -4564,7 +4564,7 @@ FString UHLARTISubsystem::FindParameterNameByHandle(InteractionClassHandle Inter
 
 		if (className == nullptr)
 		{
-			auto result = HLASafeCall<std::wstring>([&]()
+			auto result = HLASafeCallString([&]()
 				{
 					return RtiAmbassador->getParameterName(InteractionClass, Parameter);
 				});
@@ -4575,16 +4575,15 @@ FString UHLARTISubsystem::FindParameterNameByHandle(InteractionClassHandle Inter
 				return FString();
 			}
 
-			FString newClassName = FString(result.value.c_str());
-			ParameterNamesMap.Add(parameterHandlePair, newClassName);
+			ParameterNamesMap.Add(parameterHandlePair, result.value);
 
-			TPair<InteractionClassHandle, FString> parameterNamePair(InteractionClass, newClassName);
+			TPair<InteractionClassHandle, FString> parameterNamePair(InteractionClass, result.value);
 			if (!ParameterHandlesMap.Contains(parameterNamePair))
 			{
 				ParameterHandlesMap.Add(parameterNamePair, Parameter);
 			}
 
-			return newClassName;
+			return result.value;
 		}
 
 		return *className;
@@ -4596,7 +4595,7 @@ FString UHLARTISubsystem::FindParameterNameByHandle(InteractionClassHandle Inter
 	}
 }
 
-bool UHLARTISubsystem::RemoveFromParameterMaps(InteractionClassHandle InteractionClass, FString ParameterName)
+bool UHLARTISubsystem::RemoveFromParameterMaps(const InteractionClassHandle& InteractionClass, FString ParameterName)
 {
 	bool removed = false;
 
@@ -4619,7 +4618,7 @@ bool UHLARTISubsystem::RemoveFromParameterMaps(InteractionClassHandle Interactio
 	return removed;
 }
 
-bool UHLARTISubsystem::RemoveFromParameterMaps(InteractionClassHandle InteractionClass, ParameterHandle Parameter)
+bool UHLARTISubsystem::RemoveFromParameterMaps(const InteractionClassHandle& InteractionClass, const ParameterHandle& Parameter)
 {
 	bool removed = false;
 
@@ -4688,7 +4687,7 @@ FString UHLARTISubsystem::FindOrderTypeNameByHandle(OrderType OrderTypeHandle)
 
 		if (className == nullptr)
 		{
-			auto result = HLASafeCall<std::wstring>([&]()
+			auto result = HLASafeCallString([&]()
 				{
 					return RtiAmbassador->getOrderName(OrderTypeHandle);
 				});
@@ -4699,15 +4698,14 @@ FString UHLARTISubsystem::FindOrderTypeNameByHandle(OrderType OrderTypeHandle)
 				return FString();
 			}
 
-			FString newClassName = FString(result.value.c_str());
-			OrderTypeNamesMap.Add(OrderTypeHandle, newClassName);
+			OrderTypeNamesMap.Add(OrderTypeHandle, result.value);
 
-			if (!OrderTypeHandlesMap.Contains(newClassName))
+			if (!OrderTypeHandlesMap.Contains(result.value))
 			{
-				OrderTypeHandlesMap.Add(newClassName, OrderTypeHandle);
+				OrderTypeHandlesMap.Add(result.value, OrderTypeHandle);
 			}
 
-			return newClassName;
+			return result.value;
 		}
 
 		return *className;
@@ -4757,7 +4755,7 @@ TransportationTypeHandle UHLARTISubsystem::FindTransportationTypeHandleByName(FS
 	}
 }
 
-FString UHLARTISubsystem::FindTransportationTypeNameByHandle(TransportationTypeHandle TransportationType)
+FString UHLARTISubsystem::FindTransportationTypeNameByHandle(const TransportationTypeHandle& TransportationType)
 {
 	if (IsFederationExecutionValid())
 	{
@@ -4771,7 +4769,7 @@ FString UHLARTISubsystem::FindTransportationTypeNameByHandle(TransportationTypeH
 
 		if (className == nullptr)
 		{
-			auto result = HLASafeCall<std::wstring>([&]()
+			auto result = HLASafeCallString([&]()
 				{
 					return RtiAmbassador->getTransportationTypeName(TransportationType);
 				});
@@ -4782,15 +4780,14 @@ FString UHLARTISubsystem::FindTransportationTypeNameByHandle(TransportationTypeH
 				return FString();
 			}
 
-			FString newClassName = FString(result.value.c_str());
-			TransportationTypeNamesMap.Add(TransportationType, newClassName);
+			TransportationTypeNamesMap.Add(TransportationType, result.value);
 
-			if (!TransportationTypeHandlesMap.Contains(newClassName))
+			if (!TransportationTypeHandlesMap.Contains(result.value))
 			{
-				TransportationTypeHandlesMap.Add(newClassName, TransportationType);
+				TransportationTypeHandlesMap.Add(result.value, TransportationType);
 			}
 
-			return newClassName;
+			return result.value;
 		}
 
 		return *className;
@@ -4802,7 +4799,7 @@ FString UHLARTISubsystem::FindTransportationTypeNameByHandle(TransportationTypeH
 	}
 }
 
-DimensionHandleSet UHLARTISubsystem::FindDimensionHandlesByObjectClass(ObjectClassHandle ObjectClass)
+DimensionHandleSet UHLARTISubsystem::FindDimensionHandlesByObjectClass(const ObjectClassHandle& ObjectClass)
 {
 	if (IsFederationExecutionValid())
 	{
@@ -4816,7 +4813,7 @@ DimensionHandleSet UHLARTISubsystem::FindDimensionHandlesByObjectClass(ObjectCla
 
 		if (classHandle == nullptr)
 		{
-			auto result = HLASafeCall<DimensionHandleSet>([&]()
+			auto result = HLASafeCallDimensionSet([&]()
 				{
 					return RtiAmbassador->getAvailableDimensionsForObjectClass(ObjectClass);
 				});
@@ -4841,7 +4838,7 @@ DimensionHandleSet UHLARTISubsystem::FindDimensionHandlesByObjectClass(ObjectCla
 	}
 }
 
-DimensionHandleSet UHLARTISubsystem::FindDimensionHandlesByInteractionClass(InteractionClassHandle InteractionClass)
+DimensionHandleSet UHLARTISubsystem::FindDimensionHandlesByInteractionClass(const InteractionClassHandle& InteractionClass)
 {
 	if (IsFederationExecutionValid())
 	{
@@ -4855,7 +4852,7 @@ DimensionHandleSet UHLARTISubsystem::FindDimensionHandlesByInteractionClass(Inte
 
 		if (classHandle == nullptr)
 		{
-			auto result = HLASafeCall<DimensionHandleSet>([&]()
+			auto result = HLASafeCallDimensionSet([&]()
 				{
 					return RtiAmbassador->getAvailableDimensionsForInteractionClass(InteractionClass);
 				});
@@ -4880,7 +4877,7 @@ DimensionHandleSet UHLARTISubsystem::FindDimensionHandlesByInteractionClass(Inte
 	}
 }
 
-unsigned long UHLARTISubsystem::FindDimensionUpperBoundByHandle(DimensionHandle Dimension)
+unsigned long UHLARTISubsystem::FindDimensionUpperBoundByHandle(const DimensionHandle& Dimension)
 {
 	if (IsFederationExecutionValid())
 	{
@@ -4957,7 +4954,7 @@ DimensionHandle UHLARTISubsystem::FindDimensionHandleByName(FString DimensionNam
 	}
 }
 
-FString UHLARTISubsystem::FindDimensionNameByHandle(DimensionHandle Dimension)
+FString UHLARTISubsystem::FindDimensionNameByHandle(const DimensionHandle& Dimension)
 {
 	if (IsFederationExecutionValid())
 	{
@@ -4971,7 +4968,7 @@ FString UHLARTISubsystem::FindDimensionNameByHandle(DimensionHandle Dimension)
 
 		if (className == nullptr)
 		{
-			auto result = HLASafeCall<std::wstring>([&]()
+			auto result = HLASafeCallString([&]()
 				{
 					return RtiAmbassador->getDimensionName(Dimension);
 				});
@@ -4982,15 +4979,14 @@ FString UHLARTISubsystem::FindDimensionNameByHandle(DimensionHandle Dimension)
 				return FString();
 			}
 
-			FString newClassName = FString(result.value.c_str());
-			DimensionNamesMap.Add(Dimension, newClassName);
+			DimensionNamesMap.Add(Dimension, result.value);
 
-			if (!DimensionHandlesMap.Contains(newClassName))
+			if (!DimensionHandlesMap.Contains(result.value))
 			{
-				DimensionHandlesMap.Add(newClassName, Dimension);
+				DimensionHandlesMap.Add(result.value, Dimension);
 			}
 
-			return newClassName;
+			return result.value;
 		}
 
 		return *className;

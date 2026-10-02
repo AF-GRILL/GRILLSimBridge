@@ -49,9 +49,13 @@ public:
 	bool IsRTIValidAndConnected();
 	bool IsFederationExecutionValid();
 	void NotifyFederateSubsystemReady(UHLAFederateSubsystem* FedSubsystem);
+	void UnbindFederateSubsystem();
 
 	TFuture<bool> ConnectRTI(rti1516_2025::RtiConfiguration Configuration);
 	void ConnectRtiAndJoinFederationExecution(FRtiConfiguration RtiConnection, FFederationExecution FedEx);
+
+	void HandleRtiConnectionLostCallback();
+	void HandleFederateResignedCallback();
 
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void DisconnectRTI();
@@ -369,4 +373,6 @@ private:
 
 	bool RemoveFromObjectClassHandleByInstanceMap(const rti1516_2025::ObjectInstanceHandle& ObjectInstance);
 	bool RemoveFromObjectInstanceMaps(const rti1516_2025::ObjectInstanceHandle& ObjectInstance);
+
+	bool ConnectingToRTI = false;
 };

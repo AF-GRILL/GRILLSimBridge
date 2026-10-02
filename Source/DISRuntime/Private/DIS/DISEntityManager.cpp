@@ -81,7 +81,7 @@ void UDISEntityManager::Setup(TArray<FDISClassEnumStruct> DISClassEnumArray)
 
 				if (existingWildcardReference != nullptr && *existingWildcardReference != nullptr)
 				{
-					UE_LOG(LogDISEntityManager, Warning, TEXT("A wildcard mapping already exists for %s and is currently linked to %s. This wildcard will now point to: %s"), 
+					UE_LOG(LogDISEntityManager, Warning, TEXT("A wildcard mapping already exists for %s and is currently linked to %s. This wildcard will now point to: %s"),
 						*EntityType.ToString(), *existingWildcardReference->GetAssetName(), *DISMapping.DISEntity.GetAssetName());
 				}
 
@@ -94,7 +94,7 @@ void UDISEntityManager::Setup(TArray<FDISClassEnumStruct> DISClassEnumArray)
 
 				if (associatedSoftClassReference != nullptr && *associatedSoftClassReference != nullptr)
 				{
-					UE_LOG(LogDISEntityManager, Warning, TEXT("A DIS Enumeration mapping already exists for %s and is linked to %s. This enumeration will now point to: %s"), 
+					UE_LOG(LogDISEntityManager, Warning, TEXT("A DIS Enumeration mapping already exists for %s and is linked to %s. This enumeration will now point to: %s"),
 						*EntityType.ToString(), *associatedSoftClassReference->GetAssetName(), *DISMapping.DISEntity.GetAssetName());
 				}
 
@@ -389,14 +389,14 @@ void UDISEntityManager::SpawnNewEntityFromEntityState(FEntityStatePDU EntityStat
 		//Defer spawning of the actor. Allows an uncompleted actor reference to be used to add a tag to prior to finishing spawning of the actor.
 		AActor* spawnedActor = WorldRef->SpawnActorDeferred<AActor>(associatedClass, spawnTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 
-		FInitialDISConditions initialDISConditions = FInitialDISConditions(EntityStatePDUIn, true);
-		//Store the initial received ESPDU -- This gets used by the DISReceiveComponents later to set initial conditions when initializing themselves
-		InitialEntityConditions.Add(spawnedActor, initialDISConditions);
-
-		UGameplayStatics::FinishSpawningActor(spawnedActor, spawnTransform);
-
 		if (spawnedActor != nullptr)
 		{
+			FInitialDISConditions initialDISConditions = FInitialDISConditions(EntityStatePDUIn, true);
+			//Store the initial received ESPDU -- This gets used by the DISReceiveComponents later to set initial conditions when initializing themselves
+			InitialEntityConditions.Add(spawnedActor, initialDISConditions);
+
+			UGameplayStatics::FinishSpawningActor(spawnedActor, spawnTransform);
+
 			//Add actor to the map
 			AddDISEntityToMap(EntityStatePDUIn.EntityID, spawnedActor);
 			spawnedActor->OnDestroyed.AddDynamic(this, &UDISEntityManager::HandleOnDISEntityDestroyed);

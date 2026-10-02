@@ -31,12 +31,21 @@ void UHLARTISubsystem::NotifyFederateSubsystemReady(UHLAFederateSubsystem* FedSu
 {
 	if (FedAmbassador)
 	{
-		FedAmbassador->UpdateFederateSubsystem(FedSubsystem);
+		FedAmbassador->Bind(FedSubsystem, FedSubsystem->GetWorkQueue());
+	}
+}
+
+void UHLARTISubsystem::UnbindFederateSubsystem()
+{
+	if (FedAmbassador)
+	{
+		FedAmbassador->Unbind();
 	}
 }
 
 void UHLARTISubsystem::Deinitialize()
 {
+	UnbindFederateSubsystem();
 	DisconnectRTI();
 
 	RtiAmbassador.Reset();
@@ -59,47 +68,31 @@ TFuture<bool> UHLARTISubsystem::ConnectRTI(RtiConfiguration Configuration)
 	TSharedRef<TPromise<bool>> promise = MakeShared<TPromise<bool>>();
 	TFuture<bool> future = promise->GetFuture();
 
-	if (RtiAmbassador.IsValid() && !RtiConnected && FedAmbassador)
+	if (ConnectingToRTI || !RtiAmbassador.IsValid() || RtiConnected || !FedAmbassador)
 	{
-		TWeakObjectPtr<UHLARTISubsystem> weakThis = this;
+		UE_LOG(LogRTISubsystem, Error, TEXT("Connect RTI failed: already connecting/connected or RTI ambassador is invalid."));
+		promise->SetValue(false);
+		return future;
+	}
 
-		//Create copies of variables for thread safety
-		Async(EAsyncExecution::Thread, [weakThis, localRtiAmb = RtiAmbassador, localFedAmb = FedAmbassador, localConfig = Configuration, promise]()
+	ConnectingToRTI = true;
+	TWeakObjectPtr<UHLARTISubsystem> weakThis = this;
+
+	//Create copies of variables for thread safety
+	Async(EAsyncExecution::Thread, [weakThis, localRtiAmb = RtiAmbassador, localFedAmb = FedAmbassador, localConfig = Configuration, promise]()
+		{
+			auto connectionResult = HLASafeCallConnect([&]()
+				{
+					return localRtiAmb->connect(*localFedAmb, HLA_IMMEDIATE, localConfig);
+				});
+
+			const bool wasConnectionSuccessful = connectionResult.result.success;
+			if (!wasConnectionSuccessful)
 			{
-				auto connectionResult = HLASafeCallConnect([&]()
-					{
-						return localRtiAmb->connect(*localFedAmb, HLA_IMMEDIATE, localConfig);
-					});
-
-				if (!connectionResult.result.success)
-				{
-					UE_LOG(LogRTISubsystem, Error, TEXT("Failed to connect to RTI due to: %s"), connectionResult.result.errorMessage);
-					promise->SetValue(false);
-					return;
-				}
-
-				//Verify we're still valid
-				if (!weakThis.IsValid())
-				{
-					promise->SetValue(false);
-					return;
-				}
-
-				AsyncTask(ENamedThreads::GameThread, [weakThis]()
-					{
-						if (weakThis.IsValid())
-						{
-							FRtiConnectionStateUpdated localOnRtiConnectionUpdated = weakThis->OnRtiConnectionUpdated;
-
-							weakThis->RtiConnected = true;
-
-							if (localOnRtiConnectionUpdated.IsBound())
-							{
-								localOnRtiConnectionUpdated.Broadcast(weakThis->RtiConnected);
-							}
-						}
-					});
-
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to connect to RTI due to: %s"), connectionResult.result.errorMessage);
+			}
+			else
+			{
 				UE_LOG(LogRTISubsystem, Log, TEXT("RTI connected!"));
 				if (!connectionResult.value.bConfigurationUsed)
 				{
@@ -125,15 +118,32 @@ TFuture<bool> UHLARTISubsystem::ConnectRTI(RtiConfiguration Configuration)
 					UE_LOG(LogRTISubsystem, Warning, TEXT("RTI connection ignored the additional settings! Additional settings were: %s"), *FString(localConfig.additionalSettings().c_str()));
 					break;
 				}
+			}
 
-				promise->SetValue(true);
-			});
-	}
-	else
-	{
-		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Connect RTI failed!"));
-		promise->SetValue(false);
-	}
+			AsyncTask(ENamedThreads::GameThread, [weakThis, localRtiAmb, wasConnectionSuccessful, promise]()
+				{
+					if (weakThis.IsValid())
+					{
+						weakThis->ConnectingToRTI = false;
+						weakThis->RtiConnected = wasConnectionSuccessful;
+
+						if (wasConnectionSuccessful)
+						{
+							weakThis->OnRtiConnectionUpdated.Broadcast(true);
+						}
+
+						promise->SetValue(wasConnectionSuccessful);
+					}
+					else
+					{
+						if (wasConnectionSuccessful)
+						{
+							HLASafeCall([&]() { localRtiAmb->disconnect(); });
+						}
+						promise->SetValue(false);
+					}
+				});
+		});
 
 	return future;
 }
@@ -156,6 +166,32 @@ void UHLARTISubsystem::ConnectRtiAndJoinFederationExecution(FRtiConfiguration Rt
 						}
 					});
 			});
+}
+
+void UHLARTISubsystem::HandleRtiConnectionLostCallback()
+{
+	if (IsRTIValidAndConnected())
+	{
+		JoinedExecution = false;
+		RtiConnected = false;
+
+		ClearAllMaps();
+
+		OnFederationExecutionUpdated.Broadcast(false, FString());
+		OnRtiConnectionUpdated.Broadcast(false);
+	}
+}
+
+void UHLARTISubsystem::HandleFederateResignedCallback()
+{
+	if (IsFederationExecutionValid())
+	{
+		JoinedExecution = false;
+
+		ClearAllMaps();
+
+		OnFederationExecutionUpdated.Broadcast(false, FString());
+	}
 }
 
 void UHLARTISubsystem::ClearAllMaps()
@@ -205,7 +241,7 @@ void UHLARTISubsystem::DisconnectRTI()
 	}
 	else
 	{
-		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Disconnect RTI failed!"));
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created or RTI was not connected to anything. Disconnect RTI failed!"));
 	}
 }
 

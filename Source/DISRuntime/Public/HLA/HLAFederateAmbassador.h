@@ -4,8 +4,7 @@
 
 #include <RTI/NullFederateAmbassador.h>
 
-#include "HLA/HLAEnumsAndStructs.h"
-#include "CoreMinimal.h"
+#include "HLA/HLAFederateSubsystem.h"
 
 //Forward declarations
 class UHLAFederateSubsystem;
@@ -19,6 +18,20 @@ class DISRUNTIME_API HLAFederateAmbassador : public rti1516_2025::NullFederateAm
 {
 public:
 	HLAFederateAmbassador();
+
+	void Bind(UHLAFederateSubsystem* Sub, TSharedRef<FHLAGameThreadQueue> InQueue)
+	{
+		FScopeLock Lock(&Mutex);
+		WeakSubsystem = Sub;
+		Queue = InQueue;
+	}
+	void Unbind()
+	{
+		FScopeLock Lock(&Mutex);
+		WeakSubsystem = nullptr;
+		Queue.Reset();
+	}
+
 	void UpdateFederateSubsystem(UHLAFederateSubsystem* FedSubsystem);
 
 	void connectionLost(const std::wstring& faultDescription) override;
@@ -169,5 +182,28 @@ public:
 	bool isReadyToRun = false;
 
 private:
-	UHLAFederateSubsystem* FederateSubsystem;
+	template<typename TFn>
+	void Post(TFn&& Fn)
+	{
+		TWeakObjectPtr<UHLAFederateSubsystem> Weak;
+		TSharedPtr<FHLAGameThreadQueue> Q;
+		{
+			FScopeLock Lock(&Mutex);
+			Weak = WeakSubsystem;
+			Q = Queue;
+		}
+		if (!Q.IsValid()) { return; }
+
+		Q->Enqueue([Weak, Fn = Forward<TFn>(Fn)]() mutable
+			{
+				if (UHLAFederateSubsystem* Sub = Weak.Get()) // game thread
+				{
+					Fn(*Sub);
+				}
+			});
+	}
+
+	FCriticalSection Mutex;
+	TWeakObjectPtr<UHLAFederateSubsystem> WeakSubsystem;
+	TSharedPtr<FHLAGameThreadQueue> Queue;
 };

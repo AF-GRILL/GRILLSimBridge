@@ -51,9 +51,13 @@ void UHLASendComponent::UpdateAttributeValues(TArray<FAttributeData> AttributesT
 	}
 
 	VariableLengthData userTag;
-	if (HlaObjectInstanceHandle.IsValid())
+	if (HlaObjectInstanceHandle.IsValid() && HlaObjectInstanceHandle->isValid())
 	{
 		RtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
+	}
+	else
+	{
+		UE_LOG(LogHLASendComponent, Error, TEXT("HLA Object Class Instance Handle is not valid on the HLASendComponent. Cannot update attribute values."));
 	}
 }
 
@@ -69,9 +73,13 @@ void UHLASendComponent::ProvideAttributeValueUpdates(const AttributeHandleSet& A
 	}
 
 	VariableLengthData userTag;
-	if (HlaObjectInstanceHandle.IsValid())
+	if (HlaObjectInstanceHandle.IsValid() && HlaObjectInstanceHandle->isValid())
 	{
 		RtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
+	}
+	else
+	{
+		UE_LOG(LogHLASendComponent, Error, TEXT("HLA Object Class Instance Handle is not valid on the HLASendComponent. Cannot provide attribute value updates."));
 	}
 }
 
@@ -97,7 +105,7 @@ void UHLASendComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 
 void UHLASendComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	if (HlaObjectInstanceHandle.IsValid())
+	if (HlaObjectInstanceHandle.IsValid() && HlaObjectInstanceHandle->isValid())
 	{
 		VariableLengthData tag;
 		RtiSubsystem->DeleteObjectInstance(*HlaObjectInstanceHandle, tag);
@@ -134,11 +142,15 @@ void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecut
 
 		RtiSubsystem->PublishObjectClassAttributes(objectHandle, attributeHandlesSet);
 
-		HlaObjectInstanceHandle = MakeUnique<rti1516_2025::ObjectInstanceHandle>(RtiSubsystem->RegisterObjectInstance(objectHandle));
+		HlaObjectInstanceHandle = MakeUnique<ObjectInstanceHandle>(RtiSubsystem->RegisterObjectInstance(objectHandle));
 
 		//Register the sender as a Federate object
 		GetWorld()->GetSubsystem<UHLAFederateSubsystem>()->ObjectInstanceActorMap.Add(*HlaObjectInstanceHandle, GetOwner());
 
 		OnFederationJoined.Broadcast();
+	}
+	else
+	{
+		HlaObjectInstanceHandle = MakeUnique<ObjectInstanceHandle>();
 	}
 }

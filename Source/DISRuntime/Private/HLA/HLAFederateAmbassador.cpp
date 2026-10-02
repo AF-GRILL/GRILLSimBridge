@@ -1,31 +1,28 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 #include "HLA/HLAFederateAmbassador.h"
-#include "HLA/HLAFederateSubsystem.h"
 
 DEFINE_LOG_CATEGORY(LogFederateAmbassador);
 
 using namespace rti1516_2025;
-using namespace std;
 
 HLAFederateAmbassador::HLAFederateAmbassador()
 {}
 
-void HLAFederateAmbassador::UpdateFederateSubsystem(UHLAFederateSubsystem* FedSubsystem)
-{
-	FederateSubsystem = FedSubsystem;
-}
-
 void HLAFederateAmbassador::connectionLost(const std::wstring& faultDescription)
 {
-	//TODO: Handle this appropriately
-	UE_LOG(LogFederateAmbassador, Warning, TEXT("Connection Lost: %s"), *FString(faultDescription.c_str()));
+	Post([Message = FString(faultDescription.c_str())](UHLAFederateSubsystem& Sub)
+		{
+			Sub.RtiConnectionLost(Message);
+		});
 }
 
 void HLAFederateAmbassador::federateResigned(const std::wstring& reasonForResignDescription)
 {
-	//TODO: Handle this appropriately
-	UE_LOG(LogFederateAmbassador, Warning, TEXT("Federate Resigned: %s"), *FString(reasonForResignDescription.c_str()));
+	Post([Message = FString(reasonForResignDescription.c_str())](UHLAFederateSubsystem& Sub)
+		{
+			Sub.FederateResigned(Message);
+		});
 }
 
 void HLAFederateAmbassador::reportFederationExecutions(const FederationExecutionInformationVector& report)
@@ -111,89 +108,53 @@ void HLAFederateAmbassador::multipleObjectInstanceNameReservationFailed(const st
 
 void HLAFederateAmbassador::discoverObjectInstance(const ObjectInstanceHandle& objectInstance, const ObjectClassHandle& objectClass, const std::wstring& objectInstanceName, const FederateHandle& producingFederate)
 {
-	if (FederateSubsystem)
-	{
-		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem), objectInstance, objectClass, objectInstanceName]()
-			{
-				if (UHLAFederateSubsystem* Subsystem = FederateSubsystem.Get())
-				{
-					Subsystem->SpawnNewHLAEntity(objectInstance, objectClass, objectInstanceName);
-				}
-			});
-	}
+	Post([objectInstance, objectClass, Name = FString(objectInstanceName.c_str())](UHLAFederateSubsystem& Sub)
+		{
+			Sub.SpawnNewHLAEntity(objectInstance, objectClass, Name);
+		});
 }
 
 void HLAFederateAmbassador::provideAttributeValueUpdate(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes, const VariableLengthData& userSuppliedTag)
 {
-	if (FederateSubsystem)
-	{
-		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem), objectInstance, attributes]()
-			{
-				if (UHLAFederateSubsystem* Subsystem = FederateSubsystem.Get())
-				{
-					Subsystem->ProvideAttributeValueUpdate(objectInstance, attributes);
-				}
-			});
-	}
+	Post([objectInstance, attributes](UHLAFederateSubsystem& Sub)
+		{
+			Sub.ProvideAttributeValueUpdate(objectInstance, attributes);
+		});
 }
 
 void HLAFederateAmbassador::reflectAttributeValues(const ObjectInstanceHandle& objectInstance, const AttributeHandleValueMap& attributeValues, const VariableLengthData& userSuppliedTag,
 	const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate, const RegionHandleSet* optionalSentRegions)
 {
-	if (FederateSubsystem)
-	{
-		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem), objectInstance, attributeValues]()
-			{
-				if (UHLAFederateSubsystem* Subsystem = FederateSubsystem.Get())
-				{
-					Subsystem->HandleAttributeUpdates(objectInstance, attributeValues);
-				}
-			});
-	}
+	Post([objectInstance, attributeValues](UHLAFederateSubsystem& Sub)
+		{
+			Sub.HandleAttributeUpdates(objectInstance, attributeValues);
+		});
 }
 
 void HLAFederateAmbassador::receiveInteraction(const InteractionClassHandle& interactionClass, const ParameterHandleValueMap& parameterValues, const VariableLengthData& userSuppliedTag,
 	const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate, const RegionHandleSet* optionalSentRegions)
 {
-	if (FederateSubsystem)
-	{
-		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem), interactionClass, parameterValues]()
-			{
-				if (UHLAFederateSubsystem* Subsystem = FederateSubsystem.Get())
-				{
-					Subsystem->ReceiveInteraction(interactionClass, parameterValues);
-				}
-			});
-	}
+	Post([interactionClass, parameterValues](UHLAFederateSubsystem& Sub)
+		{
+			Sub.ReceiveInteraction(interactionClass, parameterValues);
+		});
 }
 
 void HLAFederateAmbassador::receiveDirectedInteraction(const InteractionClassHandle& interactionClass, const ObjectInstanceHandle& objectInstance, const ParameterHandleValueMap& parameterValues,
 	const VariableLengthData& userSuppliedTag, const TransportationTypeHandle& transportationType, const FederateHandle& producingFederate)
 {
-	if (FederateSubsystem)
-	{
-		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem), interactionClass, objectInstance, parameterValues]()
-			{
-				if (UHLAFederateSubsystem* Subsystem = FederateSubsystem.Get())
-				{
-					Subsystem->ReceiveDirectedInteraction(interactionClass, objectInstance, parameterValues);
-				}
-			});
-	}
+	Post([interactionClass, objectInstance, parameterValues](UHLAFederateSubsystem& Sub)
+		{
+			Sub.ReceiveDirectedInteraction(interactionClass, objectInstance, parameterValues);
+		});
 }
 
 void HLAFederateAmbassador::removeObjectInstance(const ObjectInstanceHandle& objectInstance, const VariableLengthData& userSuppliedTag, const FederateHandle& producingFederate)
 {
-	if (FederateSubsystem)
-	{
-		FederateSubsystem->EnqueueGameThreadWork([FederateSubsystem = TWeakObjectPtr<UHLAFederateSubsystem>(FederateSubsystem), objectInstance]()
-			{
-				if (UHLAFederateSubsystem* Subsystem = FederateSubsystem.Get())
-				{
-					Subsystem->RemoveObjectInstance(objectInstance);
-				}
-			});
-	}
+	Post([objectInstance](UHLAFederateSubsystem& Sub)
+		{
+			Sub.RemoveObjectInstance(objectInstance);
+		});
 }
 
 void HLAFederateAmbassador::attributesInScope(const ObjectInstanceHandle& objectInstance, const AttributeHandleSet& attributes)

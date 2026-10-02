@@ -37,6 +37,28 @@ struct FInitialHLAConditions
 		: HlaObjectInstanceHandle(InHandle), SpawnedFromNetwork(bInSpawnedFromNetwork) {}
 };
 
+class FHLAGameThreadQueue
+{
+public:
+	void Enqueue(TFunction<void()> Work) { Queue.Enqueue(MoveTemp(Work)); }
+
+	// Game thread only
+	void Drain(double BudgetSeconds)
+	{
+		const double End = FPlatformTime::Seconds() + BudgetSeconds;
+		TFunction<void()> Work;
+		while (FPlatformTime::Seconds() < End && Queue.Dequeue(Work))
+		{
+			Work();
+		}
+	}
+
+	void Empty() { Queue.Empty(); }
+
+private:
+	TQueue<TFunction<void()>, EQueueMode::Mpsc> Queue;
+};
+
 /**
  *
  */
@@ -61,8 +83,10 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Federate Subsystem")
 	FReceivedInteraction OnReceivedInteraction;
 
-	void EnqueueGameThreadWork(TFunction<void()> Work);
+	TSharedRef<FHLAGameThreadQueue> GetWorkQueue() const { return WorkQueue; }
 
+	void RtiConnectionLost(FString ErrorMessage);
+	void FederateResigned(FString ResignationReason);
 	void AddObjectHandleActorMapping(FString RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor, TArray<FString> AttributesToSubscribeTo);
 	void AddInteractionParameterMapping(FString InteractionClassName, TArray<FString> ParametersToHandle);
 	void HandleAttributeUpdate(const rti1516_2025::ObjectInstanceHandle& ObjectToUpdate, const rti1516_2025::AttributeHandle& AttributeToUpdate, const rti1516_2025::VariableLengthData& UpdatedValue);
@@ -70,7 +94,7 @@ public:
 	void ProvideAttributeValueUpdate(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes);
 	void ReceiveInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 	void ReceiveDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
-	void SpawnNewHLAEntity(const rti1516_2025::ObjectInstanceHandle& NewObjectInstance, const rti1516_2025::ObjectClassHandle& ObjectClass, std::wstring ObjectInstanceName);
+	void SpawnNewHLAEntity(const rti1516_2025::ObjectInstanceHandle& NewObjectInstance, const rti1516_2025::ObjectClassHandle& ObjectClass, FString ObjectInstanceName);
 	bool AddHLAEntityToMap(const rti1516_2025::ObjectInstanceHandle& NewObjectInstanceHandle, AActor* NewActor, FString NewObjectInstanceName);
 	void RemoveObjectInstance(const rti1516_2025::ObjectInstanceHandle& ObjectInstanceToRemove);
 	bool RemoveHLAEntityFromMap(const rti1516_2025::ObjectInstanceHandle& ObjectInstanceToRemove);
@@ -89,6 +113,8 @@ private:
 	UFUNCTION()
 	void HandleFederationExecutionUpdated(bool InFederationExecution, FString FederateNameUsed);
 
+	void ClearObjectInstanceActors();
+
 	TMap<FString, UHLAValue*> DecodeInteractionParameters(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 
 	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandleSet> ObjectAttributeHandleSetMap;
@@ -100,5 +126,5 @@ private:
 	UHLARTISubsystem* RtiSubsystem;
 	HLAFomManager* FomManager;
 
-	TQueue<TFunction<void()>, EQueueMode::Mpsc> PendingGameThreadWork;
+	TSharedRef<FHLAGameThreadQueue> WorkQueue = MakeShared<FHLAGameThreadQueue>();
 };

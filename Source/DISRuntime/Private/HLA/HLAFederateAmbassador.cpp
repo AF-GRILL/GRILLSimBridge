@@ -110,7 +110,7 @@ void HLAFederateAmbassador::discoverObjectInstance(const ObjectInstanceHandle& o
 {
 	Post([objectInstance, objectClass, Name = FString(objectInstanceName.c_str())](UHLAFederateSubsystem& Sub)
 		{
-			Sub.SpawnNewHLAEntity(objectInstance, objectClass, Name);
+			Sub.HandleNewHLAEntity(objectInstance, objectClass, Name);
 		});
 }
 

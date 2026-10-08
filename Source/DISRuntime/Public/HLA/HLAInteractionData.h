@@ -6,19 +6,24 @@
 #include "HLAValue.h"
 #include "HLAInteractionData.generated.h"
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FHLAParameterUpdated, const FString&, ParameterName, const FString&, ParameterDataType, UHLAValue*, Value);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FHLAInteractionUpdated);
+
+namespace rti1516_2025
+{
+	class InteractionClassHandle;
+}
+
 UCLASS(BlueprintType, Abstract)
 class DISRUNTIME_API UHLAInteractionData : public UObject
 {
 	GENERATED_BODY()
+
 public:
-	UPROPERTY(BlueprintReadOnly, Category = "HLA")
-	FString InteractionClassName;
-
-	//Key = parameter name from FOM
-	UPROPERTY(BlueprintReadOnly, Category = "HLA")
-	TMap<FString, UHLAValue*> Parameters;
-
-	virtual void PostDecode() {};
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Interaction Data|Event")
+	FHLAParameterUpdated OnParameterUpdated;
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Interaction Data|Event")
+	FHLAInteractionUpdated OnInteractionUpdated;
 
 	UFUNCTION(BlueprintCallable, Category = "HLA")
 	UHLAValue* GetParameter(const FString& ParameterName) const
@@ -29,4 +34,30 @@ public:
 		}
 		return nullptr;
 	};
+
+	void SetParameter(const FString& ParameterName, const FString& ParameterDataType, UHLAValue* Value)
+	{
+		Parameters.Add(ParameterName, Value);
+		OnParameterUpdated.Broadcast(ParameterName, ParameterDataType, Value);
+	}
+
+	void FinishUpdate()
+	{
+		PostDecode();
+		OnInteractionUpdated.Broadcast();
+	}
+
+	TUniquePtr<rti1516_2025::InteractionClassHandle> HlaInteractionClassHandle;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HLA")
+	FString FomClassName;
+
+	//Key = parameter name from FOM
+	UPROPERTY(BlueprintReadOnly, Category = "HLA")
+	TMap<FString, TObjectPtr<UHLAValue>> Parameters;
+
+protected:
+	virtual void PostDecode() {};
+
+private:
 };

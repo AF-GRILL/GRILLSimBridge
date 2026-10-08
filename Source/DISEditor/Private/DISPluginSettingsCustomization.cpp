@@ -38,7 +38,7 @@ void FDISPluginSettingsCustomization::CustomizeDetails(IDetailLayoutBuilder& Det
 								.ToolTipText(LOCTEXT("GenerateFomDataTypesButton_Tooltip", "Generates data types for the FOM at the supplied path. Removes all generated FOM code and recreates it at the supplied path."))
 								.IsEnabled_Lambda([disSettings]()
 									{
-										return (disSettings->FilePathUpdated || disSettings->FiltersUpdated);
+										return (disSettings->FilePathUpdated);
 									})
 								.OnClicked_Lambda([this, &fomManager, disSettings]()
 									{
@@ -47,11 +47,6 @@ void FDISPluginSettingsCustomization::CustomizeDetails(IDetailLayoutBuilder& Det
 										{
 											//Refresh the Registry and regenerate the code if the hashed file has changed
 											fomManager.ClearAndLoadNewFomXmlIntoRegistry(fomFilePath);
-											fomManager.GenerateFomCode(fomFilePath);
-										}
-										else if (disSettings->FiltersUpdated)
-										{
-											//Only regenerate the code if the classes/interactions to generate have been changed
 											fomManager.GenerateFomCode(fomFilePath);
 										}
 

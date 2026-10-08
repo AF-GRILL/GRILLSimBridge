@@ -2,8 +2,8 @@
 
 #pragma once
 
+#include "CoreMinimal.h"
 #include <RTI/NullFederateAmbassador.h>
-
 #include "HLA/HLAFederateSubsystem.h"
 
 //Forward declarations

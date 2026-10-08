@@ -2,9 +2,7 @@
 
 #include "DistributedGameManager.h"
 #include "Kismet/GameplayStatics.h"
-#include "DIS/DIS_BPFL.h"
 #include "DIS/DISEntityManager.h"
-#include "DIS/DISClassEnumMappings.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "HLA/HLARTISubsystem.h"
@@ -85,6 +83,16 @@ void ADistributedGameManager::Tick(float DeltaTime)
 
 	DisEntityManager->Tick(DeltaTime);
 	HlaFederateSubsystem->Tick(DeltaTime);
+}
+
+void ADistributedGameManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+
+	if (HlaRtiSubsystem)
+	{
+		HlaRtiSubsystem->OnFederationExecutionUpdated.RemoveDynamic(this, &ADistributedGameManager::HandleFederationExecutionUpdated);
+	}
 }
 
 void ADistributedGameManager::HandleFederationExecutionUpdated(bool InFederationExecution, FString FederateNameUsed)

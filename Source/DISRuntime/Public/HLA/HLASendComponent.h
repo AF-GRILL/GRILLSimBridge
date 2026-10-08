@@ -2,9 +2,8 @@
 
 #pragma once
 
-#include <RTI/TypeDefs.h>
-
 #include "CoreMinimal.h"
+#include <RTI/TypeDefs.h>
 #include "Components/ActorComponent.h"
 #include "HLAMapHandleHashing.h"
 #include "HLAEnumsAndStructs.h"
@@ -12,6 +11,7 @@
 
 //Forward declarations
 class UHLARTISubsystem;
+class UHLAObjectClassData;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLASendComponent, Log, All);
 
@@ -45,7 +45,7 @@ public:
 		meta = (Tooltip = "The FOM attributes of the given class name for this HLA Object to publish. Example attribute types: Health, Marking, Spatial"))
 	TArray<FString> AttributesToPublish;
 
-	TUniquePtr<rti1516_2025::ObjectInstanceHandle> HlaObjectInstanceHandle;
+	TObjectPtr<UHLAObjectClassData> HlaObjectData;
 
 protected:
 	virtual void BeginPlay() override;

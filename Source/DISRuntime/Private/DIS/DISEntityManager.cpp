@@ -66,6 +66,24 @@ void UDISEntityManager::OnWorldBeginPlay(UWorld& InWorld)
 	}
 }
 
+void UDISEntityManager::OnWorldEndPlay(UWorld& InWorld)
+{
+	Super::OnWorldEndPlay(InWorld);
+
+	UPDUProcessor* pduProcessor = WorldRef->GetGameInstance()->GetSubsystem<UPDUProcessor>();
+
+	pduProcessor->OnEntityStatePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleEntityStatePDU);
+	pduProcessor->OnEntityStateUpdatePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleEntityStateUpdatePDU);
+	pduProcessor->OnFirePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleFirePDU);
+	pduProcessor->OnDetonationPDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleDetonationPDU);
+	pduProcessor->OnRemoveEntityPDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleRemoveEntityPDU);
+	pduProcessor->OnStopFreezePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleStopFreezePDU);
+	pduProcessor->OnStartResumePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleStartResumePDU);
+	pduProcessor->OnElectromagneticEmissionsPDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleElectromagneticEmissionsPDU);
+	pduProcessor->OnDesignatorPDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleDesignatorPDU);
+	pduProcessor->OnSignalPDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleSignalPDU);
+}
+
 void UDISEntityManager::Setup(TArray<FDISClassEnumStruct> DISClassEnumArray)
 {
 	//Initialize DISClassMappings from the loaded settings
@@ -79,7 +97,7 @@ void UDISEntityManager::Setup(TArray<FDISClassEnumStruct> DISClassEnumArray)
 				//Check to see if there is an associated actor for the wildcard already
 				TSoftClassPtr<AActor>* existingWildcardReference = WildcardMappings.Find(EntityType);
 
-				if (existingWildcardReference != nullptr && *existingWildcardReference != nullptr)
+				if (existingWildcardReference && *existingWildcardReference)
 				{
 					UE_LOG(LogDISEntityManager, Warning, TEXT("A wildcard mapping already exists for %s and is currently linked to %s. This wildcard will now point to: %s"),
 						*EntityType.ToString(), *existingWildcardReference->GetAssetName(), *DISMapping.DISEntity.GetAssetName());
@@ -92,7 +110,7 @@ void UDISEntityManager::Setup(TArray<FDISClassEnumStruct> DISClassEnumArray)
 				//Check to see if there is an associated actor for the entity type already
 				TSoftClassPtr<AActor>* associatedSoftClassReference = DISClassMappings.Find(EntityType);
 
-				if (associatedSoftClassReference != nullptr && *associatedSoftClassReference != nullptr)
+				if (associatedSoftClassReference && *associatedSoftClassReference)
 				{
 					UE_LOG(LogDISEntityManager, Warning, TEXT("A DIS Enumeration mapping already exists for %s and is linked to %s. This enumeration will now point to: %s"),
 						*EntityType.ToString(), *associatedSoftClassReference->GetAssetName(), *DISMapping.DISEntity.GetAssetName());
@@ -142,7 +160,7 @@ void UDISEntityManager::HandleOnDISEntityDestroyed(AActor* DestroyedActor)
 	//Remove the actor from the dis entity mapping
 	UDISReceiveComponent* DISComponent = IDISInterface::Execute_GetActorDISReceiveComponent(DestroyedActor);
 
-	if (DISComponent != nullptr)
+	if (DISComponent)
 	{
 		anyRemoved = RemoveDISEntityFromMap(DISComponent->EntityID);
 	}
@@ -159,12 +177,12 @@ void UDISEntityManager::HandleEntityStatePDU(FEntityStatePDU EntityStatePDUIn)
 	{
 		//Find associated actor in the DISActorMappings map -- If actor does not exist spawn one
 		auto associatedActor = DISActorMappings.Find(EntityStatePDUIn.EntityID);
-		if (associatedActor != nullptr && *associatedActor != nullptr)
+		if (associatedActor && *associatedActor)
 		{
 			//If an actor was found, relay information to the associated component
 			UDISReceiveComponent* DISComponent = IDISInterface::Execute_GetActorDISReceiveComponent(*associatedActor);
 
-			if (DISComponent != nullptr)
+			if (DISComponent)
 			{
 				DISComponent->HandleEntityStatePDU(EntityStatePDUIn);
 			}
@@ -192,7 +210,7 @@ void UDISEntityManager::HandleEntityStateUpdatePDU(FEntityStateUpdatePDU EntityS
 		//Get associated DISComponent and relay information
 		UDISReceiveComponent* DISComponent = GetAssociatedDISComponent(EntityStateUpdatePDUIn.EntityID);
 
-		if (DISComponent != nullptr)
+		if (DISComponent)
 		{
 			DISComponent->HandleEntityStateUpdatePDU(EntityStateUpdatePDUIn);
 		}
@@ -206,7 +224,7 @@ void UDISEntityManager::HandleFirePDU(FFirePDU FirePDUIn)
 		//Get associated DISComponent and relay information
 		UDISReceiveComponent* DISComponent = GetAssociatedDISComponent(FirePDUIn.FiringEntityID);
 
-		if (DISComponent != nullptr)
+		if (DISComponent)
 		{
 			DISComponent->HandleFirePDU(FirePDUIn);
 		}
@@ -227,7 +245,7 @@ void UDISEntityManager::HandleDetonationPDU(FDetonationPDU DetonationPDUIn)
 			//Get associated DISComponent and relay information
 			UDISReceiveComponent* DISComponent = GetAssociatedDISComponent(DetonationPDUIn.MunitionEntityID);
 
-			if (DISComponent != nullptr)
+			if (DISComponent)
 			{
 				DISComponent->HandleDetonationPDU(DetonationPDUIn);
 			}
@@ -245,7 +263,7 @@ void UDISEntityManager::HandleRemoveEntityPDU(FRemoveEntityPDU RemoveEntityPDUIn
 		//Get associated DISComponent and relay information
 		UDISReceiveComponent* DISComponent = GetAssociatedDISComponent(RemoveEntityPDUIn.ReceivingEntityID);
 
-		if (DISComponent != nullptr)
+		if (DISComponent)
 		{
 			DISComponent->HandleRemoveEntityPDU(RemoveEntityPDUIn);
 		}
@@ -260,7 +278,7 @@ void UDISEntityManager::HandleStopFreezePDU(FStopFreezePDU StopFreezePDUIn)
 		//Get associated DISComponent and relay information
 		UDISReceiveComponent* DISComponent = GetAssociatedDISComponent(StopFreezePDUIn.ReceivingEntityID);
 
-		if (DISComponent != nullptr)
+		if (DISComponent)
 		{
 			DISComponent->HandleStopFreezePDU(StopFreezePDUIn);
 		}
@@ -275,7 +293,7 @@ void UDISEntityManager::HandleStartResumePDU(FStartResumePDU StartResumePDUIn)
 		//Get associated DISComponent and relay information
 		UDISReceiveComponent* DISComponent = GetAssociatedDISComponent(StartResumePDUIn.ReceivingEntityID);
 
-		if (DISComponent != nullptr)
+		if (DISComponent)
 		{
 			DISComponent->HandleStartResumePDU(StartResumePDUIn);
 		}
@@ -290,7 +308,7 @@ void UDISEntityManager::HandleElectromagneticEmissionsPDU(FElectromagneticEmissi
 		//Get associated DISComponent and relay information
 		UDISReceiveComponent* DISComponent = GetAssociatedDISComponent(ElectromagneticEmissionsPDUIn.EmittingEntityID);
 
-		if (DISComponent != nullptr)
+		if (DISComponent)
 		{
 			DISComponent->HandleElectromagneticEmissionsPDU(ElectromagneticEmissionsPDUIn);
 		}
@@ -305,7 +323,7 @@ void UDISEntityManager::HandleDesignatorPDU(FDesignatorPDU DesignatorPDUIn)
 		//Get associated DISComponent and relay information
 		UDISReceiveComponent* DISComponent = GetAssociatedDISComponent(DesignatorPDUIn.DesignatingEntityID);
 
-		if (DISComponent != nullptr)
+		if (DISComponent)
 		{
 			DISComponent->HandleDesignatorPDU(DesignatorPDUIn);
 		}
@@ -320,7 +338,7 @@ void UDISEntityManager::HandleSignalPDU(FSignalPDU SignalPDUIn)
 		//Get associated DISComponent and relay information
 		UDISReceiveComponent* DISComponent = GetAssociatedDISComponent(SignalPDUIn.EntityID);
 
-		if (DISComponent != nullptr)
+		if (DISComponent)
 		{
 			DISComponent->HandleSignalPDU(SignalPDUIn);
 		}
@@ -344,7 +362,7 @@ void UDISEntityManager::SpawnNewEntityFromEntityState(FEntityStatePDU EntityStat
 			//Check to see if there is an associated actor for the wildcard already
 			TSoftClassPtr<AActor>* existingWildcardReference = FilledWildcardMappings.Find(FilledKey);
 
-			if (existingWildcardReference != nullptr && *existingWildcardReference != nullptr)
+			if (existingWildcardReference && *existingWildcardReference)
 			{
 				UE_LOG(LogDISEntityManager, Warning, TEXT("Multiple wildcards found that can match %s and is currently linked to %s. This wildcard will now point to: %s"),
 					*EntityStatePDUIn.EntityType.ToString(), *existingWildcardReference->GetAssetName(), *Pair.Value.GetAssetName());
@@ -355,7 +373,7 @@ void UDISEntityManager::SpawnNewEntityFromEntityState(FEntityStatePDU EntityStat
 
 		//If a wildcard matches, load the associated class
 		auto NewSoftClassRef = FilledWildcardMappings.Find(EntityStatePDUIn.EntityType);
-		if (NewSoftClassRef != nullptr)
+		if (NewSoftClassRef)
 		{
 			associatedClass = NewSoftClassRef->LoadSynchronous();
 
@@ -378,7 +396,7 @@ void UDISEntityManager::SpawnNewEntityFromEntityState(FEntityStatePDU EntityStat
 	}
 
 	//If an actor has been found, spawn one and relay information to the associated component
-	if (associatedClass != nullptr)
+	if (associatedClass)
 	{
 		FVector spawnLocation;
 		FRotator spawnRotation;
@@ -389,7 +407,7 @@ void UDISEntityManager::SpawnNewEntityFromEntityState(FEntityStatePDU EntityStat
 		//Defer spawning of the actor. Allows an uncompleted actor reference to be used to add a tag to prior to finishing spawning of the actor.
 		AActor* spawnedActor = WorldRef->SpawnActorDeferred<AActor>(associatedClass, spawnTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 
-		if (spawnedActor != nullptr)
+		if (spawnedActor)
 		{
 			FInitialDISConditions initialDISConditions = FInitialDISConditions(EntityStatePDUIn, true);
 			//Store the initial received ESPDU -- This gets used by the DISReceiveComponents later to set initial conditions when initializing themselves
@@ -405,7 +423,7 @@ void UDISEntityManager::SpawnNewEntityFromEntityState(FEntityStatePDU EntityStat
 			UDISReceiveComponent* DISComponent = IDISInterface::Execute_GetActorDISReceiveComponent(spawnedActor);
 
 			//Once the component and its associated actor are fully set up, broadcast the received entity state event
-			if (DISComponent != nullptr)
+			if (DISComponent)
 			{
 				DISComponent->OnReceivedEntityStatePDU.Broadcast(EntityStatePDUIn);
 			}
@@ -424,7 +442,7 @@ UDISReceiveComponent* UDISEntityManager::GetAssociatedDISComponent(FEntityID Ent
 
 	//Find associated actor in the DISActorMappings map
 	auto associatedActor = DISActorMappings.Find(EntityIDIn);
-	if (associatedActor != nullptr && *associatedActor != nullptr)
+	if (associatedActor && *associatedActor)
 	{
 		//If an actor was found, relay information to the associated component
 		DISComponent = IDISInterface::Execute_GetActorDISReceiveComponent(*associatedActor);
@@ -445,9 +463,10 @@ bool UDISEntityManager::AddDISEntityToMap(FEntityID EntityIDToAdd, AActor* Entit
 
 	//Check to see if there is an associated actor for the entity ID already
 	auto associatedActor = DISActorMappings.Find(EntityIDToAdd);
-	if (associatedActor != nullptr && *associatedActor != nullptr)
+	if (associatedActor && *associatedActor)
 	{
-		UE_LOG(LogDISEntityManager, Warning, TEXT("A DIS Entity ID mapping already exists for %s and is linked to %s. This entity ID will now point to: %s"), *EntityIDToAdd.ToString(), *(*associatedActor)->GetFName().ToString(), *EntityToAdd->GetFName().ToString());
+		UE_LOG(LogDISEntityManager, Warning, TEXT("A DIS Entity ID mapping already exists for %s and is linked to %s. This entity ID will now point to: %s"),
+			*EntityIDToAdd.ToString(), *(*associatedActor)->GetFName().ToString(), *EntityToAdd->GetFName().ToString());
 	}
 
 	DISActorMappings.Add(EntityIDToAdd, EntityToAdd);

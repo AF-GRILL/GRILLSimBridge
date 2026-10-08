@@ -11,11 +11,9 @@
 
 #include "StructUtils/InstancedStruct.h"
 
-#include <RTI/encoding/BasicDataElements.h>
 #include <RTI/encoding/HLAfixedArray.h>
 #include <RTI/encoding/HLAvariableArray.h>
-#include <RTI/encoding/HLAfixedRecord.h>
-#include <RTI/encoding/HLAvariantRecord.h>
+#include <stdexcept>
 
 DEFINE_LOG_CATEGORY(LogHLATypeEncoder);
 
@@ -112,7 +110,7 @@ rti1516_2025::DataElement* HLATypeEncoder::BuildEncodeElement(const HLATypeRegis
 	case HLATypeKind::FIXED_RECORD:
 	case HLATypeKind::VARIANT_RECORD:
 	{
-		if (const auto& structInst = FDISRuntimeModule::Get().GetStructFactory().GetStructNameRegistry().Find(Type.Name); structInst)
+		if (const auto* structInst = FDISRuntimeModule::Get().GetStructFactory().GetStructNameRegistry().Find(Type.Name))
 		{
 			FInstancedStruct Result;
 			Result.InitializeAs(structInst->GetScriptStruct());

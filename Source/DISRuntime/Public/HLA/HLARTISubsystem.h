@@ -2,13 +2,11 @@
 
 #pragma once
 
+#include "CoreMinimal.h"
 #include <RTI/RTIambassador.h>
 #include <RTI/RangeBounds.h>
 #include <RTI/time/LogicalTimeFactory.h>
-#include <RTI/FederateAmbassador.h>
 #include <RTI/RtiConfiguration.h>
-
-#include "CoreMinimal.h"
 #include "Async/Future.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "HLAEnumsAndStructs.h"

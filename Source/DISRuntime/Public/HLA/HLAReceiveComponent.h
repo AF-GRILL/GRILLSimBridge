@@ -2,9 +2,6 @@
 
 #pragma once
 
-#include <memory>
-//#include <RTI/Typedefs.h>
-
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "HLAEnumsAndStructs.h"
@@ -12,18 +9,13 @@
 
 //Forward declarations
 class UHLAValue;
-
-namespace rti1516_2025
-{
-	class ObjectInstanceHandle;
-	class AttributeHandle;
-	class InteractionClassHandle;
-}
+class UHLAInteractionData;
+class UHLAObjectClassData;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAReceiveComponent, Log, All);
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FReceivedAttributeUpdate, FString, AttributeName, FString, AttributeDataType, UHLAValue*, AttributeData);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedDirectedInteraction, FInteractionData, InteractionData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedDirectedInteraction, UHLAInteractionData*, InteractionData);
 
 /**
  * The HLAReceiveComponent handles basic receiving HLA functionality.
@@ -40,8 +32,10 @@ public:
 
 	virtual void InitializeComponent() override;
 
-	void HandleAttributeUpdate(const rti1516_2025::AttributeHandle& AttributeToUpdate, const FString& AttributeName, const FString& AttributeDataType, UHLAValue* DecodedValue);
-	void HandleDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const FString& InteractionClassName, TMap<FString, UHLAValue*> ParameterValues);
+	UFUNCTION()
+	void HandleAttributeUpdate(const FString& AttributeName, const FString& AttributeDataType, UHLAValue* DecodedValue);
+	UFUNCTION()
+	void HandleDirectedInteraction(UHLAInteractionData* DirectedInteraction);
 
 	/**
 	 * Called after an attribute update is received by the component.
@@ -57,7 +51,8 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Receive Component|Event")
 	FReceivedDirectedInteraction OnReceivedDirectedInteraction;
 
-	TSharedPtr<rti1516_2025::ObjectInstanceHandle> HlaObjectInstanceHandle;
+	UPROPERTY()
+	TObjectPtr<UHLAObjectClassData> HlaObjectData;
 
 	/**
 	 * Whether or not the associated entity was spawned by the network or not.
@@ -69,6 +64,9 @@ protected:
 	virtual void BeginPlay() override;
 	// Called every frame
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
+	UFUNCTION()
+	void HandleObjectRemoved();
 };

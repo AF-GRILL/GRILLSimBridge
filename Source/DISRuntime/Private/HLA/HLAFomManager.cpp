@@ -152,7 +152,7 @@ void HLAFomManager::InitializeSimpleDataTypes()
 			newType.CreateDataElementFromValue = std::move(createFromValue);
 			newType.ExtractValueFromDataElement = std::move(extractValue);
 
-			if (const auto& basicData = Registry->BasicTypes.Find(representation); basicData)
+			if (const auto* basicData = Registry->BasicTypes.Find(representation))
 			{
 				newType.Representation = *basicData->Get();
 				newType.Representation.Semantic = semantic;
@@ -209,7 +209,7 @@ void HLAFomManager::InitializeEnumDataTypes()
 			newType.CreateDataElementFromValue = std::move(createFromValue);
 			newType.ExtractValueFromDataElement = std::move(extractValue);
 
-			if (const auto& basicData = Registry->BasicTypes.Find(representation); basicData)
+			if (const auto* basicData = Registry->BasicTypes.Find(representation))
 			{
 				newType.Representation = *basicData->Get();
 			}
@@ -336,7 +336,7 @@ void HLAFomManager::GenerateFomCode(const FString& FomFullFilePath)
 		}), 0.0f);
 }
 
-bool HLAFomManager::ParseFomObjects(const pugi::xml_node& StartNode, const FString& RunningFullName, const TMap<FString, HLAObjectAttribute>& RunningAttributeList)
+bool HLAFomManager::ParseFomObjects(const pugi::xml_node& StartNode, const FString& RunningFullName)
 {
 	//Perform loose validation to make sure a valid key will be added to the registry
 	if (StartNode.empty() || StartNode.child("name").empty())
@@ -352,10 +352,10 @@ bool HLAFomManager::ParseFomObjects(const pugi::xml_node& StartNode, const FStri
 	}
 
 	HLAObject newObject{
+		RunningFullName,
 		updatedFullName,
 		newObjectName,
-		FString(StartNode.child("sharing").text().get()) != "Neither",
-		RunningAttributeList
+		FString(StartNode.child("sharing").text().get()) != "Neither"
 	};
 
 	bool allDataFullyParsed = true;
@@ -376,7 +376,7 @@ bool HLAFomManager::ParseFomObjects(const pugi::xml_node& StartNode, const FStri
 			FString(attributeNode.child("sharing").text().get()) != "Neither"
 		};
 
-		newObject.Attributes.Add(newAttribute.Name, newAttribute);
+		newObject.DeclaredAttributes.Add(newAttribute.Name, newAttribute);
 	}
 
 	Registry->Objects.Add(updatedFullName, MakeShared<HLAObject>(newObject));
@@ -384,7 +384,7 @@ bool HLAFomManager::ParseFomObjects(const pugi::xml_node& StartNode, const FStri
 	//Recurse into children
 	for (pugi::xml_node childObjectClass : StartNode.children("objectClass"))
 	{
-		allDataFullyParsed &= ParseFomObjects(childObjectClass, updatedFullName, newObject.Attributes);
+		allDataFullyParsed &= ParseFomObjects(childObjectClass, updatedFullName);
 	}
 
 	return allDataFullyParsed;
@@ -506,7 +506,7 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 
 		FString representation = simpleRecordNode.child("representation").text().get();
 
-		if (const auto& basicData = Registry->BasicTypes.Find(representation); basicData)
+		if (const auto* basicData = Registry->BasicTypes.Find(representation))
 		{
 			newType.Representation = *basicData->Get();
 		}
@@ -533,7 +533,7 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 
 		FString representation = enumRecordNode.child("representation").text().get();
 
-		if (const auto& basicData = Registry->BasicTypes.Find(representation); basicData)
+		if (const auto* basicData = Registry->BasicTypes.Find(representation))
 		{
 			newType.Representation = *basicData->Get();
 		}
@@ -677,6 +677,7 @@ bool HLAFomManager::ParseFomInteractions(const pugi::xml_node& StartNode, const 
 	}
 
 	HLAInteraction newInteraction{
+		RunningFullName,
 		updatedFullName,
 		newInteractionName,
 		FString(StartNode.child("sharing").text().get()) != "Neither"
@@ -690,7 +691,7 @@ bool HLAFomManager::ParseFomInteractions(const pugi::xml_node& StartNode, const 
 			parameterNode.child("dataType").text().get()
 		};
 
-		newInteraction.Parameters.Add(newParameter.Name, newParameter);
+		newInteraction.DeclaredParameters.Add(newParameter.Name, newParameter);
 	}
 
 	Registry->Interactions.Add(updatedFullName, MakeShared<HLAInteraction>(newInteraction));

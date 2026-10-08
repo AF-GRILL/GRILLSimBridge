@@ -7,7 +7,6 @@
 #include "HLA/HLAInteractionFactory.h"
 #include "HLA/HLAObjectClassFactory.h"
 #include "HLA/HLAStructFactory.h"
-#include "Modules/ModuleManager.h"
 
 class DISRUNTIME_API FDISRuntimeModule : public IModuleInterface
 {

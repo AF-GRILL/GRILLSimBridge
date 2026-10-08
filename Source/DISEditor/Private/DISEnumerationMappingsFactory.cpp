@@ -1,8 +1,6 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
-
 #include "DISEnumerationMappingsFactory.h"
-
 
 UDISEnumerationMappingsFactory::UDISEnumerationMappingsFactory()
 {

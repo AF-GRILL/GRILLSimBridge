@@ -7,7 +7,7 @@
 #include "HLAValue.generated.h"
 
 UCLASS(BlueprintType)
-class DISRUNTIME_API UHLAValue : public UObject
+class UHLAValue : public UObject
 {
 	GENERATED_BODY()
 
@@ -121,7 +121,7 @@ public:
 	{
 		UHLAValue* structField = nullptr;
 		auto foundField = StructFields.Find(FieldName);
-		if (foundField != nullptr && *foundField != nullptr)
+		if (foundField && *foundField)
 		{
 			structField = *foundField;
 			bSuccess = true;

@@ -6,13 +6,9 @@
 #include "DISPluginSettings.h"
 #include "DISPluginSettingsCustomization.h"
 #include "ISettingsModule.h"
-#include "Misc/MessageDialog.h"
-#include "AssetTypeActions_Base.h"
 #include "DISEnumerationMappingsFactory.h"
 #include "HLASubscriptionMappingsFactory.h"
-
 #include "ToolMenus.h"
-#include "LevelEditor.h"
 
 static const FName UEOpenDISEditorTabName("DISEditor");
 

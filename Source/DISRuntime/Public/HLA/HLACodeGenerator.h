@@ -47,16 +47,13 @@ private:
 	void VisitDataType(const FString& Name, TMap<FString, TSet<FString>>& DataTypeDeps, TSet<FString>& Visited, TArray<FString>& Sorted) const;
 	FString SanitizeIdentifier(const FString& NameToSanitize) const;
 	FString SanitizePascal(const FString& RawName) const;
-	bool ShouldSkipObjectClass(const UDISPluginSettings* DisSettings, const HLAObject& ObjClass) const;
-	bool ShouldSkipInteractionClass(const UDISPluginSettings* DisSettings, const HLAInteraction& IntClass) const;
-	FString EmitFileHeader(const TArray<FString>& Includes) const;
+	FString EmitFileHeader(const TArray<FString>& Includes, bool IncludePragma = true) const;
 	FString EmitEnum(const HLAEnumType& EnumType) const;
 	FString EmitArray(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType) const;
 	FString EmitStruct(const HLATypeRegistry& Registry, const HLAFixedType& FixedType) const;
 	FString EmitVariant(const HLATypeRegistry& Registry, const HLAVariantType& Variant) const;
 	template<typename Map>
-	void EmitClass(const HLATypeRegistry& Registry, const FString& FOMClassName, const Map& FieldData, const FString& ParentClassName, const FString& GeneratedPrefix,
-		const FString& FactoryClassName, const FString& AccessorFunctionName, FString& OutHeader, FString& OutSource) const;
+	FString EmitClass(const HLATypeRegistry& Registry, const FString& FOMFullName, const FString& ParentFOMFullName, const Map& FieldData, bool IsInteraction, FString& OutHeader, FString& OutSource) const;
 	void EmitPostDecodeField(const HLATypeRegistry& Registry, const FString& AccessorFunctionName, const FString& FieldName, const HLABaseType& FieldBaseType, FString& Out) const;
 
 	void WriteFile(const FString& OutputDir, const FString& RelativePath, const FString& Content) const;

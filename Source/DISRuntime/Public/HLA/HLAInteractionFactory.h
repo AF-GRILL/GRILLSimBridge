@@ -12,7 +12,7 @@ class DISRUNTIME_API UHLAInteractionFactory : public UObject
 public:
 	static UHLAInteractionFactory& Get();
 
-	TMap<FString, UClass*> GetClassRegistry() { return InteractionRegistry; }
+	const TMap<FString, UClass*> GetClassRegistry() const { return InteractionRegistry; }
 
 	//Generated classes register themselves here at module startup
 	void RegisterClass(const FString& FOMInteractionName, UClass* (*GetClass)());

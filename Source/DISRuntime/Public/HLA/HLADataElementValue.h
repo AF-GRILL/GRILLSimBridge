@@ -3,7 +3,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-
 #include <variant>
 
 using HLADataElementValue = std::variant<uint64_t, int64_t, double, bool, FString, TArray<uint8>>;

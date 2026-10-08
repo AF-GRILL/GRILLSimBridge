@@ -1,34 +1,29 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 #pragma once
-//dis headers
-#include <dis6/Pdu.h>
-#include <dis6/utils/PDUBank.h>
-#include <dis6/utils/DataStream.h>
 
-//PDU type headers, add as more pdu types are supported!
-#include <dis6/EntityStatePdu.h>   
-#include <dis6/FirePdu.h>
-#include <dis6/DetonationPdu.h>
-#include <dis6/RemoveEntityPdu.h>
-#include <dis6/EntityStateUpdatePdu.h>
-#include <dis6/StartResumePdu.h>
-#include <dis6/StopFreezePdu.h>
+#include "CoreMinimal.h"
+
+//dis headers
+#include <dis6/ArticulationParameter.h>
 #include <dis6/BeamData.h>
-#include <dis6/FundamentalParameterData.h>
-#include <dis6/TrackJamTarget.h>
-#include <dis6/EmitterSystem.h>
+#include <dis6/BurstDescriptor.h>
+#include <dis6/ClockTime.h>
+#include <dis6/DeadReckoningParameter.h>
 #include <dis6/ElectromagneticEmissionSystemData.h> 
 #include <dis6/ElectromagneticEmissionBeamData.h> 
+#include <dis6/EmitterSystem.h>
+#include <dis6/EntityType.h>
+#include <dis6/EventID.h>
+#include <dis6/FundamentalParameterData.h>
+#include <dis6/TrackJamTarget.h>
 
-//All instances of these enum classes are commented out as they are too large of enum classes to be supported in blueprints currently.
+//All of these enum classes are too large of enum classes to be supported in blueprints currently. Their instances are commented out in the code below
 #include "DIS/EnumsAndStructs/Enums/EmitterName.h"
 #include "DIS/EnumsAndStructs/Enums/FuseType.h"
 #include "DIS/EnumsAndStructs/Enums/VariableRecordTypes.h"
 #include "DIS/EnumsAndStructs/Enums/WarheadType.h"
 
-#include "Kismet/KismetStringLibrary.h"
-#include "CoreMinimal.h"
 #include "DISEnumsAndStructs.generated.h"
 
 UENUM(BlueprintType)
@@ -536,7 +531,7 @@ enum class EEmitterSystemFunction : uint8
 	IdentifyFriendOrFoe_Deprecated,
 	InstrumentLandingSystem,
 	IonosphericSound,
-	Interrogator, 
+	Interrogator,
 	BarrageJamming_Deprecated,
 	ClickJamming_Deprecated,
 	DeceptiveJamming_Deprecated,
@@ -990,7 +985,7 @@ struct FEntityType
 	 * If false, the related Entity Type field will be a wildcard and match all.
 	 */
 	UPROPERTY(EditAnywhere, Category = Wildcards, meta = (PinHiddenByDefault, InlineEditConditionToggle))
-	bool bUseSpecific_EntityKind = true; 
+	bool bUseSpecific_EntityKind = true;
 	UPROPERTY(EditAnywhere, Category = Wildcards, meta = (PinHiddenByDefault, InlineEditConditionToggle))
 	bool bUseSpecific_Domain = true;
 	UPROPERTY(EditAnywhere, Category = Wildcards, meta = (PinHiddenByDefault, InlineEditConditionToggle))
@@ -1078,7 +1073,7 @@ struct FEntityType
 
 	bool HasWildcards() const
 	{
-		return !bUseSpecific_EntityKind || !bUseSpecific_Domain || !bUseSpecific_Country || !bUseSpecific_Category 
+		return !bUseSpecific_EntityKind || !bUseSpecific_Domain || !bUseSpecific_Country || !bUseSpecific_Category
 			|| !bUseSpecific_Subcategory || !bUseSpecific_Specific || !bUseSpecific_Extra;
 	}
 
@@ -1228,7 +1223,7 @@ struct FEntityType
 	//Returns a string representation of the EntityType. If wildcards are used, then an '*' is placed in that field.
 	FString ToString() const
 	{
-		return (bUseSpecific_EntityKind ? FString::FromInt(EntityKind) : "*") + "." 
+		return (bUseSpecific_EntityKind ? FString::FromInt(EntityKind) : "*") + "."
 			+ (bUseSpecific_Domain ? FString::FromInt(Domain) : "*") + "."
 			+ (bUseSpecific_Country ? FString::FromInt(Country) : "*") + "."
 			+ (bUseSpecific_Category ? FString::FromInt(Category) : "*") + "."
@@ -1540,7 +1535,7 @@ struct FEntityAppearance
 
 	int32 RawVal = 0;
 
-	FEntityAppearance() 
+	FEntityAppearance()
 	{
 		PaintScheme = EPaintScheme::UniformColor;
 		MobilityKilled = false;
@@ -1814,7 +1809,7 @@ struct FTrackJamTarget
 		EmitterID = TrackJamTarget.getEmitterID();
 		BeamID = TrackJamTarget.getBeamID();
 	}
-	
+
 	DIS::TrackJamTarget ToOpenDIS()
 	{
 		DIS::TrackJamTarget outTrackJamTarget;
@@ -1875,7 +1870,7 @@ USTRUCT(BlueprintType)
 struct FElectromagneticEmissionBeamData
 {
 	GENERATED_BODY()
-	
+
 	/** This field shall specify the length of this beam's data (including track/jam information) in 32-bit words. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
 	uint8 BeamDataLength;

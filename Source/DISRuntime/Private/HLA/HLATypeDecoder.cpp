@@ -6,11 +6,11 @@
 #include "HLA/HLACustomBasicData.h"
 #include "HLA/HLABridge.h"
 
-#include <RTI/encoding/BasicDataElements.h>
 #include <RTI/encoding/HLAfixedArray.h>
 #include <RTI/encoding/HLAvariableArray.h>
 #include <RTI/encoding/HLAfixedRecord.h>
 #include <RTI/encoding/HLAvariantRecord.h>
+#include <stdexcept>
 
 DEFINE_LOG_CATEGORY(LogHLATypeDecoder);
 

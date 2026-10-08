@@ -2,10 +2,10 @@
 
 #include "HLA/HLACodeGenerator.h"
 #include "HLA/HLATypeRegistry.h"
-#include "HLA/HLATypeDecoder.h"
 #include "DISPluginSettings.h"
 #include "Interfaces/IPluginManager.h"
-#include <string>
+
+#include <stdexcept>
 
 DEFINE_LOG_CATEGORY(LogHLACodeGen);
 
@@ -305,7 +305,8 @@ FString HLACodeGenerator::ResolveToCppDeclaration(const HLATypeRegistry& Registr
 	}
 }
 
-FString HLACodeGenerator::ResolveArrayToOverloadAssignment(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType, const HLABaseType& ArrayDataType, const FString& VariableCppType, const FString& VariableName, bool IsStructField) const
+FString HLACodeGenerator::ResolveArrayToOverloadAssignment(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType, const HLABaseType& ArrayDataType, const FString& VariableCppType,
+	const FString& VariableName, bool IsStructField) const
 {
 	FString operatorOverload;
 
@@ -470,7 +471,7 @@ FString HLACodeGenerator::ResolveArrayToHlaValue(const HLATypeRegistry& Registry
 	{
 		hlaValue += FString::Printf(TEXT("        %s->SetFromString(%s);\n"), *arrayName, *VariableName);
 	}
-	else if(ArrayType.IsVariableArray || ArrayType.FixedArrayCardinality > 0)
+	else if (ArrayType.IsVariableArray || ArrayType.FixedArrayCardinality > 0)
 	{
 		auto AppendArrayElement = [&](const FString& Setter, bool IsEnum = false)
 			{
@@ -696,44 +697,44 @@ FString HLACodeGenerator::ResolveArrayToRtiTypeEncode(const HLATypeRegistry& Reg
 				FString arrayRtiType = (ArrayType.IsVariableArray) ? TEXT("rti1516_2025::HLAvariableArray") : TEXT("rti1516_2025::HLAfixedArray");
 				FString arraySize = (ArrayType.IsVariableArray) ? TEXT("") : FString::Printf(TEXT(", %d"), ArrayType.FixedArrayCardinality);
 
-					rtiEncode += FString::Printf(TEXT("        auto* %s = Out.Make<%s> (*%s%s);\n"), *EncodedFieldName, *arrayRtiType, *elementTypeName, *arraySize);
+				rtiEncode += FString::Printf(TEXT("        auto* %s = Out.Make<%s> (*%s%s);\n"), *EncodedFieldName, *arrayRtiType, *elementTypeName, *arraySize);
 
-					//Iterate through elements and append
-					rtiEncode += (ArrayType.IsVariableArray)
-						? FString::Printf(TEXT("        for (int i = 0; i < %s.Num(); ++i)\n"), *VariableName)
-						: FString::Printf(TEXT("        for (int i = 0; i < %d; ++i)\n"), ArrayType.FixedArrayCardinality);
-					rtiEncode += TEXT("        {\n");
+				//Iterate through elements and append
+				rtiEncode += (ArrayType.IsVariableArray)
+					? FString::Printf(TEXT("        for (int i = 0; i < %s.Num(); ++i)\n"), *VariableName)
+					: FString::Printf(TEXT("        for (int i = 0; i < %d; ++i)\n"), ArrayType.FixedArrayCardinality);
+				rtiEncode += TEXT("        {\n");
 
-					FString arrayAccessor = FString::Printf(TEXT("%s[i]"), *VariableName);
+				FString arrayAccessor = FString::Printf(TEXT("%s[i]"), *VariableName);
 
-					if (IsEnumType)
+				if (IsEnumType)
+				{
+					arrayAccessor = FString::Printf(TEXT("static_cast<%s>(%s[i])"), *HLABasicTypeToCppType(Representation), *VariableName);
+				}
+				else if (IsOctetPair)
+				{
+					rtiEncode += FString::Printf(TEXT("            uint16_t octetPairVal = static_cast<uint16_t>(%s);\n"), *arrayAccessor);
+					if (Representation.BigEndian)
 					{
-						arrayAccessor = FString::Printf(TEXT("static_cast<%s>(%s[i])"), *HLABasicTypeToCppType(Representation), *VariableName);
+						rtiEncode += TEXT("            rti1516_2025::OctetPair pair (\n")
+							TEXT("                static_cast<rti1516_2025::Octet>((octetPairVal >> 8) & 0xFF),\n")
+							TEXT("                static_cast<rti1516_2025::Octet>(octetPairVal & 0xFF));\n");
 					}
-					else if (IsOctetPair)
+					else
 					{
-						rtiEncode += FString::Printf(TEXT("            uint16_t octetPairVal = static_cast<uint16_t>(%s);\n"), *arrayAccessor);
-						if (Representation.BigEndian)
-						{
-							rtiEncode += TEXT("            rti1516_2025::OctetPair pair (\n")
-								TEXT("                static_cast<rti1516_2025::Octet>((octetPairVal >> 8) & 0xFF),\n")
-								TEXT("                static_cast<rti1516_2025::Octet>(octetPairVal & 0xFF));\n");
-						}
-						else
-						{
-							rtiEncode += TEXT("            rti1516_2025::OctetPair pair (\n")
-								TEXT("                static_cast<rti1516_2025::Octet>(octetPairVal & 0xFF),\n")
-								TEXT("                static_cast<rti1516_2025::Octet>((octetPairVal >> 8) & 0xFF));\n");
-						}
-
-						arrayAccessor = TEXT("pair");
+						rtiEncode += TEXT("            rti1516_2025::OctetPair pair (\n")
+							TEXT("                static_cast<rti1516_2025::Octet>(octetPairVal & 0xFF),\n")
+							TEXT("                static_cast<rti1516_2025::Octet>((octetPairVal >> 8) & 0xFF));\n");
 					}
 
-					rtiEncode += FString::Printf(TEXT("            auto* entryEnc = Out.Make<%s>(%s);\n"), *ClassName, *arrayAccessor);
-					rtiEncode += (ArrayType.IsVariableArray)
-						? FString::Printf(TEXT("            %s->addElementPointer(entryEnc);\n"), *EncodedFieldName)
-						: FString::Printf(TEXT("            %s->setElementPointer(i, entryEnc);\n"), *EncodedFieldName);
-					rtiEncode += TEXT("        }\n");
+					arrayAccessor = TEXT("pair");
+				}
+
+				rtiEncode += FString::Printf(TEXT("            auto* entryEnc = Out.Make<%s>(%s);\n"), *ClassName, *arrayAccessor);
+				rtiEncode += (ArrayType.IsVariableArray)
+					? FString::Printf(TEXT("            %s->addElementPointer(entryEnc);\n"), *EncodedFieldName)
+					: FString::Printf(TEXT("            %s->setElementPointer(i, entryEnc);\n"), *EncodedFieldName);
+				rtiEncode += TEXT("        }\n");
 			};
 
 		switch (ArrayDataType.GetKind())
@@ -974,11 +975,11 @@ TArray<FString> HLACodeGenerator::TopologicalSortDataTypes(const HLATypeRegistry
 		for (auto& structFieldEntry : structEntry.Value->Fields)
 		{
 			//Struct, array, variant dependencies affect ordering
-			if (const auto& structDependencyEntry = Registry.FixedTypes.Find(structFieldEntry.DataType); structDependencyEntry)
+			if (const auto* structDependencyEntry = Registry.FixedTypes.Find(structFieldEntry.DataType))
 			{
 				deps.Add(structDependencyEntry->Get()->Name);
 			}
-			else if (const auto& arrayDependencyEntry = Registry.ArrayTypes.Find(structFieldEntry.DataType); arrayDependencyEntry)
+			else if (const auto* arrayDependencyEntry = Registry.ArrayTypes.Find(structFieldEntry.DataType))
 			{
 				try
 				{
@@ -1001,7 +1002,7 @@ TArray<FString> HLACodeGenerator::TopologicalSortDataTypes(const HLATypeRegistry
 					UE_LOG(LogHLACodeGen, Error, TEXT("Failed to find data type %s for the array %s in Fixed Record %s."), *arrayDependencyEntry->Get()->DataType, *arrayDependencyEntry->Get()->Name, *structEntry.Key);
 				}
 			}
-			else if (const auto& variantDependencyEntry = Registry.VariantTypes.Find(structFieldEntry.DataType); variantDependencyEntry)
+			else if (const auto* variantDependencyEntry = Registry.VariantTypes.Find(structFieldEntry.DataType))
 			{
 				deps.Add(variantDependencyEntry->Get()->Name);
 			}
@@ -1013,7 +1014,7 @@ TArray<FString> HLACodeGenerator::TopologicalSortDataTypes(const HLATypeRegistry
 	{
 		TSet<FString> deps;
 		//We only want to make structs out of arrays that have array dependencies. TArrays cannot be nested in UE, so structs are needed of them
-		if (const auto& arrayDependencyEntry = Registry.ArrayTypes.Find(arrayEntry.Value->DataType); arrayDependencyEntry)
+		if (const auto* arrayDependencyEntry = Registry.ArrayTypes.Find(arrayEntry.Value->DataType))
 		{
 			deps.Add(arrayDependencyEntry->Get()->Name);
 			dependencies.Add(arrayEntry.Key, deps);
@@ -1026,11 +1027,11 @@ TArray<FString> HLACodeGenerator::TopologicalSortDataTypes(const HLATypeRegistry
 		for (auto& variantAlternativeEntry : variantEntry.Value->Alternatives)
 		{
 			//Struct, array, variant dependencies affect ordering
-			if (const auto& structDependencyEntry = Registry.FixedTypes.Find(variantAlternativeEntry.DataType); structDependencyEntry)
+			if (const auto* structDependencyEntry = Registry.FixedTypes.Find(variantAlternativeEntry.DataType))
 			{
 				deps.Add(structDependencyEntry->Get()->Name);
 			}
-			else if (const auto& arrayDependencyEntry = Registry.ArrayTypes.Find(variantAlternativeEntry.DataType); arrayDependencyEntry)
+			else if (const auto* arrayDependencyEntry = Registry.ArrayTypes.Find(variantAlternativeEntry.DataType))
 			{
 				try
 				{
@@ -1054,7 +1055,7 @@ TArray<FString> HLACodeGenerator::TopologicalSortDataTypes(const HLATypeRegistry
 						*arrayDependencyEntry->Get()->Name, *variantEntry.Key);
 				}
 			}
-			else if (const auto& variantDependencyEntry = Registry.VariantTypes.Find(variantAlternativeEntry.DataType); variantDependencyEntry)
+			else if (const auto* variantDependencyEntry = Registry.VariantTypes.Find(variantAlternativeEntry.DataType))
 			{
 				deps.Add(variantDependencyEntry->Get()->Name);
 			}
@@ -1131,15 +1132,15 @@ void HLACodeGenerator::GenerateFOMCode(const HLATypeRegistry& Registry, const FS
 	TArray<FString> sortedDataTypeNames = TopologicalSortDataTypes(Registry);
 	for (auto& dataTypeName : sortedDataTypeNames)
 	{
-		if (const auto& structEntry = Registry.FixedTypes.Find(dataTypeName); structEntry)
+		if (const auto* structEntry = Registry.FixedTypes.Find(dataTypeName))
 		{
 			structBody += EmitStruct(Registry, *structEntry->Get());
 		}
-		else if (const auto& variantEntry = Registry.VariantTypes.Find(dataTypeName); variantEntry)
+		else if (const auto* variantEntry = Registry.VariantTypes.Find(dataTypeName))
 		{
 			structBody += EmitVariant(Registry, *variantEntry->Get());
 		}
-		else if (const auto& arrayEntry = Registry.ArrayTypes.Find(dataTypeName); arrayEntry)
+		else if (const auto* arrayEntry = Registry.ArrayTypes.Find(dataTypeName))
 		{
 			structBody += EmitArray(Registry, *arrayEntry->Get());
 		}
@@ -1153,59 +1154,23 @@ void HLACodeGenerator::GenerateFOMCode(const HLATypeRegistry& Registry, const FS
 	//Object classes
 	for (auto& objectEntry : Registry.Objects)
 	{
-		//Only create the necessary object classes based on white/black lists
-		if (ShouldSkipObjectClass(disSettings, *objectEntry.Value))
-		{
-			continue;
-		}
-
 		FString header, source;
 
-		FString safeName(objectEntry.Key);
-		safeName = safeName.Replace(TEXT("."), TEXT("_"));
+		FString className = EmitClass(Registry, objectEntry.Key, objectEntry.Value->ParentFullName, objectEntry.Value->DeclaredAttributes, false, header, source);
 
-		//Remove the root from the class name. Would be redundant to include it everywhere since it adds nothing to the uniqueness
-		TArray<FString> removeRoot;
-		safeName.ParseIntoArray(removeRoot, TEXT("_"));
-		if (removeRoot.Num() > 1)
-		{
-			removeRoot.RemoveAt(0);
-			safeName = FString::Join(removeRoot, TEXT("_"));
-		}
-
-		EmitClass(Registry, safeName, objectEntry.Value->Attributes, TEXT("HLAObjectClassData"), TEXT("HLAGenObj_"), TEXT("HLAObjectClassFactory"), TEXT("GetAttribute"), header, source);
-
-		WriteFile(outputDir, FString::Printf(TEXT("HLAGenObj_%s.h"), *safeName), header);
-		WriteFile(outputDir, FString::Printf(TEXT("HLAGenObj_%s.cpp"), *safeName), source);
+		WriteFile(outputDir, FString::Printf(TEXT("%s.h"), *className), header);
+		WriteFile(outputDir, FString::Printf(TEXT("%s.cpp"), *className), source);
 	}
 
 	//Interaction Classes
 	for (auto& interaction : Registry.Interactions)
 	{
-		//Only create the necessary interaction classes based on white/black lists
-		if (ShouldSkipInteractionClass(disSettings, *interaction.Value))
-		{
-			continue;
-		}
-
 		FString header, source;
 
-		FString safeName(interaction.Key);
-		safeName = safeName.Replace(TEXT("."), TEXT("_"));
+		FString className = EmitClass(Registry, interaction.Key, interaction.Value->ParentFullName, interaction.Value->DeclaredParameters, true, header, source);
 
-		//Remove the root from the class name. Would be redundant to include it everywhere since it adds nothing to the uniqueness
-		TArray<FString> removeRoot;
-		safeName.ParseIntoArray(removeRoot, TEXT("_"));
-		if (removeRoot.Num() > 1)
-		{
-			removeRoot.RemoveAt(0);
-			safeName = FString::Join(removeRoot, TEXT("_"));
-		}
-
-		EmitClass(Registry, safeName, interaction.Value->Parameters, TEXT("HLAInteractionData"), TEXT("HLAGenInt_"), TEXT("HLAInteractionFactory"), TEXT("GetParameter"), header, source);
-
-		WriteFile(outputDir, FString::Printf(TEXT("HLAGenInt_%s.h"), *safeName), header);
-		WriteFile(outputDir, FString::Printf(TEXT("HLAGenInt_%s.cpp"), *safeName), source);
+		WriteFile(outputDir, FString::Printf(TEXT("%s.h"), *className), header);
+		WriteFile(outputDir, FString::Printf(TEXT("%s.cpp"), *className), source);
 	}
 
 	//Write meta file for stale detection
@@ -1312,37 +1277,11 @@ FString HLACodeGenerator::SanitizePascal(const FString& RawName) const
 	return result.IsEmpty() ? TEXT("Unknown") : result;
 }
 
-bool HLACodeGenerator::ShouldSkipObjectClass(const UDISPluginSettings* DisSettings, const HLAObject& ObjClass) const
-{
-	switch (DisSettings->ObjectFilter)
-	{
-	case EClassFilter::IgnoreBlacklisted:
-		return (!DisSettings->ObjectClassBlacklist.IsEmpty() && DisSettings->ObjectClassBlacklist.Contains(ObjClass.FullName));
-	case EClassFilter::OnlyWhitelisted:
-		return (!DisSettings->ObjectClassWhitelist.IsEmpty() && !DisSettings->ObjectClassWhitelist.Contains(ObjClass.FullName));
-	default:
-		return false;
-	}
-}
-
-bool HLACodeGenerator::ShouldSkipInteractionClass(const UDISPluginSettings* DisSettings, const HLAInteraction& IntClass) const
-{
-	switch (DisSettings->InteractionFilter)
-	{
-	case EClassFilter::IgnoreBlacklisted:
-		return (!DisSettings->InteractionClassBlacklist.IsEmpty() && DisSettings->InteractionClassBlacklist.Contains(IntClass.FullName));
-	case EClassFilter::OnlyWhitelisted:
-		return (!DisSettings->InteractionClassWhitelist.IsEmpty() && !DisSettings->InteractionClassWhitelist.Contains(IntClass.FullName));
-	default:
-		return false;
-	}
-}
-
-FString HLACodeGenerator::EmitFileHeader(const TArray<FString>& Includes) const
+FString HLACodeGenerator::EmitFileHeader(const TArray<FString>& Includes, bool IncludePragma) const
 {
 	FString Out;
 	Out += TEXT("//Auto-generated by HLACodeGenerator - DO NOT EDIT\n\n");
-	Out += TEXT("#pragma once\n");
+	Out += TEXT("#pragma once\n\n");
 	for (auto& Inc : Includes)
 	{
 		Out += FString::Printf(TEXT("#include \"%s\"\n"), *Inc);
@@ -1610,10 +1549,10 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 	out += (variantEnumType.Representation.BitSize > 8)
 		? FString::Printf(TEXT("    int32 %s{};\n\n"), *cppDiscriminantName)
 		: FString::Printf(TEXT("    EHLA_%s %s{};\n\n"), *sanitizedEnumName, *cppDiscriminantName);
-	
-	operatorOverload += (variantEnumType.Representation.BitSize > 8) 
+
+	operatorOverload += (variantEnumType.Representation.BitSize > 8)
 		? FString::Printf(TEXT("        %s = InValue->AsEnumValue();\n"), *cppDiscriminantName, *sanitizedEnumName)
-		: FString::Printf(TEXT("        %s = static_cast<EHLA_%s>(InValue->AsEnumValue());\n"), *cppDiscriminantName,	*sanitizedEnumName);
+		: FString::Printf(TEXT("        %s = static_cast<EHLA_%s>(InValue->AsEnumValue());\n"), *cppDiscriminantName, *sanitizedEnumName);
 
 	FString formEncodedElement = TEXT("    FHLAEncodedElement FormEncodedElement() const\n")
 		TEXT("    {\n")
@@ -1736,19 +1675,57 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 }
 
 template <typename Map>
-void HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FString& FOMClassName, const Map& FieldData,
-	const FString& ParentClassName, const FString& GeneratedPrefix, const FString& FactoryClassName, const FString& AccessorFunctionName, FString& OutHeader, FString& OutSource) const
+FString HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FString& FOMFullName, const FString& ParentFOMFullName, const Map& FieldData, bool IsInteraction, FString& OutHeader, FString& OutSource) const
 {
-	FString pascalName = SanitizePascal(FOMClassName);
-	FString generatedClassName = (GeneratedPrefix + pascalName);
+	FString splitNameResult;
+	FString safeClassName = FOMFullName.Replace(TEXT("."), TEXT("_"));
+	//Remove the root from the class name. Would be redundant to include it everywhere since it adds nothing to the uniqueness
+	if (safeClassName.Split(TEXT("_"), nullptr, &splitNameResult))
+	{
+		safeClassName = splitNameResult;
+	}
+
+	safeClassName = (IsInteraction)
+		? FString::Printf(TEXT("HLAGenInt_%s"), *safeClassName)
+		: FString::Printf(TEXT("HLAGenObj_%s"), *safeClassName);
+	safeClassName = SanitizePascal(safeClassName);
+
+	//Give the class the appropriate parent class for inheritance
+	FString parentClassName = (IsInteraction)
+		? TEXT("HLAInteractionData")
+		: TEXT("HLAObjectClassData");
+	FString parentClassInclude = (IsInteraction)
+		? TEXT("HLA/HLAInteractionData.h")
+		: TEXT("HLA/HLAObjectClassData.h");
+	//Remove the root from the class name. If only the root exists, use the base class data
+	if (ParentFOMFullName.Split(TEXT("."), nullptr, &splitNameResult))
+	{
+		splitNameResult = splitNameResult.Replace(TEXT("."), TEXT("_"));
+
+		parentClassName = (IsInteraction)
+			? FString::Printf(TEXT("HLAGenInt_%s"), *splitNameResult)
+			: FString::Printf(TEXT("HLAGenObj_%s"), *splitNameResult);
+		parentClassInclude = FString::Printf(TEXT("%s.h"), *parentClassName);
+	}
+
+	FString factoryClassName = (IsInteraction)
+		? TEXT("HLAInteractionFactory")
+		: TEXT("HLAObjectClassFactory");
+
+	FString accessorFunctionName = (IsInteraction)
+		? TEXT("GetParameter")
+		: TEXT("GetAttribute");
 
 	//Header file header
-	OutHeader = EmitFileHeader({ TEXT("CoreMinimal.h"), FString::Printf(TEXT("HLA/%s.h"), *ParentClassName), TEXT("HLAGen_Structs.h"), FString::Printf(TEXT("%s.generated.h"), *generatedClassName) });
-	OutHeader += FString::Printf(TEXT("//HLA Object Class: %s\n"), *FOMClassName);
+	OutHeader = EmitFileHeader({ TEXT("CoreMinimal.h"), parentClassInclude, TEXT("HLAGen_Structs.h"), FString::Printf(TEXT("%s.generated.h"), *safeClassName) });
+	OutHeader += (IsInteraction)
+		? FString::Printf(TEXT("//HLA Interaction Class: %s\n"), *FOMFullName)
+		: FString::Printf(TEXT("//HLA Object Class: %s\n"), *FOMFullName);
 
 	OutHeader += TEXT("UCLASS(BlueprintType)\n");
-	OutHeader += FString::Printf(TEXT("class U%s : public U%s\n{\n"), *generatedClassName, *ParentClassName);
-	OutHeader += TEXT("    GENERATED_BODY()\npublic:\n\n");
+	OutHeader += FString::Printf(TEXT("class U%s : public U%s\n{\n"), *safeClassName, *parentClassName);
+	OutHeader += TEXT("    GENERATED_BODY()\npublic:\n");
+	OutHeader += FString::Printf(TEXT("    U%s();\n\n"), *safeClassName);
 
 	for (auto& entry : FieldData)
 	{
@@ -1764,7 +1741,7 @@ void HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FString&
 		}
 		catch (std::runtime_error ex)
 		{
-			UE_LOG(LogHLACodeGen, Error, TEXT("Failed to find data type %s for class %s in given FOM XML."), *entry.Value.DataType, *FOMClassName);
+			UE_LOG(LogHLACodeGen, Error, TEXT("Failed to find data type %s for class %s in given FOM XML."), *entry.Value.DataType, *FOMFullName);
 		}
 	}
 
@@ -1772,16 +1749,21 @@ void HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FString&
 		TEXT("    virtual void PostDecode() override;\n};\n");
 
 	//Source file header
-	OutSource += EmitFileHeader({ FString::Printf(TEXT("%s.h"), *generatedClassName), TEXT("HLA/HLAValue.h"), FString::Printf(TEXT("HLA/%s.h"), *FactoryClassName) });
+	OutSource += EmitFileHeader({ FString::Printf(TEXT("%s.h"), *safeClassName), TEXT("HLA/HLAValue.h"), FString::Printf(TEXT("HLA/%s.h"), *factoryClassName) }, false);
+
+	//Constructor
+	OutSource += FString::Printf(TEXT("U%s::U%s()\n{\n"), *safeClassName, *safeClassName);
+	OutSource += FString::Printf(TEXT("    FomClassName = TEXT(\"%s\");\n"), *FOMFullName);
+	OutSource += TEXT("}\n\n");
 
 	//PostDecode implementation
-	OutSource += FString::Printf(TEXT("void U%s::PostDecode()\n{\n"), *generatedClassName);
+	OutSource += FString::Printf(TEXT("void U%s::PostDecode()\n{\n"), *safeClassName);
 	for (auto& entry : FieldData)
 	{
 		try
 		{
 			const HLABaseType& fieldBaseType = Registry.FindDataType(entry.Value.DataType);
-			EmitPostDecodeField(Registry, AccessorFunctionName, entry.Key, fieldBaseType, OutSource);
+			EmitPostDecodeField(Registry, accessorFunctionName, entry.Key, fieldBaseType, OutSource);
 		}
 		catch (std::runtime_error ex)
 		{
@@ -1800,7 +1782,9 @@ void HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FString&
 		TEXT("                &U%s::StaticClass);\n") //Reference to the function to avoid calling it before the engine is ready
 		TEXT("        }\n    };\n")
 		TEXT("    static FAutoRegister_%s GAutoRegister_%s;\n}\n"),
-		*pascalName, *pascalName, *FactoryClassName, *FOMClassName, *generatedClassName, *pascalName, *pascalName);
+		*safeClassName, *safeClassName, *factoryClassName, *FOMFullName, *safeClassName, *safeClassName, *safeClassName);
+
+	return safeClassName;
 }
 
 void HLACodeGenerator::EmitPostDecodeField(const HLATypeRegistry& Registry, const FString& AccessorFunctionName, const FString& FieldName, const HLABaseType& FieldBaseType, FString& Out) const

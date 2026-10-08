@@ -1,10 +1,8 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 #include "DISEditorStyle.h"
-#include "DISEditor.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Styling/SlateStyleRegistry.h"
-#include "Slate/SlateGameResources.h"
 #include "Interfaces/IPluginManager.h"
 
 TSharedPtr< FSlateStyleSet > FDISEditorStyle::StyleInstance = NULL;

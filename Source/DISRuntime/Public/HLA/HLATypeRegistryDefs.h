@@ -2,9 +2,8 @@
 
 #pragma once
 
+#include "CoreMinimal.h"
 #include <functional>
-#include <unordered_map>
-
 #include "HLADataElementValue.h"
 #include "RTI/encoding/DataElement.h"
 
@@ -52,11 +51,12 @@ struct HLAObjectAttribute
 
 struct HLAObject
 {
+	FString ParentFullName;
 	FString FullName;
 	FString Name;
 	bool IsShared;
 
-	TMap<FString, HLAObjectAttribute> Attributes;
+	TMap<FString, HLAObjectAttribute> DeclaredAttributes;
 };
 
 struct HLAInteractionParameter
@@ -67,11 +67,12 @@ struct HLAInteractionParameter
 
 struct HLAInteraction
 {
+	FString ParentFullName;
 	FString FullName;
 	FString Name;
 	bool IsShared;
 
-	TMap<FString, HLAInteractionParameter> Parameters;
+	TMap<FString, HLAInteractionParameter> DeclaredParameters;
 };
 
 struct HLAFixedField

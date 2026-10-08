@@ -51,6 +51,7 @@ public:
 	void Initialize(FSubsystemCollectionBase& Collection) override;
 	void Deinitialize() override;
 	void OnWorldBeginPlay(UWorld& InWorld) override;
+	void OnWorldEndPlay(UWorld& InWorld) override;
 	// End USubsystem
 
 	void Tick(float DeltaTime);

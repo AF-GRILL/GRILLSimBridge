@@ -3,8 +3,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "DIS/EnumsAndStructs/DISEnumsAndStructs.h"
-#include "DIS/PDUMasterInclude.h"
 #include "HLA/HLAEnumsAndStructs.h"
 #include "GameFramework/Info.h"
 #include "UDPSubsystem.h"
@@ -100,6 +98,7 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	//Whether or not to auto connect receive sockets
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|DIS|Networking")

@@ -2,8 +2,6 @@
 
 #pragma once
 
-#include <string>
-
 #include "CoreMinimal.h"
 #include "HLATypeRegistryDefs.h"
 
@@ -17,6 +15,8 @@ public:
 	~HLATypeRegistry();
 
 	const HLABaseType& FindDataType(const FString& DataTypeToFind) const;
+	const HLAObjectAttribute* FindObjectAttribute(const FString& ObjectName, const FString& AttributeName) const;
+	const HLAInteractionParameter* FindInteractionParameter(const FString& InteractionName, const FString& ParameterName) const;
 	void ClearAllTypes();
 
 	TMap<FString, TSharedPtr<HLAObject>> Objects;

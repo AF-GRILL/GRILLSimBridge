@@ -50,13 +50,13 @@ public:
 
 	rti1516_2025::VariableLengthData Encode() const
 	{
-		check(Root != nullptr);
+		check(Root);
 		return Root->encode();
 	}
 
 	void Decode(rti1516_2025::VariableLengthData Data) const
 	{
-		check(Root != nullptr);
+		check(Root);
 		Root->decode(Data);
 	}
 };

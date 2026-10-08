@@ -2,13 +2,11 @@
 
 #pragma once
 
-#include <RTI/TypeDefs.h>
-
 #include "CoreMinimal.h"
-#include "DISRuntime.h"
+#include <RTI/TypeDefs.h>
 #include "HLATypeRegistryDefs.h"
 #include "HLAMapHandleHashing.h"
-#include "HLAEnumsAndStructs.h"
+#include "HLA/HLASubscriptionMappings.h"
 #include "HLAFederateSubsystem.generated.h"
 
 //Forward declarations
@@ -16,25 +14,28 @@ class UHLARTISubsystem;
 class HLAFomManager;
 class HLATypeDecoder;
 class UHLAValue;
+class UHLAObjectClassData;
+class UHLAInteractionData;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogFederateSubsystem, Log, All);
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedInteraction, FInteractionData, InteractionData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedInteraction, UHLAInteractionData*, InteractionReceived);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FObjectDiscovered, UHLAObjectClassData*, DiscoveredObject);
 
 USTRUCT()
 struct FInitialHLAConditions
 {
 	GENERATED_BODY()
 
-	TSharedPtr<rti1516_2025::ObjectInstanceHandle> HlaObjectInstanceHandle;
-
 	UPROPERTY()
 	bool SpawnedFromNetwork = false;
 
+	TWeakObjectPtr<UHLAObjectClassData> ObjectClassData;
+
 	FInitialHLAConditions() = default;
 
-	FInitialHLAConditions(const TSharedPtr<rti1516_2025::ObjectInstanceHandle>& InHandle, bool bInSpawnedFromNetwork)
-		: HlaObjectInstanceHandle(InHandle), SpawnedFromNetwork(bInSpawnedFromNetwork) {}
+	FInitialHLAConditions(bool bInSpawnedFromNetwork, TWeakObjectPtr<UHLAObjectClassData> InObjectClassData)
+		: SpawnedFromNetwork(bInSpawnedFromNetwork), ObjectClassData(InObjectClassData){}
 };
 
 class FHLAGameThreadQueue
@@ -72,6 +73,7 @@ public:
 	void Initialize(FSubsystemCollectionBase& Collection) override;
 	void Deinitialize() override;
 	void OnWorldBeginPlay(UWorld& InWorld) override;
+	void OnWorldEndPlay(UWorld& InWorld) override;
 	// End USubsystem/**
 
 	void Tick(float DeltaTime);
@@ -82,45 +84,47 @@ public:
 	 */
 	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Federate Subsystem")
 	FReceivedInteraction OnReceivedInteraction;
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Federate Subsystem")
+	FObjectDiscovered OnObjectDiscovered;
 
 	TSharedRef<FHLAGameThreadQueue> GetWorkQueue() const { return WorkQueue; }
 
 	void RtiConnectionLost(FString ErrorMessage);
 	void FederateResigned(FString ResignationReason);
-	void AddObjectHandleActorMapping(FString RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor, TArray<FString> AttributesToSubscribeTo);
-	void AddInteractionParameterMapping(FString InteractionClassName, TArray<FString> ParametersToHandle);
-	void HandleAttributeUpdate(const rti1516_2025::ObjectInstanceHandle& ObjectToUpdate, const rti1516_2025::AttributeHandle& AttributeToUpdate, const rti1516_2025::VariableLengthData& UpdatedValue);
+	void AddAndSubscribeToObjectClass(FHLAObjectSubscription ObjectToSubscribeTo);
+	void AddAndSubscribeToInteractionClass(FHLAInteractionSubscription InteractionToSubscribeTo);
 	void HandleAttributeUpdates(const rti1516_2025::ObjectInstanceHandle& ObjectToUpdate, const rti1516_2025::AttributeHandleValueMap& attributeValues);
 	void ProvideAttributeValueUpdate(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes);
 	void ReceiveInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 	void ReceiveDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
-	void SpawnNewHLAEntity(const rti1516_2025::ObjectInstanceHandle& NewObjectInstance, const rti1516_2025::ObjectClassHandle& ObjectClass, FString ObjectInstanceName);
-	bool AddHLAEntityToMap(const rti1516_2025::ObjectInstanceHandle& NewObjectInstanceHandle, AActor* NewActor, FString NewObjectInstanceName);
+	void HandleNewHLAEntity(const rti1516_2025::ObjectInstanceHandle& NewObjectInstance, const rti1516_2025::ObjectClassHandle& ObjectClass, FString ObjectInstanceName);
 	void RemoveObjectInstance(const rti1516_2025::ObjectInstanceHandle& ObjectInstanceToRemove);
-	bool RemoveHLAEntityFromMap(const rti1516_2025::ObjectInstanceHandle& ObjectInstanceToRemove);
+	UHLAObjectClassData* CreateObjectData(const rti1516_2025::ObjectInstanceHandle& NewObjectInstance, const rti1516_2025::ObjectClassHandle& ClassHandle, const FString& InstanceName);
+	UHLAInteractionData* CreateInteractionData(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 
 	TMap<AActor*, FInitialHLAConditions> InitialEntityConditions;
-
-	TMap<rti1516_2025::ObjectClassHandle, TSoftClassPtr<AActor>> ObjectHandleClassMap;
-	TMap<rti1516_2025::ObjectInstanceHandle, AActor*> ObjectInstanceActorMap;
-	bool FederateConnected = false;
-
-protected:
-	UFUNCTION()
-	void HandleOnHLAEntityDestroyed(AActor* DestroyedActor);
 
 private:
 	UFUNCTION()
 	void HandleFederationExecutionUpdated(bool InFederationExecution, FString FederateNameUsed);
+	void ClearObjectClassDataMap();
+	void SpawnNewHLAObject(UHLAObjectClassData* ObjectClassData);
 
-	void ClearObjectInstanceActors();
+	void DecodeInteractionParameters(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues, UHLAInteractionData& InteractionDataClass);
 
-	TMap<FString, UHLAValue*> DecodeInteractionParameters(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
-
+	TMap<rti1516_2025::ObjectClassHandle, TSoftClassPtr<AActor>> ObjectHandleClassMap;
+	TMap<rti1516_2025::ObjectInstanceHandle, TObjectPtr<UHLAObjectClassData>> ObjectInstanceClassDataMap;
 	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandleSet> ObjectAttributeHandleSetMap;
 	TMap<TPair<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandle>, HLAObjectAttribute> AttributeHandleMap;
-	TMap<rti1516_2025::InteractionClassHandle, HLAInteraction> InteractionHandleMap;
+	TMap<rti1516_2025::ObjectClassHandle, UClass*> ObjectHandleUClassMap;
+
+	TSet<rti1516_2025::InteractionClassHandle> SubscribedInteractionHandleSet;
 	TMap<TPair<rti1516_2025::InteractionClassHandle, rti1516_2025::ParameterHandle>, HLAInteractionParameter> ParameterHandleMap;
+	TMap<rti1516_2025::InteractionClassHandle, UClass*> InteractionHandleUClassMap;
+
+	//A TSet that tracks the UHLAObjectClassData objects for garbage collection
+	UPROPERTY()
+	TSet<TObjectPtr<UHLAObjectClassData>> ObjectInstanceClassDataSet;
 
 	UWorld* WorldRef;
 	UHLARTISubsystem* RtiSubsystem;

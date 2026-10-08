@@ -4,11 +4,10 @@
 #include "DISRuntime.h"
 #include "HLA/HLARTISubsystem.h"
 #include "HLA/HLAFederateSubsystem.h"
-#include "HLA/HLABridge.h"
+#include "HLA/HLAObjectClassData.h"
 #include "HLA/HLATypeEncoder.h"
 
 #include "Kismet/GameplayStatics.h"
-#include "StructUtils/InstancedStruct.h"
 
 #include <RTI/Typedefs.h>
 
@@ -21,7 +20,8 @@ UHLASendComponent::UHLASendComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
 }
-
+//TODO: Allow interactions and directed interactions to be published/sent
+//TODO: Allow objects that are just data classes and not represented by an actor to be published/sent
 void UHLASendComponent::UpdateAttributeValues(TArray<FAttributeData> AttributesToUpdate)
 {
 	AttributeHandleValueMap attributeValuesToSend;
@@ -30,7 +30,7 @@ void UHLASendComponent::UpdateAttributeValues(TArray<FAttributeData> AttributesT
 	for (auto& attribute : AttributesToUpdate)
 	{
 		//Make sure this is an attribute that the component was configured to emit
-		if (const auto& handle = AttributeNameToHandleMap.Find(attribute.AttributeName); handle != nullptr)
+		if (const auto* handle = AttributeNameToHandleMap.Find(attribute.AttributeName))
 		{
 			//Convert to VariableLengthData and add to emissions
 			VariableLengthData newData = HLATypeEncoder::FindAndEncodeDataType(registry, attribute.AttributeDataType, *attribute.AttributeData);
@@ -51,9 +51,9 @@ void UHLASendComponent::UpdateAttributeValues(TArray<FAttributeData> AttributesT
 	}
 
 	VariableLengthData userTag;
-	if (HlaObjectInstanceHandle.IsValid() && HlaObjectInstanceHandle->isValid())
+	if (HlaObjectData && HlaObjectData->HlaObjectInstanceHandle.IsValid() && HlaObjectData->HlaObjectInstanceHandle->isValid())
 	{
-		RtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
+		RtiSubsystem->UpdateAttributeValues(*HlaObjectData->HlaObjectInstanceHandle, attributeValuesToSend, userTag);
 	}
 	else
 	{
@@ -71,11 +71,11 @@ void UHLASendComponent::ProvideAttributeValueUpdates(const AttributeHandleSet& A
 			attributeValuesToSend[attribute] = *handleData;
 		}
 	}
-
-	VariableLengthData userTag;
-	if (HlaObjectInstanceHandle.IsValid() && HlaObjectInstanceHandle->isValid())
+	
+	if (HlaObjectData && HlaObjectData->HlaObjectInstanceHandle.IsValid() && HlaObjectData->HlaObjectInstanceHandle->isValid())
 	{
-		RtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
+		VariableLengthData userTag;
+		RtiSubsystem->UpdateAttributeValues(*HlaObjectData->HlaObjectInstanceHandle, attributeValuesToSend, userTag);
 	}
 	else
 	{
@@ -105,13 +105,23 @@ void UHLASendComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 
 void UHLASendComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	if (HlaObjectInstanceHandle.IsValid() && HlaObjectInstanceHandle->isValid())
+	Super::EndPlay(EndPlayReason);
+
+	if (RtiSubsystem)
 	{
-		VariableLengthData tag;
-		RtiSubsystem->DeleteObjectInstance(*HlaObjectInstanceHandle, tag);
+		RtiSubsystem->OnFederationExecutionUpdated.RemoveDynamic(this, &UHLASendComponent::HandleFederationExecutionUpdated);
+
+		if (HlaObjectData && HlaObjectData->HlaObjectInstanceHandle.IsValid() && HlaObjectData->HlaObjectInstanceHandle->isValid())
+		{
+			VariableLengthData tag;
+			RtiSubsystem->DeleteObjectInstance(*HlaObjectData->HlaObjectInstanceHandle, tag);
+		}
 	}
 
-	Super::EndPlay(EndPlayReason);
+	if (HlaObjectData)
+	{
+		HlaObjectData->OnProvideAttributeValueUpdate.RemoveAll(this);
+	}
 }
 
 void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecution, FString FederateNameUsed)
@@ -142,15 +152,20 @@ void UHLASendComponent::HandleFederationExecutionUpdated(bool InFederationExecut
 
 		RtiSubsystem->PublishObjectClassAttributes(objectHandle, attributeHandlesSet);
 
-		HlaObjectInstanceHandle = MakeUnique<ObjectInstanceHandle>(RtiSubsystem->RegisterObjectInstance(objectHandle));
+		ObjectInstanceHandle instanceHandle = RtiSubsystem->RegisterObjectInstance(objectHandle);
 
 		//Register the sender as a Federate object
-		GetWorld()->GetSubsystem<UHLAFederateSubsystem>()->ObjectInstanceActorMap.Add(*HlaObjectInstanceHandle, GetOwner());
+		HlaObjectData = GetWorld()->GetSubsystem<UHLAFederateSubsystem>()->CreateObjectData(instanceHandle, objectHandle, RtiSubsystem->GetObjectInstanceName(instanceHandle));
+
+		if (HlaObjectData)
+		{
+			HlaObjectData->OnProvideAttributeValueUpdate.AddUObject(this, &UHLASendComponent::ProvideAttributeValueUpdates);
+		}
 
 		OnFederationJoined.Broadcast();
 	}
 	else
 	{
-		HlaObjectInstanceHandle = MakeUnique<ObjectInstanceHandle>();
+		HlaObjectData = nullptr;
 	}
 }

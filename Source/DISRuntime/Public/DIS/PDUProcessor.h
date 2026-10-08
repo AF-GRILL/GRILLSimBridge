@@ -2,9 +2,8 @@
 
 #pragma once
 
-#include "EnumsAndStructs/DISEnumsAndStructs.h"
-
 #include "CoreMinimal.h"
+#include "EnumsAndStructs/DISEnumsAndStructs.h"
 #include "PDUMasterInclude.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "PDUProcessor.generated.h"

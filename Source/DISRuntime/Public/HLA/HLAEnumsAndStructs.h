@@ -2,10 +2,9 @@
 
 #pragma once
 
-#include <RTI/RtiConfiguration.h>
-
 #include "CoreMinimal.h"
 #include "HLAValue.h"
+#include <RTI/RtiConfiguration.h>
 #include "HLAEnumsAndStructs.generated.h"
 
 USTRUCT(BlueprintType)

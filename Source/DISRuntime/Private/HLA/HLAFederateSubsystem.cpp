@@ -1,14 +1,15 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 #include "HLA/HLAFederateSubsystem.h"
+#include "DISRuntime.h"
 #include "HLA/HLAReceiveComponent.h"
-#include "HLA/HLASendComponent.h"
 #include "HLA/HLAInterface.h"
 #include "HLA/HLARTISubsystem.h"
 #include "HLA/HLAFomManager.h"
 #include "HLA/HLATypeDecoder.h"
-#include "HLA/HLASubscriptionMappings.h"
 #include "HLA/HLAValue.h"
+#include "HLA/HLAObjectClassData.h"
+#include "HLA/HLAInteractionData.h"
 #include "DistributedGameManager.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -46,6 +47,16 @@ void UHLAFederateSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 }
 
+void UHLAFederateSubsystem::OnWorldEndPlay(UWorld& InWorld)
+{
+	Super::OnWorldEndPlay(InWorld);
+
+	if (RtiSubsystem)
+	{
+		RtiSubsystem->OnFederationExecutionUpdated.RemoveDynamic(this, &UHLAFederateSubsystem::HandleFederationExecutionUpdated);
+	}
+}
+
 void UHLAFederateSubsystem::Tick(float DeltaTime)
 {
 	WorkQueue->Drain(0.002);
@@ -67,32 +78,59 @@ void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationEx
 {
 	if (InFederationExecution)
 	{
-		if (ObjectHandleClassMap.IsEmpty())
+		if (ObjectHandleUClassMap.IsEmpty())
 		{
-			ADistributedGameManager* DistributedGameManager = ADistributedGameManager::GetDistributedGameManager(Cast<UObject>(WorldRef));
-			if (DistributedGameManager)
+			for (const auto& Pair : UHLAObjectClassFactory::Get().GetClassRegistry())
 			{
-				UHLASubscriptionMappings* hlaSubscriptions = DistributedGameManager->HLASubscriptionMappings;
-				if (hlaSubscriptions)
+				ObjectClassHandle Handle = RtiSubsystem->GetObjectClassHandle(Pair.Key);
+				if (Handle.isValid())
+				{
+					ObjectHandleUClassMap.Add(Handle, Pair.Value);
+				}
+			}
+		}
+
+		if (InteractionHandleUClassMap.IsEmpty())
+		{
+			for (const auto& Pair : UHLAInteractionFactory::Get().GetClassRegistry())
+			{
+				InteractionClassHandle Handle = RtiSubsystem->GetInteractionClassHandle(Pair.Key);
+				if (Handle.isValid())
+				{
+					InteractionHandleUClassMap.Add(Handle, Pair.Value);
+				}
+			}
+		}
+
+		ADistributedGameManager* DistributedGameManager = ADistributedGameManager::GetDistributedGameManager(Cast<UObject>(WorldRef));
+		if (DistributedGameManager)
+		{
+			UHLASubscriptionMappings* hlaSubscriptions = DistributedGameManager->HLASubscriptionMappings;
+			if (hlaSubscriptions)
+			{
+				if (ObjectHandleClassMap.IsEmpty())
 				{
 					for (const FHLAObjectSubscription& hlaObjectSubscription : hlaSubscriptions->HLAObjectSubscriptions)
 					{
-						AddObjectHandleActorMapping(hlaObjectSubscription.ObjectClassName, hlaObjectSubscription.HLAObject, hlaObjectSubscription.AttributesToSubscribeTo);
-					}
-					for (const FHLAInteractionSubscription& hlaInteractionSubscription : hlaSubscriptions->HLAInteractionSubscriptions)
-					{
-						AddInteractionParameterMapping(hlaInteractionSubscription.InteractionClassName, hlaInteractionSubscription.ParametersToHandle);
+						AddAndSubscribeToObjectClass(hlaObjectSubscription);
 					}
 				}
-				else
+				if (SubscribedInteractionHandleSet.IsEmpty())
 				{
-					UE_LOG(LogFederateSubsystem, Error, TEXT("No HLA Object Handle Mapping has been set within the Distributed Game Manager actor!"));
+					for (const FHLAInteractionSubscription& hlaInteractionSubscription : hlaSubscriptions->HLAInteractionSubscriptions)
+					{
+						AddAndSubscribeToInteractionClass(hlaInteractionSubscription);
+					}
 				}
 			}
 			else
 			{
-				UE_LOG(LogFederateSubsystem, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
+				UE_LOG(LogFederateSubsystem, Error, TEXT("No HLA Object Handle Mapping has been set within the Distributed Game Manager actor!"));
 			}
+		}
+		else
+		{
+			UE_LOG(LogFederateSubsystem, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
 		}
 	}
 	else
@@ -100,30 +138,31 @@ void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationEx
 		ObjectHandleClassMap.Empty();
 		ObjectAttributeHandleSetMap.Empty();
 		AttributeHandleMap.Empty();
-		InteractionHandleMap.Empty();
+		ObjectHandleUClassMap.Empty();
+
+		SubscribedInteractionHandleSet.Empty();
 		ParameterHandleMap.Empty();
-		ClearObjectInstanceActors();
+		InteractionHandleUClassMap.Empty();
+		//Clear the whole map. Send actors get readded when a federation execution is rejoined.
+		ClearObjectClassDataMap();
 	}
 }
 
-void UHLAFederateSubsystem::ClearObjectInstanceActors()
+void UHLAFederateSubsystem::ClearObjectClassDataMap()
 {
-	for (auto pair : ObjectInstanceActorMap)
+	TArray<TObjectPtr<UHLAObjectClassData>> Instances = ObjectInstanceClassDataSet.Array();
+	ObjectInstanceClassDataMap.Empty();
+	ObjectInstanceClassDataSet.Empty();
+	for (UHLAObjectClassData* Data : Instances)
 	{
-		//Only destroy HLA entities that were received
-		if (pair.Value && IHLAInterface::Execute_GetActorHLAReceiveComponent(pair.Value))
+		if (Data)
 		{
-			pair.Value->OnDestroyed.RemoveDynamic(this, &UHLAFederateSubsystem::HandleOnHLAEntityDestroyed);
-
-			pair.Value->Destroy();
+			Data->OnObjectRemoved.Broadcast();
 		}
 	}
-
-	//Clear the whole map. Send actors get readded when a federation execution is rejoined.
-	ObjectInstanceActorMap.Empty();
 }
 
-void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassName, TSoftClassPtr<AActor> AssociatedActor, TArray<FString> AttributesToSubscribeTo)
+void UHLAFederateSubsystem::AddAndSubscribeToObjectClass(FHLAObjectSubscription ObjectToSubscribeTo)
 {
 	if (!FomManager)
 	{
@@ -131,209 +170,201 @@ void UHLAFederateSubsystem::AddObjectHandleActorMapping(FString RtiObjectClassNa
 		return;
 	}
 
-	ObjectClassHandle objectHandle = RtiSubsystem->GetObjectClassHandle(RtiObjectClassName);
+	ObjectClassHandle objectHandle = RtiSubsystem->GetObjectClassHandle(ObjectToSubscribeTo.ObjectClassName);
 	if (!objectHandle.isValid())
 	{
 		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle was not found. Actor mapping was not added."));
 		return;
 	}
 
-	//Try to find the existing actor, and overwrite if necessary
-	TSoftClassPtr<AActor>* existingSoftClassReference = ObjectHandleClassMap.Find(objectHandle);
-
-	if (existingSoftClassReference != nullptr && *existingSoftClassReference != nullptr)
+	//Don't allow duplicates
+	if (ObjectHandleClassMap.Contains(objectHandle))
 	{
-		UE_LOG(LogFederateSubsystem, Warning, TEXT("An object handle mapping already exists for %s and is currently linked to %s. This object handle will now point to: %s"),
-			*RtiObjectClassName, *existingSoftClassReference->GetAssetName(), *AssociatedActor.GetAssetName());
+		UE_LOG(LogFederateSubsystem, Warning, TEXT("Object %s is already subscribed to. The duplicate subscription entry for %s in the HLA Subscription Mappings file was ignored."),
+			*ObjectToSubscribeTo.ObjectClassName, *ObjectToSubscribeTo.FriendlyName);
+		return;
 	}
 
-	ObjectHandleClassMap.Add(objectHandle, AssociatedActor);
-
 	//Load object info from the registry
-	auto objectRegistryEntry = FomManager->GetRegistry().Objects.Find(*RtiObjectClassName);
-
-	//Get all attribute handles that need subscribed to
-	AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
-	for (const FString& attributeName : AttributesToSubscribeTo)
+	if (FomManager->GetRegistry().Objects.Contains(*ObjectToSubscribeTo.ObjectClassName))
 	{
-		AttributeHandle newAttributeHandle = RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
-		if (!newAttributeHandle.isValid())
+		//Notify user if Actor SoftClassPtr was left null. May be on purpose if data only is desired
+		if (ObjectToSubscribeTo.HLAObject.IsNull())
 		{
-			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Attribute %s for object %s was not subscribed to! Skipping..."), *attributeName, *RtiObjectClassName);
-			continue;
+			UE_LOG(LogFederateSubsystem, Warning, TEXT("%s is subscribed without an Actor class, so discovered instances will be data-only and no Actor will spawn."), *ObjectToSubscribeTo.ObjectClassName);
 		}
 
-		attributeHandlesSet.insert(newAttributeHandle);
-
-		//Look up attribute in registry and store in map for future decoding 
-		if (objectRegistryEntry)
+		AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
+		//Get all attribute handles that need subscribed to
+		for (const FString& attributeName : ObjectToSubscribeTo.AttributesToSubscribeTo)
 		{
-			if (const auto& attributeRegistryEntry = objectRegistryEntry->Get()->Attributes.Find(*attributeName); attributeRegistryEntry)
+			AttributeHandle newAttributeHandle = RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
+			if (!newAttributeHandle.isValid())
+			{
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to get a valid handle for attribute %s of object %s from the RTI. Attribute not subscribed to."), *attributeName, *ObjectToSubscribeTo.ObjectClassName);
+				continue;
+			}
+
+			attributeHandlesSet.insert(newAttributeHandle);
+
+			//Look up attribute in registry and store in map for future decoding 
+			if (const HLAObjectAttribute* attributeRegistryEntry = FomManager->GetRegistry().FindObjectAttribute(ObjectToSubscribeTo.ObjectClassName, attributeName))
 			{
 				TPair<ObjectClassHandle, AttributeHandle> attributePair(objectHandle, newAttributeHandle);
 				AttributeHandleMap.Add(attributePair, *attributeRegistryEntry);
 			}
+			else
+			{
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find %s as an attribute of the object %s in the registry. Attribute not subscribed to."), *attributeName, *ObjectToSubscribeTo.ObjectClassName);
+			}
 		}
+
+		ObjectHandleClassMap.Add(objectHandle, ObjectToSubscribeTo.HLAObject);
+		ObjectAttributeHandleSetMap.Add(objectHandle, attributeHandlesSet);
+
+		//Subscribe to object attributes
+		RtiSubsystem->SubscribeObjectClassAttributes(objectHandle, attributeHandlesSet);
 	}
-
-	ObjectAttributeHandleSetMap.Add(objectHandle, attributeHandlesSet);
-
-	//Subscribe to object attributes
-	RtiSubsystem->SubscribeObjectClassAttributes(objectHandle, attributeHandlesSet);
+	else
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find object %s in the registry. The object and its attributes were not subscribed to."), *ObjectToSubscribeTo.ObjectClassName);
+	}
 }
 
-void UHLAFederateSubsystem::AddInteractionParameterMapping(FString InteractionClassName, TArray<FString> ParametersToSubscribeTo)
+void UHLAFederateSubsystem::AddAndSubscribeToInteractionClass(FHLAInteractionSubscription InteractionToSubscribeTo)
 {
 	if (!FomManager)
 	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM Manager was not properly initialized. Interaction mapping was not added."));
+		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM Manager was not properly initialized. Interaction parameter mappings were not added."));
 		return;
 	}
 
-	InteractionClassHandle interactionHandle = RtiSubsystem->GetInteractionClassHandle(InteractionClassName);
+	InteractionClassHandle interactionHandle = RtiSubsystem->GetInteractionClassHandle(InteractionToSubscribeTo.InteractionClassName);
 	if (!interactionHandle.isValid())
 	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction Handle was not found. Parameter mappings were not added."));
+		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction Handle was not found in RTI for interaction %s. Interaction parameter mappings were not added."), *InteractionToSubscribeTo.InteractionClassName);
+		return;
+	}
+
+	if (SubscribedInteractionHandleSet.Contains(interactionHandle))
+	{
+		UE_LOG(LogFederateSubsystem, Warning, TEXT("Interaction %s is already subscribed to. The duplicate subscription entry for %s in the HLA Subscription Mappings file was ignored."),
+			*InteractionToSubscribeTo.InteractionClassName, *InteractionToSubscribeTo.FriendlyName);
 		return;
 	}
 
 	//Load interaction info from the registry
-	auto interactionRegistryEntry = FomManager->GetRegistry().Interactions.Find(*InteractionClassName);
-
-	if (interactionRegistryEntry)
+	if (FomManager->GetRegistry().Interactions.Contains(*InteractionToSubscribeTo.InteractionClassName))
 	{
-		InteractionHandleMap.Add(interactionHandle, *interactionRegistryEntry->Get());
-	}
-
-	for (const FString& parameterName : ParametersToSubscribeTo)
-	{
-		ParameterHandle newParameterHandle = RtiSubsystem->GetParameterHandle(interactionHandle, parameterName);
-		if (!newParameterHandle.isValid())
+		for (const FString& parameterName : InteractionToSubscribeTo.ParametersToHandle)
 		{
-			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction parameter %s for interaction %s was not found! Skipping..."), *parameterName, *InteractionClassName);
-			continue;
-		}
+			ParameterHandle newParameterHandle = RtiSubsystem->GetParameterHandle(interactionHandle, parameterName);
+			if (!newParameterHandle.isValid())
+			{
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find a valid handle for parameter %s of interaction %s in the RTI. Mapping not added."), *parameterName, *InteractionToSubscribeTo.InteractionClassName);
+				continue;
+			}
 
-		//Look up interaction parameter in registry and store in map for future decoding 
-		if (interactionRegistryEntry)
-		{
-			if (const auto& parameterRegistryEntry = interactionRegistryEntry->Get()->Parameters.Find(*parameterName); parameterRegistryEntry)
+			//Look up interaction parameter in registry and store in map for future decoding 
+			if (const HLAInteractionParameter* parameterRegistryEntry = FomManager->GetRegistry().FindInteractionParameter(InteractionToSubscribeTo.InteractionClassName, parameterName))
 			{
 				TPair<InteractionClassHandle, ParameterHandle> parameterPair(interactionHandle, newParameterHandle);
 				ParameterHandleMap.Add(parameterPair, *parameterRegistryEntry);
 			}
-		}
-	}
-
-	//Subscribe to interaction class
-	RtiSubsystem->SubscribeInteractionClass(interactionHandle);
-}
-
-void UHLAFederateSubsystem::HandleOnHLAEntityDestroyed(AActor* DestroyedActor)
-{
-	bool anyRemoved = false;
-
-	//Remove the actor from the dis entity mapping
-	UHLAReceiveComponent* HLAComponent = IHLAInterface::Execute_GetActorHLAReceiveComponent(DestroyedActor);
-
-	if (HLAComponent != nullptr && HLAComponent->HlaObjectInstanceHandle.IsValid())
-	{
-		anyRemoved = RemoveHLAEntityFromMap(*HLAComponent->HlaObjectInstanceHandle.Get());
-	}
-
-	if (!anyRemoved)
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to remove %s from the Entity Map!"), *DestroyedActor->GetName());
-	}
-}
-
-void UHLAFederateSubsystem::HandleAttributeUpdate(const ObjectInstanceHandle& ObjectToUpdate, const AttributeHandle& AttributeToUpdate, const VariableLengthData& UpdatedValue)
-{
-	if (const auto& associatedActor = ObjectInstanceActorMap.Find(ObjectToUpdate); associatedActor != nullptr && *associatedActor != nullptr)
-	{
-		//If an actor was found, relay information to the associated component
-		UHLAReceiveComponent* HLAComponent = IHLAInterface::Execute_GetActorHLAReceiveComponent(*associatedActor);
-
-		if (HLAComponent != nullptr)
-		{
-			ObjectClassHandle knownObjectHandle = RtiSubsystem->GetKnownObjectClassHandle(ObjectToUpdate);
-
-			if (!knownObjectHandle.isValid())
-			{
-				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find known object handle for given object instance handle. Skipping attribute update..."))
-					return;
-			}
-
-			TPair<ObjectClassHandle, AttributeHandle> attributePair(knownObjectHandle, AttributeToUpdate);
-			const HLAObjectAttribute& attributeRegistryEntry = AttributeHandleMap.FindRef(attributePair);
-
-			UHLAValue* decodedAttribute = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), attributeRegistryEntry.DataType, UpdatedValue);
-			if (decodedAttribute)
-			{
-				HLAComponent->HandleAttributeUpdate(AttributeToUpdate, attributeRegistryEntry.Name, attributeRegistryEntry.DataType, decodedAttribute);
-			}
 			else
 			{
-				UE_LOG(LogFederateSubsystem, Error, TEXT("Decode of attribute %s failed. Skipping..."), *attributeRegistryEntry.Name);
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find %s as a parameter of the interaction %s in the registry. Mapping not added."), *parameterName, *InteractionToSubscribeTo.InteractionClassName);
 			}
 		}
+
+		SubscribedInteractionHandleSet.Add(interactionHandle);
+
+		//Subscribe to interaction class
+		RtiSubsystem->SubscribeInteractionClass(interactionHandle);
+	}
+	else
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find interaction %s in the registry. The interaction was not subscribed to."), *InteractionToSubscribeTo.InteractionClassName);
 	}
 }
 
 void UHLAFederateSubsystem::HandleAttributeUpdates(const ObjectInstanceHandle& ObjectToUpdate, const AttributeHandleValueMap& attributeValues)
 {
+	UHLAObjectClassData* instance = ObjectInstanceClassDataMap.FindRef(ObjectToUpdate);
+	if (!instance || !instance->HlaObjectClassHandle.IsValid())
+	{
+		return;
+	}
+
 	for (const auto& pair : attributeValues)
 	{
-		HandleAttributeUpdate(ObjectToUpdate, pair.first, pair.second);
+		const HLAObjectAttribute* attribute = AttributeHandleMap.Find({ *instance->HlaObjectClassHandle, pair.first });
+		if (!attribute)
+		{
+			continue;
+		}
+
+		if (UHLAValue* decodedAttribute = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), attribute->DataType, pair.second))
+		{
+			instance->SetAttribute(attribute->Name, attribute->DataType, decodedAttribute);
+		}
 	}
+
+	instance->FinishUpdate();
 }
 
 void UHLAFederateSubsystem::ProvideAttributeValueUpdate(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes)
 {
-	if (const auto& associatedActor = ObjectInstanceActorMap.Find(ObjectInstance); associatedActor != nullptr && *associatedActor != nullptr)
+	if (const auto* associatedDataClass = ObjectInstanceClassDataMap.Find(ObjectInstance); associatedDataClass && *associatedDataClass)
 	{
-		//If an actor was found, relay information to the associated component
-		UHLASendComponent* HLAComponent = IHLAInterface::Execute_GetActorHLASendComponent(*associatedActor);
-
-		if (HLAComponent != nullptr)
-		{
-			HLAComponent->ProvideAttributeValueUpdates(Attributes);
-		}
+		(*associatedDataClass)->OnProvideAttributeValueUpdate.Broadcast(Attributes);
 	}
 }
 
-TMap<FString, UHLAValue*> UHLAFederateSubsystem::DecodeInteractionParameters(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues)
+void UHLAFederateSubsystem::DecodeInteractionParameters(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues, UHLAInteractionData& InteractionDataClass)
 {
-	TMap<FString, UHLAValue*> interactionParameterValues;
 	for (const auto& parameter : ParameterValues)
 	{
 		ParameterHandle pHandle = parameter.first;
 		const VariableLengthData& pData = parameter.second;
 
 		TPair<InteractionClassHandle, ParameterHandle> parameterPair(InteractionClass, pHandle);
-		const HLAInteractionParameter& parameterRegistryEntry = ParameterHandleMap.FindRef(parameterPair);
 
-		UHLAValue* decodedInteraction = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), parameterRegistryEntry.DataType, pData);
-		if (decodedInteraction)
+		if (const HLAInteractionParameter* parameterRegistryEntry = ParameterHandleMap.Find(parameterPair))
 		{
-			interactionParameterValues.Add(parameterRegistryEntry.Name, decodedInteraction);
-		}
-		else
-		{
-			UE_LOG(LogFederateSubsystem, Error, TEXT("Decode of interaction %s failed. Skipping..."), *parameterRegistryEntry.Name);
+			if (UHLAValue* decodedInteraction = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), parameterRegistryEntry->DataType, pData))
+			{
+				InteractionDataClass.SetParameter(parameterRegistryEntry->Name, parameterRegistryEntry->DataType, decodedInteraction);
+			}
+			else
+			{
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Decode of interaction parameter for interaction %s failed. Skipping..."), *InteractionDataClass.FomClassName);
+			}
 		}
 	}
+}
 
-	return interactionParameterValues;
+UHLAInteractionData* UHLAFederateSubsystem::CreateInteractionData(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues)
+{
+	UClass** classData = InteractionHandleUClassMap.Find(InteractionClass);
+	if (!classData)
+	{
+		return nullptr;
+	}
+
+	UHLAInteractionData* interactionData = NewObject<UHLAInteractionData>(this, *classData);
+	interactionData->HlaInteractionClassHandle = MakeUnique<InteractionClassHandle>(InteractionClass);
+
+	DecodeInteractionParameters(InteractionClass, ParameterValues, *interactionData);
+	interactionData->FinishUpdate();
+	return interactionData;
 }
 
 void UHLAFederateSubsystem::ReceiveInteraction(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues)
 {
-	if (HLAInteraction* interactionRegistryEntry = InteractionHandleMap.Find(InteractionClass))
+	if (UHLAInteractionData* interactionData = CreateInteractionData(InteractionClass, ParameterValues))
 	{
-		TMap<FString, UHLAValue*> interactionParameterValues = DecodeInteractionParameters(InteractionClass, ParameterValues);
-		FInteractionData interactionToBroadcast = FInteractionData(interactionRegistryEntry->FullName, interactionParameterValues);
-		OnReceivedInteraction.Broadcast(interactionToBroadcast);
+		OnReceivedInteraction.Broadcast(interactionData);
 	}
 	else
 	{
@@ -343,23 +374,24 @@ void UHLAFederateSubsystem::ReceiveInteraction(const InteractionClassHandle& Int
 
 void UHLAFederateSubsystem::ReceiveDirectedInteraction(const InteractionClassHandle& InteractionClass, const ObjectInstanceHandle& ObjectInstance, const ParameterHandleValueMap& ParameterValues)
 {
-	if (const auto& associatedActor = ObjectInstanceActorMap.Find(ObjectInstance); associatedActor != nullptr && *associatedActor != nullptr)
+	if (const auto* associatedDataClass = ObjectInstanceClassDataMap.Find(ObjectInstance); associatedDataClass && *associatedDataClass)
 	{
-		TMap<FString, UHLAValue*> interactionParameterValues = DecodeInteractionParameters(InteractionClass, ParameterValues);
-
-		//If an actor was found, relay information to the associated component
-		UHLAReceiveComponent* HLAComponent = IHLAInterface::Execute_GetActorHLAReceiveComponent(*associatedActor);
-
-		if (HLAComponent != nullptr)
+		if (UHLAInteractionData* interactionData = CreateInteractionData(InteractionClass, ParameterValues))
 		{
-			const HLAInteraction& interactionRegistryEntry = InteractionHandleMap.FindRef(InteractionClass);
-
-			HLAComponent->HandleDirectedInteraction(InteractionClass, interactionRegistryEntry.FullName, interactionParameterValues);
+			(*associatedDataClass)->OnReceivedDirectedInteraction.Broadcast(interactionData);
 		}
+		else
+		{
+			UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find received interaction in handle map. Decode failed..."));
+		}
+	}
+	else
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find HLA object instance to forward directed interaction to. Decode failed..."));
 	}
 }
 
-void UHLAFederateSubsystem::SpawnNewHLAEntity(const ObjectInstanceHandle& NewObjectInstance, const ObjectClassHandle& ObjectClass, FString ObjectInstanceName)
+void UHLAFederateSubsystem::HandleNewHLAEntity(const ObjectInstanceHandle& NewObjectInstance, const ObjectClassHandle& ObjectClass, FString ObjectInstanceName)
 {
 	if (!RtiSubsystem->JoinedExecution)
 	{
@@ -367,98 +399,94 @@ void UHLAFederateSubsystem::SpawnNewHLAEntity(const ObjectInstanceHandle& NewObj
 		return;
 	}
 
-	UClass* associatedClass = nullptr;
+	RtiSubsystem->AddToAllObjectInstanceMaps(NewObjectInstance, ObjectClass, ObjectInstanceName);
 
-	if (const auto& associatedSoftClassReference = ObjectHandleClassMap.Find(ObjectClass); associatedSoftClassReference != nullptr)
+	UHLAObjectClassData* instance = CreateObjectData(NewObjectInstance, ObjectClass, ObjectInstanceName);
+	SpawnNewHLAObject(instance);
+
+	//After spawning, request all attributes that are subscribed to for the object class
+	if (const auto* objectAttributes = ObjectAttributeHandleSetMap.Find(ObjectClass))
 	{
-		RtiSubsystem->AddToAllObjectInstanceMaps(NewObjectInstance, ObjectClass, ObjectInstanceName);
+		VariableLengthData userTag;
+		RtiSubsystem->RequestAttributeValueUpdate(NewObjectInstance, *objectAttributes, userTag);
+	}
 
+	if (instance)
+	{
+		OnObjectDiscovered.Broadcast(instance);
+	}
+}
+
+UHLAObjectClassData* UHLAFederateSubsystem::CreateObjectData(const ObjectInstanceHandle& NewObjectInstance, const ObjectClassHandle& ClassHandle, const FString& InstanceName)
+{
+	UClass** classData = ObjectHandleUClassMap.Find(ClassHandle);
+	if (!classData)
+	{
+		return nullptr;
+	}
+
+	UHLAObjectClassData* objectClassData = NewObject<UHLAObjectClassData>(this, *classData);
+	objectClassData->ObjectInstanceName = InstanceName;
+	objectClassData->HlaObjectClassHandle = MakeUnique<ObjectClassHandle>(ClassHandle);
+	objectClassData->HlaObjectInstanceHandle = MakeUnique<ObjectInstanceHandle>(NewObjectInstance);
+	ObjectInstanceClassDataMap.Add(NewObjectInstance, objectClassData);
+	ObjectInstanceClassDataSet.Add(objectClassData);
+	return objectClassData;
+}
+
+void UHLAFederateSubsystem::SpawnNewHLAObject(UHLAObjectClassData* ObjectClassData)
+{
+	if (!ObjectClassData || !ObjectClassData->HlaObjectClassHandle.IsValid())
+	{
+		UE_LOG(LogFederateSubsystem, Warning, TEXT("Failed to spawn new HLA object as an invalid HLA Object Class Data object was passed."));
+		return;
+	}
+
+	UClass* associatedClass = nullptr;
+	if (const auto* associatedSoftClassReference = ObjectHandleClassMap.Find(*ObjectClassData->HlaObjectClassHandle); associatedSoftClassReference && !associatedSoftClassReference->IsNull())
+	{
 		associatedClass = associatedSoftClassReference->LoadSynchronous();
-
-		if (associatedClass == nullptr)
+		if (!associatedClass)
 		{
-			UE_LOG(LogFederateSubsystem, Warning, TEXT("Mapping points to a null class for the object instance handle of %s"), *ObjectInstanceName);
-			return;
+			UE_LOG(LogFederateSubsystem, Warning, TEXT("Failed to load the mapped Actor class %s for object %s."), *associatedSoftClassReference->ToString(), *ObjectClassData->ObjectInstanceName);
 		}
 	}
 
 	//If an actor has been found, spawn one and relay information to the associated component
-	if (associatedClass != nullptr)
+	if (associatedClass)
 	{
 		FTransform spawnTransform = FTransform(FRotator(), FVector());
 
 		//Defer spawning of the actor. Allows an uncompleted actor reference to be used to add a tag to prior to finishing spawning of the actor.
 		AActor* spawnedActor = WorldRef->SpawnActorDeferred<AActor>(associatedClass, spawnTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 
-		if (spawnedActor != nullptr)
+		if (spawnedActor)
 		{
 			//Store the ObjectInstanceHandle and that this object was spawned from the network -- This gets used later by the HLAReceiveComponent
-			TSharedPtr<ObjectInstanceHandle> handlePtr = MakeShared<ObjectInstanceHandle>(NewObjectInstance);
-			FInitialHLAConditions initialHLAConditions = FInitialHLAConditions(handlePtr, true);
+			FInitialHLAConditions initialHLAConditions = FInitialHLAConditions(true, ObjectClassData);
 			InitialEntityConditions.Add(spawnedActor, initialHLAConditions);
 
 			UGameplayStatics::FinishSpawningActor(spawnedActor, spawnTransform);
-			//Add actor to the map
-			AddHLAEntityToMap(NewObjectInstance, spawnedActor, ObjectInstanceName);
-			spawnedActor->OnDestroyed.AddDynamic(this, &UHLAFederateSubsystem::HandleOnHLAEntityDestroyed);
 
-			//After spawning, request all attributes that are subscribed to for the object class
-			if (const auto& objectAttributes = ObjectAttributeHandleSetMap.Find(ObjectClass); objectAttributes != nullptr)
+			//Verify new actor has an HLA Receive component
+			UHLAReceiveComponent* hlaReceiveComponent = IHLAInterface::Execute_GetActorHLAReceiveComponent(spawnedActor);
+			if (hlaReceiveComponent == nullptr)
 			{
-				VariableLengthData userTag;
-				RtiSubsystem->RequestAttributeValueUpdate(NewObjectInstance, *objectAttributes, userTag);
+				UE_LOG(LogFederateSubsystem, Warning, TEXT("%s has no HLA Receive Component, so it won't receive updates for %s."),
+					*spawnedActor->GetName(), *ObjectClassData->ObjectInstanceName);
 			}
 		}
 	}
-	else
-	{
-		//Otherwise notify the user that no such mapping exists
-		UE_LOG(LogFederateSubsystem, Warning, TEXT("No mapping exists between an actor and the HLA object instance handle of: %s."), *ObjectInstanceName);
-	}
-}
-
-bool UHLAFederateSubsystem::AddHLAEntityToMap(const ObjectInstanceHandle& NewObjectInstanceHandle, AActor* NewActor, FString NewObjectInstanceName)
-{
-	bool successful = false;
-
-	if (!NewActor)
-	{
-		UE_LOG(LogFederateSubsystem, Warning, TEXT("Given Game Object to add to HLA object instance handle map was null. Skipping adding it..."));
-		return successful;
-	}
-
-	//Check to see if there is an associated actor for the entity ID already
-	auto associatedActor = ObjectInstanceActorMap.Find(NewObjectInstanceHandle);
-	if (associatedActor != nullptr && *associatedActor != nullptr)
-	{
-		UE_LOG(LogFederateSubsystem, Warning, TEXT("An HLA object instance handle mapping already exists for %s and is linked to %s. This entity ID will now point to: %s"),
-			*NewObjectInstanceName, *(*associatedActor)->GetFName().ToString(), *NewActor->GetFName().ToString());
-	}
-
-	ObjectInstanceActorMap.Add(NewObjectInstanceHandle, NewActor);
-
-	successful = true;
-	return successful;
 }
 
 void UHLAFederateSubsystem::RemoveObjectInstance(const rti1516_2025::ObjectInstanceHandle& ObjectInstanceToRemove)
 {
 	RtiSubsystem->RemoveFromAllObjectInstanceMaps(ObjectInstanceToRemove);
 
-	if (const auto& associatedActor = ObjectInstanceActorMap.Find(ObjectInstanceToRemove); associatedActor != nullptr && *associatedActor != nullptr)
+	TObjectPtr<UHLAObjectClassData> objectInstance = nullptr;
+	if (ObjectInstanceClassDataMap.RemoveAndCopyValue(ObjectInstanceToRemove, objectInstance) && objectInstance)
 	{
-		//Calls HandleOnHLAEntityDestroyed to remove from the map. This event is bound within SpawnNewHLAEntity
-		(*associatedActor)->Destroy();
+		ObjectInstanceClassDataSet.Remove(objectInstance);
+		objectInstance->OnObjectRemoved.Broadcast();
 	}
-}
-
-bool UHLAFederateSubsystem::RemoveHLAEntityFromMap(const ObjectInstanceHandle& ObjectInstanceToRemove)
-{
-	if (ObjectInstanceToRemove.isValid())
-	{
-		const int AmountRemoved = ObjectInstanceActorMap.Remove(ObjectInstanceToRemove);
-		return (AmountRemoved > 0);
-	}
-
-	return false;
 }

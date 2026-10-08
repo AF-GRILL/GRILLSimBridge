@@ -5,11 +5,7 @@
 #include "CoreMinimal.h"
 #include "HLAValue.h"
 #include "HLATypeRegistryDefs.h"
-
 #include <RTI/encoding/DataElement.h>
-
-#include <stdexcept>
-#include <string>
 
 //Forward declarations
 class FHLAEncodedElement;

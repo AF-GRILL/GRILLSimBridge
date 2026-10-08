@@ -2,9 +2,8 @@
 
 #pragma once
 
-
-#include <glm/gtx/quaternion.hpp>
 #include "CoreMinimal.h"
+#include <glm/gtx/quaternion.hpp>
 #include "EnumsAndStructs/DISEnumsAndStructs.h"
 #include "PDUs/EntityInfoFamily/GRILL_EntityStatePDU.h"
 #include "Kismet/BlueprintFunctionLibrary.h"

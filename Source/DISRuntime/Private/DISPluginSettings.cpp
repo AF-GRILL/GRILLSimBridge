@@ -1,8 +1,6 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 #include "DISPluginSettings.h"
-#include "DetailLayoutBuilder.h"
-#include "DetailWidgetRow.h"
 
 #define LOCTEXT_NAMESPACE "DISPluginSettings"
 
@@ -24,7 +22,7 @@ void UDISPluginSettings::PostEditChangeProperty(FPropertyChangedEvent& PropertyC
 {
 	Super::PostEditChangeProperty(PropertyChangedEvent);
 
-	FName MemberPropertyName = (PropertyChangedEvent.MemberProperty != nullptr)
+	FName MemberPropertyName = (PropertyChangedEvent.MemberProperty)
 		? PropertyChangedEvent.MemberProperty->GetFName()
 		: NAME_None;
 
@@ -32,16 +30,11 @@ void UDISPluginSettings::PostEditChangeProperty(FPropertyChangedEvent& PropertyC
 	{
 		FilePathUpdated = true;
 	}
-	else
-	{
-		FiltersUpdated = true;
-	}
 }
 
 void UDISPluginSettings::SettingsApplied()
 {
 	FilePathUpdated = false;
-	FiltersUpdated = false;
 }
 
 #undef LOCTEXT_NAMESPACE

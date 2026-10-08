@@ -2,7 +2,8 @@
 
 #include "HLA/HLAReceiveComponent.h"
 #include "HLA/HLAValue.h"
-
+#include "HLA/HLAObjectClassData.h"
+#include "HLA/HLAInteractionData.h"
 #include "HLA/HLAFederateSubsystem.h"
 
 DEFINE_LOG_CATEGORY(LogHLAReceiveComponent);
@@ -28,7 +29,13 @@ void UHLAReceiveComponent::InitializeComponent()
 		if (hlaFedSubsystem->InitialEntityConditions.RemoveAndCopyValue(GetOwner(), conditions))
 		{
 			SpawnedFromNetwork = conditions.SpawnedFromNetwork;
-			HlaObjectInstanceHandle = conditions.HlaObjectInstanceHandle;
+			HlaObjectData = conditions.ObjectClassData.Get();
+			if (HlaObjectData)
+			{
+				HlaObjectData->OnAttributeUpdated.AddDynamic(this, &UHLAReceiveComponent::HandleAttributeUpdate);
+				HlaObjectData->OnObjectRemoved.AddDynamic(this, &UHLAReceiveComponent::HandleObjectRemoved);
+				HlaObjectData->OnReceivedDirectedInteraction.AddDynamic(this, &UHLAReceiveComponent::HandleDirectedInteraction);
+			}
 		}
 	}
 }
@@ -45,14 +52,33 @@ void UHLAReceiveComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 }
 
-void UHLAReceiveComponent::HandleAttributeUpdate(const AttributeHandle& AttributeToUpdate, const FString& AttributeName, const FString& AttributeDataType, UHLAValue* DecodedValue)
+void UHLAReceiveComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+
+	if (HlaObjectData)
+	{
+		HlaObjectData->OnAttributeUpdated.RemoveDynamic(this, &UHLAReceiveComponent::HandleAttributeUpdate);
+		HlaObjectData->OnObjectRemoved.RemoveDynamic(this, &UHLAReceiveComponent::HandleObjectRemoved);
+		HlaObjectData->OnReceivedDirectedInteraction.RemoveDynamic(this, &UHLAReceiveComponent::HandleDirectedInteraction);
+	}
+}
+
+void UHLAReceiveComponent::HandleObjectRemoved()
+{
+	if (SpawnedFromNetwork && GetOwner())
+	{
+		GetOwner()->Destroy();
+	}
+}
+
+void UHLAReceiveComponent::HandleAttributeUpdate(const FString& AttributeName, const FString& AttributeDataType, UHLAValue* DecodedValue)
 {
 	//TODO: Should we update/store anything about the attributes on the component end prior to broadcasting?
 	OnReceivedAttributeUpdate.Broadcast(AttributeName, AttributeDataType, DecodedValue);
 }
 
-void UHLAReceiveComponent::HandleDirectedInteraction(const InteractionClassHandle& InteractionClass, const FString& InteractionClassName, TMap<FString, UHLAValue*> ParameterValues)
+void UHLAReceiveComponent::HandleDirectedInteraction(UHLAInteractionData* DirectedInteraction)
 {
-	FInteractionData interactionToBroadcast = FInteractionData(InteractionClassName, ParameterValues);
-	OnReceivedDirectedInteraction.Broadcast(interactionToBroadcast);
+	OnReceivedDirectedInteraction.Broadcast(DirectedInteraction);
 }

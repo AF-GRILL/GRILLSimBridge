@@ -363,6 +363,8 @@ public:
 	TMap<FString, rti1516_2025::DimensionHandle> DimensionHandlesMap;
 	TMap<rti1516_2025::DimensionHandle, FString> DimensionNamesMap;
 
+	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandleSet> PublishedObjectClassAttributesMap;
+
 	bool RtiConnected = false;
 	bool JoinedExecution = false;
 

@@ -38,21 +38,17 @@ struct FAttributeData
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
 	FString AttributeName;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
-	FString AttributeDataType;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
 	UHLAValue* AttributeData;
 
 	FAttributeData()
 	{
 		AttributeName = FString();
-		AttributeDataType = FString();
 		AttributeData = nullptr;
 	}
 
-	FAttributeData(FString AttributeName, FString AttributeDataType, UHLAValue* AttributeData)
+	FAttributeData(FString AttributeName, UHLAValue* AttributeData)
 	{
 		this->AttributeName = AttributeName;
-		this->AttributeDataType = AttributeDataType;
 		this->AttributeData = AttributeData;
 	}
 };

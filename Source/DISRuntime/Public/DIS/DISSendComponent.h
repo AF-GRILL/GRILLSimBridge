@@ -228,7 +228,10 @@ private:
 	FVector LastCalculatedBodyLinearAcceleration;
 	FVector LastCalculatedAngularVelocity;
 
-	AGeoReferencingSystem* GeoReferencingSystem;
-	ADistributedGameManager* DistributedGameManager;
-	UUDPSubsystem* UDPSubsystem;
+	UPROPERTY()
+	TObjectPtr<AGeoReferencingSystem> GeoReferencingSystem;
+	UPROPERTY()
+	TObjectPtr<ADistributedGameManager> DistributedGameManager;
+	UPROPERTY()
+	TObjectPtr<UUDPSubsystem> UDPSubsystem;
 };

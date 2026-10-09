@@ -217,6 +217,7 @@ void UHLARTISubsystem::ClearAllMaps()
 	DimensionUpperBoundMap.Empty();
 	DimensionHandlesMap.Empty();
 	DimensionNamesMap.Empty();
+	PublishedObjectClassAttributesMap.Empty();
 }
 
 void UHLARTISubsystem::DisconnectRTI()
@@ -770,15 +771,30 @@ void UHLARTISubsystem::PublishObjectClassAttributes(const ObjectClassHandle& Obj
 {
 	if (IsFederationExecutionValid())
 	{
+		AttributeHandleSet attributesToPublish = Attributes;
+		if (const auto* alreadyPublishedAttributes = PublishedObjectClassAttributesMap.Find(ObjectClass))
+		{
+			attributesToPublish.insert(alreadyPublishedAttributes->begin(), alreadyPublishedAttributes->end());
+
+			//Early exit if nothing new to publish
+			if (attributesToPublish.size() == alreadyPublishedAttributes->size())
+			{
+				return;
+			}
+		}
+
 		auto result = HLASafeCall([&]()
 			{
-				RtiAmbassador->publishObjectClassAttributes(ObjectClass, Attributes);
+				RtiAmbassador->publishObjectClassAttributes(ObjectClass, attributesToPublish);
 			});
 
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Publish object class attributes failed due to %s!"), result.errorMessage);
+			return;
 		}
+
+		PublishedObjectClassAttributesMap.Add(ObjectClass, attributesToPublish);
 	}
 	else
 	{
@@ -790,6 +806,7 @@ void UHLARTISubsystem::UnpublishObjectClass(const ObjectClassHandle& ObjectClass
 {
 	if (IsFederationExecutionValid())
 	{
+
 		auto result = HLASafeCall([&]()
 			{
 				RtiAmbassador->unpublishObjectClass(ObjectClass);
@@ -798,7 +815,10 @@ void UHLARTISubsystem::UnpublishObjectClass(const ObjectClassHandle& ObjectClass
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Unpublish object class failed due to %s!"), result.errorMessage);
+			return;
 		}
+
+		PublishedObjectClassAttributesMap.Remove(ObjectClass);
 	}
 	else
 	{
@@ -818,6 +838,20 @@ void UHLARTISubsystem::UnpublishObjectClassAttributes(const ObjectClassHandle& O
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Unpublish object class attributes failed due to %s!"), result.errorMessage);
+			return;
+		}
+
+		if (AttributeHandleSet* publishedAttributes = PublishedObjectClassAttributesMap.Find(ObjectClass))
+		{
+			for (const auto attribute : Attributes)
+			{
+				publishedAttributes->erase(attribute);
+			}
+
+			if (publishedAttributes->empty())
+			{
+				PublishedObjectClassAttributesMap.Remove(ObjectClass);
+			}
 		}
 	}
 	else

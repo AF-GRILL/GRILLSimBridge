@@ -7,11 +7,14 @@
 #include "Components/ActorComponent.h"
 #include "HLAMapHandleHashing.h"
 #include "HLAEnumsAndStructs.h"
+#include "HLATypeRegistryDefs.h"
 #include "HLASendComponent.generated.h"
 
 //Forward declarations
 class UHLARTISubsystem;
+class UHLAFederateSubsystem;
 class UHLAObjectClassData;
+class HLAFomManager;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLASendComponent, Log, All);
 
@@ -45,7 +48,9 @@ public:
 		meta = (Tooltip = "The FOM attributes of the given class name for this HLA Object to publish. Example attribute types: Health, Marking, Spatial"))
 	TArray<FString> AttributesToPublish;
 
+	UPROPERTY()
 	TObjectPtr<UHLAObjectClassData> HlaObjectData;
+	TUniquePtr<rti1516_2025::ObjectInstanceHandle> HlaObjectInstanceHandle;
 
 protected:
 	virtual void BeginPlay() override;
@@ -55,9 +60,14 @@ protected:
 
 private:
 	UFUNCTION()
-	void HandleFederationExecutionUpdated(bool InFederationExecution, FString FederateNameUsed);
+	void HandleFederateReadyChanged(bool FederateReady);
 
-	UHLARTISubsystem* RtiSubsystem;
+	HLAFomManager* FomManager;
+	UPROPERTY()
+	TObjectPtr<UHLARTISubsystem> RtiSubsystem;
+	UPROPERTY()
+	TObjectPtr<UHLAFederateSubsystem> FederateSubsystem;
 	TMap<FString, rti1516_2025::AttributeHandle> AttributeNameToHandleMap;
+	TMap<FString, HLAObjectAttribute> AttributeNameToDataMap;
 	TMap<rti1516_2025::AttributeHandle, rti1516_2025::VariableLengthData> MostRecentAttributeValues;
 };

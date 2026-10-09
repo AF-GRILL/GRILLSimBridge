@@ -131,9 +131,12 @@ private:
 	UFUNCTION()
 	void HandleFederationExecutionUpdated(bool InFederationExecution, FString FederateNameUsed);
 
-	UDISEntityManager* DisEntityManager;
-	UHLARTISubsystem* HlaRtiSubsystem;
-	UHLAFederateSubsystem* HlaFederateSubsystem;
+	UPROPERTY()
+	TObjectPtr<UDISEntityManager> DisEntityManager;
+	UPROPERTY()
+	TObjectPtr<UHLARTISubsystem> HlaRtiSubsystem;
+	UPROPERTY()
+	TObjectPtr<UHLAFederateSubsystem> HlaFederateSubsystem;
 
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|DIS",
 		Meta = (DisplayName = "Exercise ID", Tooltip = "The Exercise ID of the DIS sim. Valid Exercise IDs range from 0 to 255.", UIMin = 0, UIMax = 255, ClampMin = 0, ClampMax = 255))

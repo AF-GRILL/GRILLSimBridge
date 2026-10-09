@@ -56,7 +56,7 @@ public:
 
 	void Tick(float DeltaTime);
 
-	TMap<AActor*, FInitialDISConditions> InitialEntityConditions;
+	TMap<TWeakObjectPtr<AActor>, FInitialDISConditions> InitialEntityConditions;
 
 	/**
 	 * Called after a Detonation PDU is received that is not owned by a specific entity.
@@ -168,8 +168,8 @@ private:
 	void Setup(TArray<FDISClassEnumStruct> DISClassEnumArray);
 	void SpawnNewEntityFromEntityState(FEntityStatePDU EntityStatePDUIn);
 	UDISReceiveComponent* GetAssociatedDISComponent(FEntityID EntityIDIn);
-	AGeoReferencingSystem* GeoReferencingSystem;
-	UWorld* WorldRef;
+	UPROPERTY()
+	TObjectPtr<AGeoReferencingSystem> GeoReferencingSystem;
 
 	int32 ExerciseID = 0;
 	int32 SiteID = 0;

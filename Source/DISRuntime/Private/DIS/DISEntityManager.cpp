@@ -25,9 +25,7 @@ void UDISEntityManager::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 
-	WorldRef = &InWorld;
-
-	UPDUProcessor* pduProcessor = WorldRef->GetGameInstance()->GetSubsystem<UPDUProcessor>();
+	UPDUProcessor* pduProcessor = InWorld.GetGameInstance()->GetSubsystem<UPDUProcessor>();
 
 	pduProcessor->OnEntityStatePDUProcessed.AddDynamic(this, &UDISEntityManager::HandleEntityStatePDU);
 	pduProcessor->OnEntityStateUpdatePDUProcessed.AddDynamic(this, &UDISEntityManager::HandleEntityStateUpdatePDU);
@@ -40,7 +38,7 @@ void UDISEntityManager::OnWorldBeginPlay(UWorld& InWorld)
 	pduProcessor->OnDesignatorPDUProcessed.AddDynamic(this, &UDISEntityManager::HandleDesignatorPDU);
 	pduProcessor->OnSignalPDUProcessed.AddDynamic(this, &UDISEntityManager::HandleSignalPDU);
 
-	GeoReferencingSystem = AGeoReferencingSystem::GetGeoReferencingSystem(Cast<UObject>(WorldRef));
+	GeoReferencingSystem = AGeoReferencingSystem::GetGeoReferencingSystem(Cast<UObject>(&InWorld));
 
 	ADistributedGameManager* DistributedGameManager = ADistributedGameManager::GetDistributedGameManager(Cast<UObject>(&InWorld));
 	if (DistributedGameManager)
@@ -70,7 +68,7 @@ void UDISEntityManager::OnWorldEndPlay(UWorld& InWorld)
 {
 	Super::OnWorldEndPlay(InWorld);
 
-	UPDUProcessor* pduProcessor = WorldRef->GetGameInstance()->GetSubsystem<UPDUProcessor>();
+	UPDUProcessor* pduProcessor = InWorld.GetGameInstance()->GetSubsystem<UPDUProcessor>();
 
 	pduProcessor->OnEntityStatePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleEntityStatePDU);
 	pduProcessor->OnEntityStateUpdatePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleEntityStateUpdatePDU);
@@ -405,7 +403,7 @@ void UDISEntityManager::SpawnNewEntityFromEntityState(FEntityStatePDU EntityStat
 		FTransform spawnTransform = FTransform(spawnRotation, spawnLocation);
 
 		//Defer spawning of the actor. Allows an uncompleted actor reference to be used to add a tag to prior to finishing spawning of the actor.
-		AActor* spawnedActor = WorldRef->SpawnActorDeferred<AActor>(associatedClass, spawnTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		AActor* spawnedActor = GetWorld()->SpawnActorDeferred<AActor>(associatedClass, spawnTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 
 		if (spawnedActor)
 		{

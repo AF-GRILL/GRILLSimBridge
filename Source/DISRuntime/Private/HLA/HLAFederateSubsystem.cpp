@@ -35,9 +35,7 @@ void UHLAFederateSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 
-	WorldRef = &InWorld;
-
-	RtiSubsystem = WorldRef->GetGameInstance()->GetSubsystem<UHLARTISubsystem>();
+	RtiSubsystem = InWorld.GetGameInstance()->GetSubsystem<UHLARTISubsystem>();
 	RtiSubsystem->NotifyFederateSubsystemReady(this);
 	RtiSubsystem->OnFederationExecutionUpdated.AddDynamic(this, &UHLAFederateSubsystem::HandleFederationExecutionUpdated);
 
@@ -102,7 +100,7 @@ void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationEx
 			}
 		}
 
-		ADistributedGameManager* DistributedGameManager = ADistributedGameManager::GetDistributedGameManager(Cast<UObject>(WorldRef));
+		ADistributedGameManager* DistributedGameManager = ADistributedGameManager::GetDistributedGameManager(Cast<UObject>(GetWorld()));
 		if (DistributedGameManager)
 		{
 			UHLASubscriptionMappings* hlaSubscriptions = DistributedGameManager->HLASubscriptionMappings;
@@ -146,6 +144,9 @@ void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationEx
 		//Clear the whole map. Send actors get readded when a federation execution is rejoined.
 		ClearObjectClassDataMap();
 	}
+
+	FederateReady = InFederationExecution;
+	OnFederateReadyChanged.Broadcast(InFederationExecution);
 }
 
 void UHLAFederateSubsystem::ClearObjectClassDataMap()
@@ -458,7 +459,7 @@ void UHLAFederateSubsystem::SpawnNewHLAObject(UHLAObjectClassData* ObjectClassDa
 		FTransform spawnTransform = FTransform(FRotator(), FVector());
 
 		//Defer spawning of the actor. Allows an uncompleted actor reference to be used to add a tag to prior to finishing spawning of the actor.
-		AActor* spawnedActor = WorldRef->SpawnActorDeferred<AActor>(associatedClass, spawnTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		AActor* spawnedActor = GetWorld()->SpawnActorDeferred<AActor>(associatedClass, spawnTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 
 		if (spawnedActor)
 		{

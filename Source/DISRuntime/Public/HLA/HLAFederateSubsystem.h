@@ -21,6 +21,7 @@ DECLARE_LOG_CATEGORY_EXTERN(LogFederateSubsystem, Log, All);
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedInteraction, UHLAInteractionData*, InteractionReceived);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FObjectDiscovered, UHLAObjectClassData*, DiscoveredObject);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHLAFederateReadyChanged, bool, FederateReady);
 
 USTRUCT()
 struct FInitialHLAConditions
@@ -86,6 +87,8 @@ public:
 	FReceivedInteraction OnReceivedInteraction;
 	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Federate Subsystem")
 	FObjectDiscovered OnObjectDiscovered;
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Federate Subsystem")
+	FHLAFederateReadyChanged OnFederateReadyChanged;
 
 	TSharedRef<FHLAGameThreadQueue> GetWorkQueue() const { return WorkQueue; }
 
@@ -102,7 +105,9 @@ public:
 	UHLAObjectClassData* CreateObjectData(const rti1516_2025::ObjectInstanceHandle& NewObjectInstance, const rti1516_2025::ObjectClassHandle& ClassHandle, const FString& InstanceName);
 	UHLAInteractionData* CreateInteractionData(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 
-	TMap<AActor*, FInitialHLAConditions> InitialEntityConditions;
+	bool IsFederateReady() const { return FederateReady; }
+
+	TMap<TWeakObjectPtr<AActor>, FInitialHLAConditions> InitialEntityConditions;
 
 private:
 	UFUNCTION()
@@ -126,9 +131,11 @@ private:
 	UPROPERTY()
 	TSet<TObjectPtr<UHLAObjectClassData>> ObjectInstanceClassDataSet;
 
-	UWorld* WorldRef;
-	UHLARTISubsystem* RtiSubsystem;
+	UPROPERTY()
+	TObjectPtr<UHLARTISubsystem> RtiSubsystem;
 	HLAFomManager* FomManager;
 
 	TSharedRef<FHLAGameThreadQueue> WorkQueue = MakeShared<FHLAGameThreadQueue>();
+
+	bool FederateReady = false;
 };

@@ -250,7 +250,8 @@ protected:
 private:
 	FVector EntityECEFLocationDifference;
 	FRotator EntityRotationDifference;
-	AGeoReferencingSystem* GeoReferencingSystem;
+	UPROPERTY()
+	TObjectPtr<AGeoReferencingSystem> GeoReferencingSystem;
 
 	float DeltaTimeSinceLastPDU = 0;
 	int NumberEntityStatePDUsReceived = 0;

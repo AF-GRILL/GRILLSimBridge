@@ -4,7 +4,19 @@
 
 #include "CoreMinimal.h"
 #include "HLAValue.h"
+#include "HLATypeRegistryDefs.h"
+#include "HLAEnumsAndStructs.h"
+
+#include <RTI/TypeDefs.h>
+
 #include "HLAInteractionData.generated.h"
+
+class UHLAObjectClassData;
+class UHLARTISubsystem;
+class HLATypeRegistry;
+class HLAFomManager;
+
+DECLARE_LOG_CATEGORY_EXTERN(LogHLAInteractionData, Log, All);
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FHLAParameterUpdated, const FString&, ParameterName, const FString&, ParameterDataType, UHLAValue*, Value);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FHLAInteractionUpdated);
@@ -35,17 +47,16 @@ public:
 		return nullptr;
 	};
 
-	void SetParameter(const FString& ParameterName, const FString& ParameterDataType, UHLAValue* Value)
-	{
-		Parameters.Add(ParameterName, Value);
-		OnParameterUpdated.Broadcast(ParameterName, ParameterDataType, Value);
-	}
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	void SetSingleParameter(const FHLAPropertyData& ParameterToSet);
 
-	void FinishUpdate()
-	{
-		PostDecode();
-		OnInteractionUpdated.Broadcast();
-	}
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	void SetParameters(const TArray<FHLAPropertyData>& ParametersToSet);
+
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	void Send();
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	void SendDirected(const UHLAObjectClassData* Target);
 
 	TUniquePtr<rti1516_2025::InteractionClassHandle> HlaInteractionClassHandle;
 
@@ -56,8 +67,19 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "HLA")
 	TMap<FString, TObjectPtr<UHLAValue>> Parameters;
 
+	bool Sendable = false;
+
 protected:
 	virtual void PostDecode() {};
 
 private:
+	rti1516_2025::ParameterHandleValueMap EncodeParameters();
+	UHLARTISubsystem* GetRtiSubsystem();
+	const HLAInteractionParameter* GetParameterData(const HLATypeRegistry& Registry, const FString& ParameterName);
+
+	HLAFomManager* FomManager;
+
+	TMap<FString, HLAInteractionParameter> KnownParameterData;
+
+	TWeakObjectPtr<UHLARTISubsystem> RtiSubsystem;
 };

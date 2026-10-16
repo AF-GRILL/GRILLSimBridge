@@ -74,7 +74,6 @@ void UHLAReceiveComponent::HandleObjectRemoved()
 
 void UHLAReceiveComponent::HandleAttributeUpdate(const FString& AttributeName, const FString& AttributeDataType, UHLAValue* DecodedValue)
 {
-	//TODO: Should we update/store anything about the attributes on the component end prior to broadcasting?
 	OnReceivedAttributeUpdate.Broadcast(AttributeName, AttributeDataType, DecodedValue);
 }
 

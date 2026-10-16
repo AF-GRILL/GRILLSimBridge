@@ -4,22 +4,23 @@
 
 #include "CoreMinimal.h"
 #include "HLAValue.h"
+#include "HLAEnumsAndStructs.h"
+#include "HLAMapHandleHashing.h"
+#include "HLATypeRegistryDefs.h"
+
 #include <RTI/TypeDefs.h>
+
 #include "HLAObjectClassData.generated.h"
 
 class UHLAInteractionData;
+class UHLARTISubsystem;
+
+DECLARE_LOG_CATEGORY_EXTERN(LogHLAObjectClassData, Log, All);
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FHLAAttributeUpdated, const FString&, AttributeName, const FString&, AttributeDataType, UHLAValue*, Value);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHLADirectedInteraction, UHLAInteractionData*, ReceivedDirectedInteraction);
-DECLARE_MULTICAST_DELEGATE_OneParam(FHLAProvideAttributeUpdates, const rti1516_2025::AttributeHandleSet&);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FHLAObjectUpdated);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FHLAObjectRemoved);
-
-namespace rti1516_2025
-{
-	class ObjectClassHandle;
-	class ObjectInstanceHandle;
-}
 
 UCLASS(BlueprintType, Abstract)
 class DISRUNTIME_API UHLAObjectClassData : public UObject
@@ -35,7 +36,6 @@ public:
 	FHLAObjectRemoved OnObjectRemoved;
 	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Object Class Data|Event")
 	FHLADirectedInteraction OnReceivedDirectedInteraction;
-	FHLAProvideAttributeUpdates OnProvideAttributeValueUpdate;
 
 	UFUNCTION(BlueprintCallable, Category = "HLA")
 	UHLAValue* GetAttribute(const FString& AttributeName) const
@@ -47,17 +47,15 @@ public:
 		return nullptr;
 	};
 
-	void SetAttribute(const FString& AttributeName, const FString& AttributeDataType, UHLAValue* Value)
-	{
-		Attributes.Add(AttributeName, Value);
-		OnAttributeUpdated.Broadcast(AttributeName, AttributeDataType, Value);
-	}
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	void SetSingleAttribute(const FHLAPropertyData& AttributeToSet);
 
-	void FinishUpdate()
-	{
-		PostDecode();
-		OnObjectUpdated.Broadcast();
-	}
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	void SetAttributes(const TArray<FHLAPropertyData>& AttributesToSet);
+
+	void ProvideAttributeValueUpdates(const rti1516_2025::AttributeHandleSet& AttributesToUpdate);
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	void UpdateAttributeValues(const TArray<FHLAPropertyData>& AttributesToUpdate);
 
 	TUniquePtr<rti1516_2025::ObjectClassHandle> HlaObjectClassHandle;
 	TUniquePtr<rti1516_2025::ObjectInstanceHandle> HlaObjectInstanceHandle;
@@ -72,8 +70,17 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "HLA")
 	TMap<FString, TObjectPtr<UHLAValue>> Attributes;
 
+	TMap<FString, rti1516_2025::AttributeHandle> AttributeNameToHandleMap;
+	TMap<FString, HLAObjectAttribute> AttributeNameToDataMap;
+	TMap<rti1516_2025::AttributeHandle, rti1516_2025::VariableLengthData> MostRecentAttributeValues;
+
+	bool LocallyOwned = false;
+
 protected:
 	virtual void PostDecode() {};
 
 private:
+	UHLARTISubsystem* GetRtiSubsystem();
+
+	TWeakObjectPtr<UHLARTISubsystem> RtiSubsystem;
 };

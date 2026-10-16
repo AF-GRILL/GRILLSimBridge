@@ -8,48 +8,25 @@
 #include "HLAEnumsAndStructs.generated.h"
 
 USTRUCT(BlueprintType)
-struct FInteractionData
+struct FHLAPropertyData
 {
 	GENERATED_BODY()
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
-		FString InteractionName;
+	FString Name;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
-		TMap<FString, UHLAValue*> ParameterData;
+	UHLAValue* Data;
 
-	FInteractionData()
+	FHLAPropertyData()
 	{
-		InteractionName = FString();
-		ParameterData = TMap<FString, UHLAValue*>();
+		Name = FString();
+		Data = nullptr;
 	}
 
-	FInteractionData(FString InteractionName, TMap<FString, UHLAValue*> ParameterData)
+	FHLAPropertyData(FString Name, UHLAValue* Data)
 	{
-		this->InteractionName = InteractionName;
-		this->ParameterData = ParameterData;
-	}
-};
-
-USTRUCT(BlueprintType)
-struct FAttributeData
-{
-	GENERATED_BODY()
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
-	FString AttributeName;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
-	UHLAValue* AttributeData;
-
-	FAttributeData()
-	{
-		AttributeName = FString();
-		AttributeData = nullptr;
-	}
-
-	FAttributeData(FString AttributeName, UHLAValue* AttributeData)
-	{
-		this->AttributeName = AttributeName;
-		this->AttributeData = AttributeData;
+		this->Name = Name;
+		this->Data = Data;
 	}
 };
 

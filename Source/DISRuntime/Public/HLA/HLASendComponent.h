@@ -3,11 +3,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include <RTI/TypeDefs.h>
 #include "Components/ActorComponent.h"
-#include "HLAMapHandleHashing.h"
 #include "HLAEnumsAndStructs.h"
-#include "HLATypeRegistryDefs.h"
 #include "HLASendComponent.generated.h"
 
 //Forward declarations
@@ -37,9 +34,7 @@ public:
 	UHLASendComponent();
 
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|HLA Send Component")
-	void UpdateAttributeValues(TArray<FAttributeData> AttributesToUpdate);
-
-	void ProvideAttributeValueUpdates(const rti1516_2025::AttributeHandleSet& Attributes);
+	void UpdateAttributeValues(TArray<FHLAPropertyData> AttributesToUpdate);
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings",
 		meta = (Tooltip = "The full FOM class name for this HLA Object. Example object name: HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human"))
@@ -50,7 +45,6 @@ public:
 
 	UPROPERTY()
 	TObjectPtr<UHLAObjectClassData> HlaObjectData;
-	TUniquePtr<rti1516_2025::ObjectInstanceHandle> HlaObjectInstanceHandle;
 
 protected:
 	virtual void BeginPlay() override;
@@ -62,12 +56,6 @@ private:
 	UFUNCTION()
 	void HandleFederateReadyChanged(bool FederateReady);
 
-	HLAFomManager* FomManager;
-	UPROPERTY()
-	TObjectPtr<UHLARTISubsystem> RtiSubsystem;
 	UPROPERTY()
 	TObjectPtr<UHLAFederateSubsystem> FederateSubsystem;
-	TMap<FString, rti1516_2025::AttributeHandle> AttributeNameToHandleMap;
-	TMap<FString, HLAObjectAttribute> AttributeNameToDataMap;
-	TMap<rti1516_2025::AttributeHandle, rti1516_2025::VariableLengthData> MostRecentAttributeValues;
 };

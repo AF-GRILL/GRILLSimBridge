@@ -218,6 +218,8 @@ void UHLARTISubsystem::ClearAllMaps()
 	DimensionHandlesMap.Empty();
 	DimensionNamesMap.Empty();
 	PublishedObjectClassAttributesMap.Empty();
+	PublishedInteractionsSet.Empty();
+	PublishedDirectedInteractionsSet.Empty();
 }
 
 void UHLARTISubsystem::DisconnectRTI()
@@ -806,7 +808,6 @@ void UHLARTISubsystem::UnpublishObjectClass(const ObjectClassHandle& ObjectClass
 {
 	if (IsFederationExecutionValid())
 	{
-
 		auto result = HLASafeCall([&]()
 			{
 				RtiAmbassador->unpublishObjectClass(ObjectClass);
@@ -864,6 +865,11 @@ void UHLARTISubsystem::PublishInteractionClass(const InteractionClassHandle& Int
 {
 	if (IsFederationExecutionValid())
 	{
+		if (PublishedInteractionsSet.Contains(InteractionClass))
+		{
+			return;
+		}
+
 		auto result = HLASafeCall([&]()
 			{
 				RtiAmbassador->publishInteractionClass(InteractionClass);
@@ -872,7 +878,10 @@ void UHLARTISubsystem::PublishInteractionClass(const InteractionClassHandle& Int
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Publish interaction class failed due to %s!"), result.errorMessage);
+			return;
 		}
+
+		PublishedInteractionsSet.Add(InteractionClass);
 	}
 	else
 	{
@@ -892,7 +901,10 @@ void UHLARTISubsystem::UnpublishInteractionClass(const InteractionClassHandle& I
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Unpublish interaction class failed due to %s!"), result.errorMessage);
+			return;
 		}
+
+		PublishedInteractionsSet.Remove(InteractionClass);
 	}
 	else
 	{
@@ -904,15 +916,30 @@ void UHLARTISubsystem::PublishObjectClassDirectedInteractions(const ObjectClassH
 {
 	if (IsFederationExecutionValid())
 	{
+		InteractionClassHandleSet interactionsToPublish = InteractionClasses;
+		if (const auto* alreadyPublishedInteractions = PublishedDirectedInteractionsSet.Find(ObjectClass))
+		{
+			interactionsToPublish.insert(alreadyPublishedInteractions->begin(), alreadyPublishedInteractions->end());
+
+			//Early exit if nothing new to publish
+			if (interactionsToPublish.size() == alreadyPublishedInteractions->size())
+			{
+				return;
+			}
+		}
+
 		auto result = HLASafeCall([&]()
 			{
-				RtiAmbassador->publishObjectClassDirectedInteractions(ObjectClass, InteractionClasses);
+				RtiAmbassador->publishObjectClassDirectedInteractions(ObjectClass, interactionsToPublish);
 			});
 
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Publish object class directed interactions failed due to %s!"), result.errorMessage);
+			return;
 		}
+
+		PublishedDirectedInteractionsSet.Add(ObjectClass, interactionsToPublish);
 	}
 	else
 	{
@@ -932,7 +959,10 @@ void UHLARTISubsystem::UnpublishObjectClassDirectedInteractions(const ObjectClas
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Unpublish object class directed interactions failed due to %s!"), result.errorMessage);
+			return;
 		}
+
+		PublishedDirectedInteractionsSet.Remove(ObjectClass);
 	}
 	else
 	{
@@ -952,6 +982,20 @@ void UHLARTISubsystem::UnpublishObjectClassDirectedInteractions(const ObjectClas
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Unpublish object class directed interactions failed due to %s!"), result.errorMessage);
+			return;
+		}
+
+		if (InteractionClassHandleSet* directedInteractions = PublishedDirectedInteractionsSet.Find(ObjectClass))
+		{
+			for (const auto interaction : InteractionClasses)
+			{
+				directedInteractions->erase(interaction);
+			}
+
+			if (directedInteractions->empty())
+			{
+				PublishedDirectedInteractionsSet.Remove(ObjectClass);
+			}
 		}
 	}
 	else
@@ -4130,9 +4174,9 @@ ObjectInstanceHandle UHLARTISubsystem::FindObjectInstanceHandleByName(FString Ob
 {
 	if (IsFederationExecutionValid())
 	{
-		ObjectInstanceHandle* classHandle = ObjectInstanceHandlesMap.Find(ObjectInstanceName);
+		ObjectInstanceHandle* instanceHandle = ObjectInstanceHandlesMap.Find(ObjectInstanceName);
 
-		if (classHandle == nullptr)
+		if (instanceHandle == nullptr)
 		{
 			auto result = HLASafeCall<ObjectInstanceHandle>([&]()
 				{
@@ -4150,7 +4194,7 @@ ObjectInstanceHandle UHLARTISubsystem::FindObjectInstanceHandleByName(FString Ob
 			return result.value;
 		}
 
-		return *classHandle;
+		return *instanceHandle;
 	}
 	else
 	{
@@ -4169,9 +4213,9 @@ FString UHLARTISubsystem::FindObjectInstanceNameByHandle(const ObjectInstanceHan
 			return FString();
 		}
 
-		FString* className = ObjectInstanceNamesMap.Find(ObjectInstance);
+		FString* instanceName = ObjectInstanceNamesMap.Find(ObjectInstance);
 
-		if (className == nullptr)
+		if (instanceName == nullptr)
 		{
 			auto result = HLASafeCallString([&]()
 				{
@@ -4189,7 +4233,7 @@ FString UHLARTISubsystem::FindObjectInstanceNameByHandle(const ObjectInstanceHan
 			return result.value;
 		}
 
-		return *className;
+		return *instanceName;
 	}
 	else
 	{
@@ -4329,9 +4373,9 @@ AttributeHandle UHLARTISubsystem::FindAttributeHandleByName(const ObjectClassHan
 		}
 
 		TPair<ObjectClassHandle, FString> attributeNamePair(ObjectClass, AttributeName);
-		AttributeHandle* classHandle = AttributeHandlesMap.Find(attributeNamePair);
+		AttributeHandle* attributeHandle = AttributeHandlesMap.Find(attributeNamePair);
 
-		if (classHandle == nullptr)
+		if (attributeHandle == nullptr)
 		{
 			auto result = HLASafeCall<AttributeHandle>([&]()
 				{
@@ -4355,7 +4399,7 @@ AttributeHandle UHLARTISubsystem::FindAttributeHandleByName(const ObjectClassHan
 			return result.value;
 		}
 
-		return *classHandle;
+		return *attributeHandle;
 	}
 	else
 	{
@@ -4375,9 +4419,9 @@ FString UHLARTISubsystem::FindAttributeNameByHandle(const ObjectClassHandle& Obj
 		}
 
 		TPair<ObjectClassHandle, AttributeHandle> attributeHandlePair(ObjectClass, Attribute);
-		FString* className = AttributeNamesMap.Find(attributeHandlePair);
+		FString* attributeName = AttributeNamesMap.Find(attributeHandlePair);
 
-		if (className == nullptr)
+		if (attributeName == nullptr)
 		{
 			auto result = HLASafeCallString([&]()
 				{
@@ -4401,7 +4445,7 @@ FString UHLARTISubsystem::FindAttributeNameByHandle(const ObjectClassHandle& Obj
 			return result.value;
 		}
 
-		return *className;
+		return *attributeName;
 	}
 	else
 	{
@@ -4584,9 +4628,9 @@ ParameterHandle UHLARTISubsystem::FindParameterHandleByName(const InteractionCla
 		}
 
 		TPair<InteractionClassHandle, FString> parameterNamePair(InteractionClass, ParameterName);
-		ParameterHandle* classHandle = ParameterHandlesMap.Find(parameterNamePair);
+		ParameterHandle* parameterHandle = ParameterHandlesMap.Find(parameterNamePair);
 
-		if (classHandle == nullptr)
+		if (parameterHandle == nullptr)
 		{
 			auto result = HLASafeCall<ParameterHandle>([&]()
 				{
@@ -4610,7 +4654,7 @@ ParameterHandle UHLARTISubsystem::FindParameterHandleByName(const InteractionCla
 			return result.value;
 		}
 
-		return *classHandle;
+		return *parameterHandle;
 	}
 	else
 	{
@@ -4630,9 +4674,9 @@ FString UHLARTISubsystem::FindParameterNameByHandle(const InteractionClassHandle
 		}
 
 		TPair<InteractionClassHandle, ParameterHandle> parameterHandlePair(InteractionClass, Parameter);
-		FString* className = ParameterNamesMap.Find(parameterHandlePair);
+		FString* parameterName = ParameterNamesMap.Find(parameterHandlePair);
 
-		if (className == nullptr)
+		if (parameterName == nullptr)
 		{
 			auto result = HLASafeCallString([&]()
 				{
@@ -4656,7 +4700,7 @@ FString UHLARTISubsystem::FindParameterNameByHandle(const InteractionClassHandle
 			return result.value;
 		}
 
-		return *className;
+		return *parameterName;
 	}
 	else
 	{
@@ -4715,9 +4759,9 @@ OrderType UHLARTISubsystem::FindOrderTypeByName(FString OrderTypeName)
 {
 	if (IsFederationExecutionValid())
 	{
-		OrderType* classHandle = OrderTypeHandlesMap.Find(OrderTypeName);
+		OrderType* orderType = OrderTypeHandlesMap.Find(OrderTypeName);
 
-		if (classHandle == nullptr)
+		if (orderType == nullptr)
 		{
 			auto result = HLASafeCall<OrderType>([&]()
 				{
@@ -4740,7 +4784,7 @@ OrderType UHLARTISubsystem::FindOrderTypeByName(FString OrderTypeName)
 			return result.value;
 		}
 
-		return *classHandle;
+		return *orderType;
 	}
 	else
 	{
@@ -4753,9 +4797,9 @@ FString UHLARTISubsystem::FindOrderTypeNameByHandle(OrderType OrderTypeHandle)
 {
 	if (IsFederationExecutionValid())
 	{
-		FString* className = OrderTypeNamesMap.Find(OrderTypeHandle);
+		FString* orderTypeName = OrderTypeNamesMap.Find(OrderTypeHandle);
 
-		if (className == nullptr)
+		if (orderTypeName == nullptr)
 		{
 			auto result = HLASafeCallString([&]()
 				{
@@ -4778,7 +4822,7 @@ FString UHLARTISubsystem::FindOrderTypeNameByHandle(OrderType OrderTypeHandle)
 			return result.value;
 		}
 
-		return *className;
+		return *orderTypeName;
 	}
 	else
 	{
@@ -4791,9 +4835,9 @@ TransportationTypeHandle UHLARTISubsystem::FindTransportationTypeHandleByName(FS
 {
 	if (IsFederationExecutionValid())
 	{
-		TransportationTypeHandle* classHandle = TransportationTypeHandlesMap.Find(TransportationTypeName);
+		TransportationTypeHandle* transportationHandle = TransportationTypeHandlesMap.Find(TransportationTypeName);
 
-		if (classHandle == nullptr)
+		if (transportationHandle == nullptr)
 		{
 			auto result = HLASafeCall<TransportationTypeHandle>([&]()
 				{
@@ -4816,7 +4860,7 @@ TransportationTypeHandle UHLARTISubsystem::FindTransportationTypeHandleByName(FS
 			return result.value;
 		}
 
-		return *classHandle;
+		return *transportationHandle;
 	}
 	else
 	{
@@ -4835,9 +4879,9 @@ FString UHLARTISubsystem::FindTransportationTypeNameByHandle(const Transportatio
 			return FString();
 		}
 
-		FString* className = TransportationTypeNamesMap.Find(TransportationType);
+		FString* transportationName = TransportationTypeNamesMap.Find(TransportationType);
 
-		if (className == nullptr)
+		if (transportationName == nullptr)
 		{
 			auto result = HLASafeCallString([&]()
 				{
@@ -4860,7 +4904,7 @@ FString UHLARTISubsystem::FindTransportationTypeNameByHandle(const Transportatio
 			return result.value;
 		}
 
-		return *className;
+		return *transportationName;
 	}
 	else
 	{
@@ -4879,9 +4923,9 @@ DimensionHandleSet UHLARTISubsystem::FindDimensionHandlesByObjectClass(const Obj
 			return DimensionHandleSet();
 		}
 
-		DimensionHandleSet* classHandle = ObjectDimensionHandlesMap.Find(ObjectClass);
+		DimensionHandleSet* dimensionHandle = ObjectDimensionHandlesMap.Find(ObjectClass);
 
-		if (classHandle == nullptr)
+		if (dimensionHandle == nullptr)
 		{
 			auto result = HLASafeCallDimensionSet([&]()
 				{
@@ -4899,7 +4943,7 @@ DimensionHandleSet UHLARTISubsystem::FindDimensionHandlesByObjectClass(const Obj
 			return result.value;
 		}
 
-		return *classHandle;
+		return *dimensionHandle;
 	}
 	else
 	{
@@ -4918,9 +4962,9 @@ DimensionHandleSet UHLARTISubsystem::FindDimensionHandlesByInteractionClass(cons
 			return DimensionHandleSet();
 		}
 
-		DimensionHandleSet* classHandle = InteractionDimensionHandlesMap.Find(InteractionClass);
+		DimensionHandleSet* dimensionHandle = InteractionDimensionHandlesMap.Find(InteractionClass);
 
-		if (classHandle == nullptr)
+		if (dimensionHandle == nullptr)
 		{
 			auto result = HLASafeCallDimensionSet([&]()
 				{
@@ -4938,7 +4982,7 @@ DimensionHandleSet UHLARTISubsystem::FindDimensionHandlesByInteractionClass(cons
 			return result.value;
 		}
 
-		return *classHandle;
+		return *dimensionHandle;
 	}
 	else
 	{
@@ -4990,9 +5034,9 @@ DimensionHandle UHLARTISubsystem::FindDimensionHandleByName(FString DimensionNam
 {
 	if (IsFederationExecutionValid())
 	{
-		DimensionHandle* classHandle = DimensionHandlesMap.Find(DimensionName);
+		DimensionHandle* dimensionHandle = DimensionHandlesMap.Find(DimensionName);
 
-		if (classHandle == nullptr)
+		if (dimensionHandle == nullptr)
 		{
 			auto result = HLASafeCall<DimensionHandle>([&]()
 				{
@@ -5015,7 +5059,7 @@ DimensionHandle UHLARTISubsystem::FindDimensionHandleByName(FString DimensionNam
 			return result.value;
 		}
 
-		return *classHandle;
+		return *dimensionHandle;
 	}
 	else
 	{
@@ -5034,9 +5078,9 @@ FString UHLARTISubsystem::FindDimensionNameByHandle(const DimensionHandle& Dimen
 			return FString();
 		}
 
-		FString* className = DimensionNamesMap.Find(Dimension);
+		FString* dimensionName = DimensionNamesMap.Find(Dimension);
 
-		if (className == nullptr)
+		if (dimensionName == nullptr)
 		{
 			auto result = HLASafeCallString([&]()
 				{
@@ -5059,7 +5103,7 @@ FString UHLARTISubsystem::FindDimensionNameByHandle(const DimensionHandle& Dimen
 			return result.value;
 		}
 
-		return *className;
+		return *dimensionName;
 	}
 	else
 	{

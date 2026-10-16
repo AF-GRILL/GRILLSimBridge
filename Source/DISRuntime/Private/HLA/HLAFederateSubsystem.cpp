@@ -106,7 +106,7 @@ void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationEx
 			UHLASubscriptionMappings* hlaSubscriptions = DistributedGameManager->HLASubscriptionMappings;
 			if (hlaSubscriptions)
 			{
-				if (ObjectHandleClassMap.IsEmpty())
+				if (SubscribedObjectHandleClassMap.IsEmpty())
 				{
 					for (const FHLAObjectSubscription& hlaObjectSubscription : hlaSubscriptions->HLAObjectSubscriptions)
 					{
@@ -133,9 +133,9 @@ void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationEx
 	}
 	else
 	{
-		ObjectHandleClassMap.Empty();
-		ObjectAttributeHandleSetMap.Empty();
-		AttributeHandleMap.Empty();
+		SubscribedObjectHandleClassMap.Empty();
+		SubscribedObjectAttributeHandleSetMap.Empty();
+		SubscribedAttributeHandleMap.Empty();
 		ObjectHandleUClassMap.Empty();
 
 		SubscribedInteractionHandleSet.Empty();
@@ -179,7 +179,7 @@ void UHLAFederateSubsystem::AddAndSubscribeToObjectClass(FHLAObjectSubscription 
 	}
 
 	//Don't allow duplicates
-	if (ObjectHandleClassMap.Contains(objectHandle))
+	if (SubscribedObjectHandleClassMap.Contains(objectHandle))
 	{
 		UE_LOG(LogFederateSubsystem, Warning, TEXT("Object %s is already subscribed to. The duplicate subscription entry for %s in the HLA Subscription Mappings file was ignored."),
 			*ObjectToSubscribeTo.ObjectClassName, *ObjectToSubscribeTo.FriendlyName);
@@ -212,7 +212,7 @@ void UHLAFederateSubsystem::AddAndSubscribeToObjectClass(FHLAObjectSubscription 
 			if (const HLAObjectAttribute* attributeRegistryEntry = FomManager->GetRegistry().FindObjectAttribute(ObjectToSubscribeTo.ObjectClassName, attributeName))
 			{
 				TPair<ObjectClassHandle, AttributeHandle> attributePair(objectHandle, newAttributeHandle);
-				AttributeHandleMap.Add(attributePair, *attributeRegistryEntry);
+				SubscribedAttributeHandleMap.Add(attributePair, *attributeRegistryEntry);
 			}
 			else
 			{
@@ -220,8 +220,8 @@ void UHLAFederateSubsystem::AddAndSubscribeToObjectClass(FHLAObjectSubscription 
 			}
 		}
 
-		ObjectHandleClassMap.Add(objectHandle, ObjectToSubscribeTo.HLAObject);
-		ObjectAttributeHandleSetMap.Add(objectHandle, attributeHandlesSet);
+		SubscribedObjectHandleClassMap.Add(objectHandle, ObjectToSubscribeTo.HLAObject);
+		SubscribedObjectAttributeHandleSetMap.Add(objectHandle, attributeHandlesSet);
 
 		//Subscribe to object attributes
 		RtiSubsystem->SubscribeObjectClassAttributes(objectHandle, attributeHandlesSet);
@@ -291,15 +291,22 @@ void UHLAFederateSubsystem::AddAndSubscribeToInteractionClass(FHLAInteractionSub
 
 void UHLAFederateSubsystem::HandleAttributeUpdates(const ObjectInstanceHandle& ObjectToUpdate, const AttributeHandleValueMap& attributeValues)
 {
+	if (!FomManager)
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM Manager was not properly initialized. Could not handle attribute updates."));
+		return;
+	}
+
 	UHLAObjectClassData* instance = ObjectInstanceClassDataMap.FindRef(ObjectToUpdate);
-	if (!instance || !instance->HlaObjectClassHandle.IsValid())
+	if (!instance || !instance->HlaObjectClassHandle.IsValid() || instance->LocallyOwned)
 	{
 		return;
 	}
 
+	TArray<FHLAPropertyData> attributesToSet;
 	for (const auto& pair : attributeValues)
 	{
-		const HLAObjectAttribute* attribute = AttributeHandleMap.Find({ *instance->HlaObjectClassHandle, pair.first });
+		const HLAObjectAttribute* attribute = SubscribedAttributeHandleMap.Find({ *instance->HlaObjectClassHandle, pair.first });
 		if (!attribute)
 		{
 			continue;
@@ -307,23 +314,49 @@ void UHLAFederateSubsystem::HandleAttributeUpdates(const ObjectInstanceHandle& O
 
 		if (UHLAValue* decodedAttribute = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), attribute->DataType, pair.second))
 		{
-			instance->SetAttribute(attribute->Name, attribute->DataType, decodedAttribute);
+			if (!instance->AttributeNameToHandleMap.Contains(attribute->Name))
+			{
+				instance->AttributeNameToHandleMap.Add(attribute->Name, pair.first);
+			}
+
+			if (!instance->AttributeNameToDataMap.Contains(attribute->Name))
+			{
+				instance->AttributeNameToDataMap.Add(attribute->Name, *attribute);
+			}
+
+			attributesToSet.Add(FHLAPropertyData(attribute->Name, decodedAttribute));
 		}
 	}
 
-	instance->FinishUpdate();
+	instance->SetAttributes(attributesToSet);
 }
 
 void UHLAFederateSubsystem::ProvideAttributeValueUpdate(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes)
 {
 	if (const auto* associatedDataClass = ObjectInstanceClassDataMap.Find(ObjectInstance); associatedDataClass && *associatedDataClass)
 	{
-		(*associatedDataClass)->OnProvideAttributeValueUpdate.Broadcast(Attributes);
+		(*associatedDataClass)->ProvideAttributeValueUpdates(Attributes);
 	}
 }
 
-void UHLAFederateSubsystem::DecodeInteractionParameters(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues, UHLAInteractionData& InteractionDataClass)
+UHLAInteractionData* UHLAFederateSubsystem::CreateInteractionData(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues)
 {
+	if (!FomManager)
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM Manager was not properly initialized. Could not create interaction data."));
+		return nullptr;
+	}
+
+	UClass** classData = InteractionHandleUClassMap.Find(InteractionClass);
+	if (!classData)
+	{
+		return nullptr;
+	}
+
+	UHLAInteractionData* interactionData = NewObject<UHLAInteractionData>(this, *classData);
+	interactionData->HlaInteractionClassHandle = MakeUnique<InteractionClassHandle>(InteractionClass);
+
+	TArray<FHLAPropertyData> parametersToSet;
 	for (const auto& parameter : ParameterValues)
 	{
 		ParameterHandle pHandle = parameter.first;
@@ -335,30 +368,132 @@ void UHLAFederateSubsystem::DecodeInteractionParameters(const InteractionClassHa
 		{
 			if (UHLAValue* decodedInteraction = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), parameterRegistryEntry->DataType, pData))
 			{
-				InteractionDataClass.SetParameter(parameterRegistryEntry->Name, parameterRegistryEntry->DataType, decodedInteraction);
+				parametersToSet.Add(FHLAPropertyData(parameterRegistryEntry->Name, decodedInteraction));
 			}
 			else
 			{
-				UE_LOG(LogFederateSubsystem, Error, TEXT("Decode of interaction parameter for interaction %s failed. Skipping..."), *InteractionDataClass.FomClassName);
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Decode of interaction parameter for interaction %s failed. Skipping..."), *interactionData->FomClassName);
 			}
 		}
 	}
+
+	if (!parametersToSet.IsEmpty())
+	{
+		interactionData->SetParameters(parametersToSet);
+	}
+	return interactionData;
 }
 
-UHLAInteractionData* UHLAFederateSubsystem::CreateInteractionData(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues)
+//TODO: Is this function even needed anymore since all it is doing is setting Sendable? Could it just be moved elsewhere?
+UHLAInteractionData* UHLAFederateSubsystem::CreateInteractionToSend(const FString& InteractionClassName)
 {
-	UClass** classData = InteractionHandleUClassMap.Find(InteractionClass);
-	if (!classData)
+	InteractionClassHandle interactionHandle = RtiSubsystem->GetInteractionClassHandle(InteractionClassName);
+	if (!interactionHandle.isValid())
 	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction Class Handle was not found."));
 		return nullptr;
 	}
 
-	UHLAInteractionData* interactionData = NewObject<UHLAInteractionData>(this, *classData);
-	interactionData->HlaInteractionClassHandle = MakeUnique<InteractionClassHandle>(InteractionClass);
+	if (!InteractionHandleUClassMap.Contains(interactionHandle))
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("No generated data class exists for %s, so it cannot be created as an interaction to send."), *InteractionClassName);
+		return nullptr;
+	}
 
-	DecodeInteractionParameters(InteractionClass, ParameterValues, *interactionData);
-	interactionData->FinishUpdate();
+	UHLAInteractionData* interactionData = CreateInteractionData(interactionHandle, ParameterHandleValueMap());
+	if (interactionData)
+	{
+		interactionData->Sendable = true;
+	}
+
 	return interactionData;
+}
+
+UHLAObjectClassData* UHLAFederateSubsystem::RegisterOwnedObject(const FString& ObjectClassName, const TArray<FString>& AttributesToPublish)
+{
+	if (!FomManager)
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM Manager was not properly initialized. Could not register an owned HLA Object Class Data."));
+		return nullptr;
+	}
+
+	ObjectClassHandle objectHandle = RtiSubsystem->GetObjectClassHandle(ObjectClassName);
+	if (!objectHandle.isValid())
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle was not found."));
+		return nullptr;
+	}
+
+	if (!ObjectHandleUClassMap.Contains(objectHandle))
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("No generated data class exists for %s, so it cannot be registered as an owned object."), *ObjectClassName);
+		return nullptr;
+	}
+
+	TMap<FString, AttributeHandle> attributeNameToHandleMapLocal;
+	TMap<FString, HLAObjectAttribute> attributeNameToDataMapLocal;
+	AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
+	for (const FString& attributeName : AttributesToPublish)
+	{
+		AttributeHandle newAttributeHandle = RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
+		if (!newAttributeHandle.isValid())
+		{
+			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Attribute Handle was not found for %s. Skipping..."), *attributeName);
+			continue;
+		}
+
+		if (const auto* attributeData = FomManager->GetRegistry().FindObjectAttribute(ObjectClassName, attributeName))
+		{
+			attributeNameToDataMapLocal.Add(attributeName, *attributeData);
+		}
+		else
+		{
+			UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find data in the registry pertaining to attribute %s. Skipping..."), *attributeName);
+			continue;
+		}
+
+		attributeNameToHandleMapLocal.Add(attributeName, newAttributeHandle);
+		attributeHandlesSet.insert(newAttributeHandle);
+	}
+
+	if (attributeHandlesSet.empty())
+	{
+		attributeNameToDataMapLocal.Empty();
+		attributeNameToHandleMapLocal.Empty();
+		UE_LOG(LogFederateSubsystem, Error, TEXT("No valid attributes to publish for %s."), *ObjectClassName);
+		return nullptr;
+	}
+
+	RtiSubsystem->PublishObjectClassAttributes(objectHandle, attributeHandlesSet);
+
+	ObjectInstanceHandle hlaObjectInstanceHandle = RtiSubsystem->RegisterObjectInstance(objectHandle);
+	if (hlaObjectInstanceHandle.isValid())
+	{
+		//Register the sender as a Federate object
+		UHLAObjectClassData* hlaObjectData = CreateObjectData(hlaObjectInstanceHandle, objectHandle, RtiSubsystem->GetObjectInstanceName(hlaObjectInstanceHandle));
+		if (hlaObjectData)
+		{
+			hlaObjectData->AttributeNameToHandleMap = attributeNameToHandleMapLocal;
+			hlaObjectData->AttributeNameToDataMap = attributeNameToDataMapLocal;
+			hlaObjectData->LocallyOwned = true;
+		}
+		return hlaObjectData;
+	}
+	else
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to register an object instance for %s."), *ObjectClassName);
+		return nullptr;
+	}
+}
+
+void UHLAFederateSubsystem::ReleaseOwnedObject(UHLAObjectClassData* Data)
+{
+	if (Data && Data->HlaObjectInstanceHandle.IsValid() && Data->LocallyOwned)
+	{
+		VariableLengthData tag;
+		RtiSubsystem->DeleteObjectInstance(*Data->HlaObjectInstanceHandle, tag);
+		RemoveObjectInstance(*Data->HlaObjectInstanceHandle);
+	}
 }
 
 void UHLAFederateSubsystem::ReceiveInteraction(const InteractionClassHandle& InteractionClass, const ParameterHandleValueMap& ParameterValues)
@@ -406,7 +541,7 @@ void UHLAFederateSubsystem::HandleNewHLAEntity(const ObjectInstanceHandle& NewOb
 	SpawnNewHLAObject(instance);
 
 	//After spawning, request all attributes that are subscribed to for the object class
-	if (const auto* objectAttributes = ObjectAttributeHandleSetMap.Find(ObjectClass))
+	if (const auto* objectAttributes = SubscribedObjectAttributeHandleSetMap.Find(ObjectClass))
 	{
 		VariableLengthData userTag;
 		RtiSubsystem->RequestAttributeValueUpdate(NewObjectInstance, *objectAttributes, userTag);
@@ -423,6 +558,7 @@ UHLAObjectClassData* UHLAFederateSubsystem::CreateObjectData(const ObjectInstanc
 	UClass** classData = ObjectHandleUClassMap.Find(ClassHandle);
 	if (!classData)
 	{
+		UE_LOG(LogFederateSubsystem, Warning, TEXT("Failed to find a valid UClass for the given Object Class Handle for %s."), *InstanceName);
 		return nullptr;
 	}
 
@@ -444,7 +580,7 @@ void UHLAFederateSubsystem::SpawnNewHLAObject(UHLAObjectClassData* ObjectClassDa
 	}
 
 	UClass* associatedClass = nullptr;
-	if (const auto* associatedSoftClassReference = ObjectHandleClassMap.Find(*ObjectClassData->HlaObjectClassHandle); associatedSoftClassReference && !associatedSoftClassReference->IsNull())
+	if (const auto* associatedSoftClassReference = SubscribedObjectHandleClassMap.Find(*ObjectClassData->HlaObjectClassHandle); associatedSoftClassReference && !associatedSoftClassReference->IsNull())
 	{
 		associatedClass = associatedSoftClassReference->LoadSynchronous();
 		if (!associatedClass)

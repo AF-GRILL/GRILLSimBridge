@@ -36,7 +36,8 @@ struct FInitialHLAConditions
 	FInitialHLAConditions() = default;
 
 	FInitialHLAConditions(bool bInSpawnedFromNetwork, TWeakObjectPtr<UHLAObjectClassData> InObjectClassData)
-		: SpawnedFromNetwork(bInSpawnedFromNetwork), ObjectClassData(InObjectClassData){}
+		: SpawnedFromNetwork(bInSpawnedFromNetwork), ObjectClassData(InObjectClassData)
+	{}
 };
 
 class FHLAGameThreadQueue
@@ -105,6 +106,13 @@ public:
 	UHLAObjectClassData* CreateObjectData(const rti1516_2025::ObjectInstanceHandle& NewObjectInstance, const rti1516_2025::ObjectClassHandle& ClassHandle, const FString& InstanceName);
 	UHLAInteractionData* CreateInteractionData(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UHLAObjectClassData* RegisterOwnedObject(const FString& ObjectClassName, const TArray<FString>& AttributesToPublish);
+	void ReleaseOwnedObject(UHLAObjectClassData* Data);
+
+	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UHLAInteractionData* CreateInteractionToSend(const FString& InteractionClassName);
+
 	bool IsFederateReady() const { return FederateReady; }
 
 	TMap<TWeakObjectPtr<AActor>, FInitialHLAConditions> InitialEntityConditions;
@@ -115,12 +123,10 @@ private:
 	void ClearObjectClassDataMap();
 	void SpawnNewHLAObject(UHLAObjectClassData* ObjectClassData);
 
-	void DecodeInteractionParameters(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues, UHLAInteractionData& InteractionDataClass);
-
-	TMap<rti1516_2025::ObjectClassHandle, TSoftClassPtr<AActor>> ObjectHandleClassMap;
+	TMap<rti1516_2025::ObjectClassHandle, TSoftClassPtr<AActor>> SubscribedObjectHandleClassMap;
+	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandleSet> SubscribedObjectAttributeHandleSetMap;
+	TMap<TPair<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandle>, HLAObjectAttribute> SubscribedAttributeHandleMap;
 	TMap<rti1516_2025::ObjectInstanceHandle, TObjectPtr<UHLAObjectClassData>> ObjectInstanceClassDataMap;
-	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandleSet> ObjectAttributeHandleSetMap;
-	TMap<TPair<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandle>, HLAObjectAttribute> AttributeHandleMap;
 	TMap<rti1516_2025::ObjectClassHandle, UClass*> ObjectHandleUClassMap;
 
 	TSet<rti1516_2025::InteractionClassHandle> SubscribedInteractionHandleSet;

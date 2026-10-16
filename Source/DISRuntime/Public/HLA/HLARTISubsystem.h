@@ -330,7 +330,14 @@ public:
 	rti1516_2025::DimensionHandle FindDimensionHandleByName(FString DimensionName);
 	FString FindDimensionNameByHandle(const rti1516_2025::DimensionHandle& Dimension);
 
-public:
+	bool JoinedExecution = false;
+
+private:
+	void ClearAllMaps();
+
+	bool RemoveFromObjectClassHandleByInstanceMap(const rti1516_2025::ObjectInstanceHandle& ObjectInstance);
+	bool RemoveFromObjectInstanceMaps(const rti1516_2025::ObjectInstanceHandle& ObjectInstance);
+
 	TSharedPtr<rti1516_2025::RTIambassador> RtiAmbassador;
 
 	TMap<FString, rti1516_2025::ObjectClassHandle> ObjectClassHandlesMap;
@@ -364,15 +371,9 @@ public:
 	TMap<rti1516_2025::DimensionHandle, FString> DimensionNamesMap;
 
 	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandleSet> PublishedObjectClassAttributesMap;
-
-	bool RtiConnected = false;
-	bool JoinedExecution = false;
-
-private:
-	void ClearAllMaps();
-
-	bool RemoveFromObjectClassHandleByInstanceMap(const rti1516_2025::ObjectInstanceHandle& ObjectInstance);
-	bool RemoveFromObjectInstanceMaps(const rti1516_2025::ObjectInstanceHandle& ObjectInstance);
+	TSet<rti1516_2025::InteractionClassHandle> PublishedInteractionsSet;
+	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::InteractionClassHandleSet> PublishedDirectedInteractionsSet;
 
 	bool ConnectingToRTI = false;
+	bool RtiConnected = false;
 };

@@ -149,10 +149,10 @@ public:
 	}
 
 	UPROPERTY(BlueprintReadWrite, Category = "GRILL DIS|HLA|Value")
-	TArray<UHLAValue*> ArrayElements;
+	TArray<TObjectPtr<UHLAValue>> ArrayElements;
 
 	UPROPERTY(BlueprintReadWrite, Category = "GRILL DIS|HLA|Value")
-	TMap<FString, UHLAValue*> StructFields;
+	TMap<FString, TObjectPtr<UHLAValue>> StructFields;
 
 private:
 	HLADataElementValue Value;

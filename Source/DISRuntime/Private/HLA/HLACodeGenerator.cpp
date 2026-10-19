@@ -700,9 +700,16 @@ FString HLACodeGenerator::ResolveArrayToRtiTypeEncode(const HLATypeRegistry& Reg
 				rtiEncode += FString::Printf(TEXT("        auto* %s = Out.Make<%s> (*%s%s);\n"), *EncodedFieldName, *arrayRtiType, *elementTypeName, *arraySize);
 
 				//Iterate through elements and append
-				rtiEncode += (ArrayType.IsVariableArray)
-					? FString::Printf(TEXT("        for (int i = 0; i < %s.Num(); ++i)\n"), *VariableName)
-					: FString::Printf(TEXT("        for (int i = 0; i < %d; ++i)\n"), ArrayType.FixedArrayCardinality);
+				if (ArrayType.IsVariableArray)
+				{
+					rtiEncode += FString::Printf(TEXT("        for (int i = 0; i < %s.Num(); ++i)\n"), *VariableName);
+				}
+				else
+				{
+					rtiEncode += FString::Printf(TEXT("        int arraySize = (%s.Num() < %d) ? %s.Num() : %d;\n"), *VariableName, ArrayType.FixedArrayCardinality, *VariableName, ArrayType.FixedArrayCardinality);
+					rtiEncode += FString::Printf(TEXT("        for (int i = 0; i < arraySize; ++i)\n"));
+				}
+
 				rtiEncode += TEXT("        {\n");
 
 				FString arrayAccessor = FString::Printf(TEXT("%s[i]"), *VariableName);
@@ -730,10 +737,18 @@ FString HLACodeGenerator::ResolveArrayToRtiTypeEncode(const HLATypeRegistry& Reg
 					arrayAccessor = TEXT("pair");
 				}
 
-				rtiEncode += FString::Printf(TEXT("            auto* entryEnc = Out.Make<%s>(%s);\n"), *ClassName, *arrayAccessor);
-				rtiEncode += (ArrayType.IsVariableArray)
-					? FString::Printf(TEXT("            %s->addElementPointer(entryEnc);\n"), *EncodedFieldName)
-					: FString::Printf(TEXT("            %s->setElementPointer(i, entryEnc);\n"), *EncodedFieldName);
+				if (ArrayType.IsVariableArray)
+				{
+					rtiEncode += FString::Printf(TEXT("            auto* entryEnc = Out.Make<%s>(%s);\n"), *ClassName, *arrayAccessor);
+					rtiEncode += FString::Printf(TEXT("            %s->addElementPointer(entryEnc);\n"), *EncodedFieldName);
+
+				}
+				else
+				{
+					rtiEncode += FString::Printf(TEXT("            %s entryEnc(%s);\n"), *ClassName, *arrayAccessor);
+					rtiEncode += FString::Printf(TEXT("            %s->set(i, entryEnc);\n"), *EncodedFieldName);
+				}
+
 				rtiEncode += TEXT("        }\n");
 			};
 
@@ -795,7 +810,7 @@ FString HLACodeGenerator::ResolveArrayToRtiTypeEncode(const HLATypeRegistry& Reg
 			rtiEncode += FString::Printf(TEXT("            FHLAEncodedElement entryEnc = %s[i].FormEncodedElement();\n"), *VariableName);
 			rtiEncode += (ArrayType.IsVariableArray)
 				? FString::Printf(TEXT("            %s->addElementPointer(entryEnc.Root);\n"), *EncodedFieldName)
-				: FString::Printf(TEXT("            %s->setElementPointer(i, entryEnc.Root);\n"), *EncodedFieldName);
+				: FString::Printf(TEXT("            %s->set(i, entryEnc.Root);\n"), *EncodedFieldName);
 			rtiEncode += TEXT("            Out.Adopt(std::move(entryEnc));\n");
 			rtiEncode += TEXT("        }\n");
 
@@ -1743,7 +1758,7 @@ FString HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FStri
 
 			FString cppType = ResolveToCppDeclaration(Registry, baseType);
 
-			OutHeader += TEXT("    UPROPERTY(BlueprintReadOnly, Category=\"HLA\")\n");
+			OutHeader += TEXT("    UPROPERTY(BlueprintReadWrite, Category=\"HLA\")\n");
 			OutHeader += FString::Printf(TEXT("    %s %s{};\n\n"),
 				*cppType, *SanitizeIdentifier(FString(entry.Key)));
 		}

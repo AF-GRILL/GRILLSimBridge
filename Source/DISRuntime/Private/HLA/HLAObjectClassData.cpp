@@ -9,41 +9,6 @@ DEFINE_LOG_CATEGORY(LogHLAObjectClassData);
 
 using namespace rti1516_2025;
 
-void UHLAObjectClassData::SetSingleAttribute(const FHLAPropertyData& AttributeToSet)
-{
-	if (const auto* attributeData = AttributeNameToDataMap.Find(AttributeToSet.Name))
-	{
-		Attributes.Add(AttributeToSet.Name, AttributeToSet.Data);
-		OnAttributeUpdated.Broadcast(AttributeToSet.Name, attributeData->DataType, AttributeToSet.Data);
-
-		PostDecode();
-		OnObjectUpdated.Broadcast();
-	}
-	else
-	{
-		UE_LOG(LogHLAObjectClassData, Error, TEXT("No data exists in attribute map for attribute %s. Skipping setting it..."), *AttributeToSet.Name);
-	}
-}
-
-void UHLAObjectClassData::SetAttributes(const TArray<FHLAPropertyData>& AttributesToSet)
-{
-	for (const FHLAPropertyData& attribute : AttributesToSet)
-	{
-		if (const auto* attributeData = AttributeNameToDataMap.Find(attribute.Name))
-		{
-			Attributes.Add(attribute.Name, attribute.Data);
-			OnAttributeUpdated.Broadcast(attribute.Name, attributeData->DataType, attribute.Data);
-		}
-		else
-		{
-			UE_LOG(LogHLAObjectClassData, Error, TEXT("No data exists in attribute map for attribute %s. Skipping setting it..."), *attribute.Name);
-		}
-	}
-
-	PostDecode();
-	OnObjectUpdated.Broadcast();
-}
-
 void UHLAObjectClassData::ProvideAttributeValueUpdates(const AttributeHandleSet& AttributesToUpdate)
 {
 	AttributeHandleValueMap attributeValuesToSend;
@@ -89,7 +54,7 @@ void UHLAObjectClassData::UpdateAttributeValues(const TArray<FHLAPropertyData>& 
 	const HLATypeRegistry& registry = FDISRuntimeModule::Get().GetFomManager().GetRegistry();
 
 	AttributeHandleValueMap attributeValuesToSend;
-	TArray<FHLAPropertyData> updatedAttributes;
+	TArray<FHLAPropertyDataWithDataType> updatedAttributes;
 	for (auto& attribute : AttributesToUpdate)
 	{
 		//Make sure this is an attribute that the component was configured to emit
@@ -109,7 +74,7 @@ void UHLAObjectClassData::UpdateAttributeValues(const TArray<FHLAPropertyData>& 
 				{
 					attributeValuesToSend[*handle] = newData;
 					MostRecentAttributeValues.Add(*handle, newData);
-					updatedAttributes.Add(attribute);
+					updatedAttributes.Add(FHLAPropertyDataWithDataType(attribute, attributeData->DataType));
 				}
 				else
 				{
@@ -129,7 +94,7 @@ void UHLAObjectClassData::UpdateAttributeValues(const TArray<FHLAPropertyData>& 
 
 	if (!attributeValuesToSend.empty())
 	{
-		SetAttributes(updatedAttributes);
+		PostDecode(updatedAttributes);
 
 		if (UHLARTISubsystem* rtiSubsystem = GetRtiSubsystem())
 		{
@@ -137,19 +102,4 @@ void UHLAObjectClassData::UpdateAttributeValues(const TArray<FHLAPropertyData>& 
 			rtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
 		}
 	}
-}
-
-UHLARTISubsystem* UHLAObjectClassData::GetRtiSubsystem()
-{
-	if (!RtiSubsystem.IsValid())
-	{
-		if (UWorld* World = GetWorld())
-		{
-			if (UGameInstance* GameInstance = World->GetGameInstance())
-			{
-				RtiSubsystem = GameInstance->GetSubsystem<UHLARTISubsystem>();
-			}
-		}
-	}
-	return RtiSubsystem.Get();
 }

@@ -9,13 +9,13 @@
 
 //Forward declarations
 class UHLAValue;
-class UHLAInteractionData;
+class UHLAInteractionClassData;
 class UHLAObjectClassData;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAReceiveComponent, Log, All);
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FReceivedAttributeUpdate, FString, AttributeName, FString, AttributeDataType, UHLAValue*, AttributeData);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedDirectedInteraction, UHLAInteractionData*, InteractionData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedAttributeUpdate, const FHLAPropertyDataWithDataType&, AttributeData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedDirectedInteraction, UHLAInteractionClassData*, InteractionData);
 
 /**
  * The HLAReceiveComponent handles basic receiving HLA functionality.
@@ -33,13 +33,13 @@ public:
 	virtual void InitializeComponent() override;
 
 	UFUNCTION()
-	void HandleAttributeUpdate(const FString& AttributeName, const FString& AttributeDataType, UHLAValue* DecodedValue);
+	void HandleAttributeUpdate(const FHLAPropertyDataWithDataType& AttributeData);
 	UFUNCTION()
-	void HandleDirectedInteraction(UHLAInteractionData* DirectedInteraction);
+	void HandleDirectedInteraction(UHLAInteractionClassData* DirectedInteraction);
 
 	/**
 	 * Called after an attribute update is received by the component.
-	 * Passes the attribute name and attribute data that was received as parameters.
+	 * Passes the attribute name, value, and attribute data type that was received as parameters.
 	 */
 	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Receive Component|Event")
 	FReceivedAttributeUpdate OnReceivedAttributeUpdate;

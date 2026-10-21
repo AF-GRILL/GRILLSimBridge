@@ -31,6 +31,40 @@ struct FHLAPropertyData
 };
 
 USTRUCT(BlueprintType)
+struct FHLAPropertyDataWithDataType
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	FString Name;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	FString DataType;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UHLAValue* Data;
+
+	FHLAPropertyDataWithDataType()
+	{
+		Name = FString();
+		DataType = FString();
+		Data = nullptr;
+	}
+
+	FHLAPropertyDataWithDataType(FHLAPropertyData PropertyData, FString DataType)
+	{
+		this->Name = PropertyData.Name;
+		this->DataType = DataType;
+		this->Data = PropertyData.Data;
+	}
+
+	FHLAPropertyDataWithDataType(FString Name, FString DataType, UHLAValue* Data)
+	{
+		this->Name = Name;
+		this->DataType = DataType;
+		this->Data = Data;
+	}
+};
+
+USTRUCT(BlueprintType)
 struct FFederationExecution
 {
 	GENERATED_BODY()

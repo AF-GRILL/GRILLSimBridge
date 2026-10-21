@@ -130,8 +130,7 @@ rti1516_2025::DataElement* HLATypeDecoder::BuildDecodeElement(const HLATypeRegis
 					{
 						//TODO: Is this the way variant pointer should be set if it fails?
 						UE_LOG(LogHLATypeDecoder, Error, TEXT("Failed to find value for alternative enum %s for alternative %s in variant %s."), *altEntry.Key, *altEntry.Value.Name, *variantType.Name);
-						std::unique_ptr<rti1516_2025::DataElement> elem;
-						variantRecord->setVariantPointer(*elem, altElem);
+						continue;
 					}
 				}
 				return variantRecord;
@@ -204,83 +203,91 @@ UHLAValue* HLATypeDecoder::ExtractUHLAValue(const HLATypeRegistry& Registry, con
 	case HLATypeKind::ARRAY:
 	{
 		UHLAValue* result = NewObject<UHLAValue>();
-		const HLAArrayType& arrayType = static_cast<const HLAArrayType&>(Type);
-		const HLABaseType& elemType = Registry.FindDataType(arrayType.DataType);
 
-		FString stringValue;
-		bool isFString = false;
-		std::function<HLADataElementValue(const rti1516_2025::DataElement&)> ExtractCharacter;
-		if (elemType.GetKind() == HLATypeKind::SIMPLE)
+		if (Type.ExtractValueFromDataElement)
 		{
-			const HLASimpleType& simpleType = static_cast<const HLASimpleType&>(elemType);
-			isFString = simpleType.Representation.Semantic == HLASemantic::WCHAR || simpleType.Representation.Semantic == HLASemantic::CHAR;
-
-			if (isFString && elemType.ExtractValueFromDataElement)
-			{
-				ExtractCharacter = [&elemType](const rti1516_2025::DataElement& dataElem) { return elemType.ExtractValueFromDataElement(dataElem); };
-			}
-			else if (isFString)
-			{
-				if (simpleType.Representation.ExtractValueFromDataElement)
-				{
-					ExtractCharacter = [&simpleType](const rti1516_2025::DataElement& dataElem) { return simpleType.Representation.ExtractValueFromDataElement(dataElem); };
-				}
-				else
-				{
-					ExtractCharacter = [&simpleType](const rti1516_2025::DataElement& dataElem)
-						{
-							const auto* customData = static_cast<const CustomDataElementExtension*>(&dataElem);
-							return (simpleType.Representation.IsSigned()) ? customData->getAsInt64() : customData->getAsUInt64();
-						};
-				}
-			}
-		}
-
-		if (arrayType.IsVariableArray)
-		{
-			const auto& variableArray = static_cast<const rti1516_2025::HLAvariableArray&>(Element);
-			if (isFString)
-			{
-				stringValue.Reserve(variableArray.size());
-
-				for (size_t i = 0; i < variableArray.size(); ++i)
-				{
-					stringValue.Append(CoerceString(ExtractCharacter(variableArray.get(i))));
-				}
-			}
-			else
-			{
-				for (size_t i = 0; i < variableArray.size(); ++i)
-				{
-					result->ArrayElements.Add(ExtractUHLAValue(Registry, elemType, variableArray.get(i)));
-				}
-			}
+			result->SetFromDataElementValue(Type.ExtractValueFromDataElement(Element));
 		}
 		else
 		{
-			const auto& fixedArray = static_cast<const rti1516_2025::HLAfixedArray&>(Element);
+			const HLAArrayType& arrayType = static_cast<const HLAArrayType&>(Type);
+			const HLABaseType& elemType = Registry.FindDataType(arrayType.DataType);
 
-			if (isFString)
+			FString stringValue;
+			bool isFString = false;
+			std::function<HLADataElementValue(const rti1516_2025::DataElement&)> ExtractCharacter;
+			if (elemType.GetKind() == HLATypeKind::SIMPLE)
 			{
-				stringValue.Reserve(fixedArray.size());
+				const HLASimpleType& simpleType = static_cast<const HLASimpleType&>(elemType);
+				isFString = simpleType.Representation.Semantic == HLASemantic::WCHAR || simpleType.Representation.Semantic == HLASemantic::CHAR;
 
-				for (size_t i = 0; i < fixedArray.size(); ++i)
+				if (isFString && elemType.ExtractValueFromDataElement)
 				{
-					stringValue.Append(CoerceString(ExtractCharacter(fixedArray.get(i))));
+					ExtractCharacter = [&elemType](const rti1516_2025::DataElement& dataElem) { return elemType.ExtractValueFromDataElement(dataElem); };
+				}
+				else if (isFString)
+				{
+					if (simpleType.Representation.ExtractValueFromDataElement)
+					{
+						ExtractCharacter = [&simpleType](const rti1516_2025::DataElement& dataElem) { return simpleType.Representation.ExtractValueFromDataElement(dataElem); };
+					}
+					else
+					{
+						ExtractCharacter = [&simpleType](const rti1516_2025::DataElement& dataElem)
+							{
+								const auto* customData = static_cast<const CustomDataElementExtension*>(&dataElem);
+								return (simpleType.Representation.IsSigned()) ? customData->getAsInt64() : customData->getAsUInt64();
+							};
+					}
+				}
+			}
+
+			if (arrayType.IsVariableArray)
+			{
+				const auto& variableArray = static_cast<const rti1516_2025::HLAvariableArray&>(Element);
+				if (isFString)
+				{
+					stringValue.Reserve(variableArray.size());
+
+					for (size_t i = 0; i < variableArray.size(); ++i)
+					{
+						stringValue.Append(CoerceString(ExtractCharacter(variableArray.get(i))));
+					}
+				}
+				else
+				{
+					for (size_t i = 0; i < variableArray.size(); ++i)
+					{
+						result->ArrayElements.Add(ExtractUHLAValue(Registry, elemType, variableArray.get(i)));
+					}
 				}
 			}
 			else
 			{
-				for (size_t i = 0; i < fixedArray.size(); ++i)
+				const auto& fixedArray = static_cast<const rti1516_2025::HLAfixedArray&>(Element);
+
+				if (isFString)
 				{
-					result->ArrayElements.Add(ExtractUHLAValue(Registry, elemType, fixedArray.get(i)));
+					stringValue.Reserve(fixedArray.size());
+
+					for (size_t i = 0; i < fixedArray.size(); ++i)
+					{
+						stringValue.Append(CoerceString(ExtractCharacter(fixedArray.get(i))));
+					}
+				}
+				else
+				{
+					for (size_t i = 0; i < fixedArray.size(); ++i)
+					{
+						result->ArrayElements.Add(ExtractUHLAValue(Registry, elemType, fixedArray.get(i)));
+					}
 				}
 			}
-		}
-		if (isFString)
-		{
-			stringValue.TrimToNullTerminator();
-			result->SetFromString(stringValue);
+			if (isFString)
+			{
+				stringValue.TrimToNullTerminator();
+				result->SetFromString(stringValue);
+			}
 		}
 
 		return result;

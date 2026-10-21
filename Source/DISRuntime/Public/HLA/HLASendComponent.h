@@ -37,8 +37,8 @@ public:
 	void UpdateAttributeValues(TArray<FHLAPropertyData> AttributesToUpdate);
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings",
-		meta = (Tooltip = "The full FOM class name for this HLA Object. Example object name: HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human"))
-	FString ObjectClassName;
+		meta = (Tooltip = "The FOM class for this HLA Object."))
+	TSubclassOf<UHLAObjectClassData> ObjectClass;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings",
 		meta = (Tooltip = "The FOM attributes of the given class name for this HLA Object to publish. Example attribute types: Health, Marking, Spatial"))
 	TArray<FString> AttributesToPublish;

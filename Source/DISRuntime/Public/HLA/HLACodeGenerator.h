@@ -54,7 +54,7 @@ private:
 	FString EmitVariant(const HLATypeRegistry& Registry, const HLAVariantType& Variant) const;
 	template<typename Map>
 	FString EmitClass(const HLATypeRegistry& Registry, const FString& FOMFullName, const FString& ParentFOMFullName, const Map& FieldData, bool IsInteraction, FString& OutHeader, FString& OutSource) const;
-	void EmitPostDecodeField(const HLATypeRegistry& Registry, const FString& AccessorFunctionName, const FString& FieldName, const HLABaseType& FieldBaseType, FString& Out) const;
+	void EmitEncodeParameterField(const HLATypeRegistry& Registry, const FString& FieldName, const HLABaseType& FieldBaseType, FString& Out) const;
 
 	void WriteFile(const FString& OutputDir, const FString& RelativePath, const FString& Content) const;
 	void WriteMetaFile(const HLATypeRegistry& Registry, const FString& OutputDir, const FString& FOMFullFilePath) const;

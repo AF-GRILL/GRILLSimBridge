@@ -4,6 +4,8 @@
 
 #include "CoreMinimal.h"
 #include "StructUtils/InstancedStruct.h"
+#include "HLAInteractionClassData.h"
+#include "HLAObjectClassData.h"
 #include "HLA_BPFL.generated.h"
 
 //Forward declarations
@@ -27,32 +29,32 @@ public:
 	static UHLAValue* MakeHLAValueFromStruct(const FInstancedStruct& Instance);
 
 	UFUNCTION(BlueprintCallable, Category = "HLA")
-	UHLAValue* MakeHLAValueFromStructArray(const TArray<FInstancedStruct>& InstanceStructArray);
+	static UHLAValue* MakeHLAValueFromStructArray(const TArray<FInstancedStruct>& InstanceStructArray);
 
 	UFUNCTION(BlueprintCallable, Category = "HLA")
 	static UHLAValue* MakeHLAValueFromDouble(const double& DoubleVal);
 
 	UFUNCTION(BlueprintCallable, Category = "HLA")
-	UHLAValue* MakeHLAValueFromDoubleArray(const TArray<double>& DoubleArray);
+	static UHLAValue* MakeHLAValueFromDoubleArray(const TArray<double>& DoubleArray);
 
 	UFUNCTION(BlueprintCallable, Category = "HLA")
 	static UHLAValue* MakeHLAValueFromInt64(const int64& IntVal);
 
 	UFUNCTION(BlueprintCallable, Category = "HLA")
-	UHLAValue* MakeHLAValueFromIntArray(const TArray<int64>& IntArray);
+	static UHLAValue* MakeHLAValueFromIntArray(const TArray<int64>& IntArray);
 
 	UFUNCTION(BlueprintCallable, Category = "HLA")
 	static UHLAValue* MakeHLAValueFromString(const FString& StringVal);
 
 	UFUNCTION(BlueprintCallable, Category = "HLA")
-	UHLAValue* MakeHLAValueFromStringArray(const TArray<FString>& StringArray);
+	static UHLAValue* MakeHLAValueFromStringArray(const TArray<FString>& StringArray);
 
 	UFUNCTION(BlueprintCallable, Category = "HLA")
 	static UHLAValue* MakeHLAValueFromBool(const bool& BoolVal);
 
 	UFUNCTION(BlueprintCallable, Category = "HLA")
-	UHLAValue* MakeHLAValueFromBoolArray(const TArray<bool>& BoolArray);
+	static UHLAValue* MakeHLAValueFromBoolArray(const TArray<bool>& BoolArray);
 
 	static UHLAValue* MakeHLAValueFromUInt64(const uint64& UIntVal);
-	UHLAValue* MakeHLAValueFromUInt64Array(const TArray<uint64>& UIntArray);
+	static UHLAValue* MakeHLAValueFromUInt64Array(const TArray<uint64>& UIntArray);
 };

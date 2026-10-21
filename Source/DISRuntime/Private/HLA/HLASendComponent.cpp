@@ -59,7 +59,7 @@ void UHLASendComponent::HandleFederateReadyChanged(bool FederateReady)
 			return;
 		}
 
-		HlaObjectData = FederateSubsystem->RegisterOwnedObject(ObjectClassName, AttributesToPublish);
+		HlaObjectData = FederateSubsystem->RegisterOwnedObject(ObjectClass, AttributesToPublish);
 
 		OnFederationJoined.Broadcast();
 	}

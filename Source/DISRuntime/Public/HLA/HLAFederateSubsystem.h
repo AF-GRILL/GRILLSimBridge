@@ -15,11 +15,11 @@ class HLAFomManager;
 class HLATypeDecoder;
 class UHLAValue;
 class UHLAObjectClassData;
-class UHLAInteractionData;
+class UHLAInteractionClassData;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogFederateSubsystem, Log, All);
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedInteraction, UHLAInteractionData*, InteractionReceived);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedInteraction, UHLAInteractionClassData*, InteractionReceived);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FObjectDiscovered, UHLAObjectClassData*, DiscoveredObject);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHLAFederateReadyChanged, bool, FederateReady);
 
@@ -103,15 +103,15 @@ public:
 	void ReceiveDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 	void HandleNewHLAEntity(const rti1516_2025::ObjectInstanceHandle& NewObjectInstance, const rti1516_2025::ObjectClassHandle& ObjectClass, FString ObjectInstanceName);
 	void RemoveObjectInstance(const rti1516_2025::ObjectInstanceHandle& ObjectInstanceToRemove);
-	UHLAObjectClassData* CreateObjectData(const rti1516_2025::ObjectInstanceHandle& NewObjectInstance, const rti1516_2025::ObjectClassHandle& ClassHandle, const FString& InstanceName);
-	UHLAInteractionData* CreateInteractionData(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
+	UHLAObjectClassData* CreateObjectClassData(TSubclassOf<UHLAObjectClassData> ObjectClass, const rti1516_2025::ObjectInstanceHandle& NewObjectInstance, const rti1516_2025::ObjectClassHandle& ClassHandle, const FString& InstanceName);
+	UHLAInteractionClassData* CreateInteractionClassData(TSubclassOf<UHLAInteractionClassData> ObjectClass, const rti1516_2025::InteractionClassHandle& ClassHandle, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 
-	UFUNCTION(BlueprintCallable, Category = "HLA")
-	UHLAObjectClassData* RegisterOwnedObject(const FString& ObjectClassName, const TArray<FString>& AttributesToPublish);
+	UFUNCTION(BlueprintCallable, Category = "HLA", meta = (DeterminesOutputType = "ObjectClass"))
+	UHLAObjectClassData* RegisterOwnedObject(TSubclassOf<UHLAObjectClassData> ObjectClass, const TArray<FString>& AttributesToPublish);
 	void ReleaseOwnedObject(UHLAObjectClassData* Data);
 
-	UFUNCTION(BlueprintCallable, Category = "HLA")
-	UHLAInteractionData* CreateInteractionToSend(const FString& InteractionClassName);
+	UFUNCTION(BlueprintCallable, Category = "HLA", meta = (DeterminesOutputType = "InteractionClass"))
+	UHLAInteractionClassData* CreateInteraction(TSubclassOf<UHLAInteractionClassData> InteractionClass);
 
 	bool IsFederateReady() const { return FederateReady; }
 

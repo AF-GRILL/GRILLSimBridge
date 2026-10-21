@@ -3,7 +3,7 @@
 #include "HLA/HLAReceiveComponent.h"
 #include "HLA/HLAValue.h"
 #include "HLA/HLAObjectClassData.h"
-#include "HLA/HLAInteractionData.h"
+#include "HLA/HLAInteractionClassData.h"
 #include "HLA/HLAFederateSubsystem.h"
 
 DEFINE_LOG_CATEGORY(LogHLAReceiveComponent);
@@ -32,7 +32,7 @@ void UHLAReceiveComponent::InitializeComponent()
 			HlaObjectData = conditions.ObjectClassData.Get();
 			if (HlaObjectData)
 			{
-				HlaObjectData->OnAttributeUpdated.AddDynamic(this, &UHLAReceiveComponent::HandleAttributeUpdate);
+				HlaObjectData->OnPropertyUpdated.AddDynamic(this, &UHLAReceiveComponent::HandleAttributeUpdate);
 				HlaObjectData->OnObjectRemoved.AddDynamic(this, &UHLAReceiveComponent::HandleObjectRemoved);
 				HlaObjectData->OnReceivedDirectedInteraction.AddDynamic(this, &UHLAReceiveComponent::HandleDirectedInteraction);
 			}
@@ -58,7 +58,7 @@ void UHLAReceiveComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 	if (HlaObjectData)
 	{
-		HlaObjectData->OnAttributeUpdated.RemoveDynamic(this, &UHLAReceiveComponent::HandleAttributeUpdate);
+		HlaObjectData->OnPropertyUpdated.RemoveDynamic(this, &UHLAReceiveComponent::HandleAttributeUpdate);
 		HlaObjectData->OnObjectRemoved.RemoveDynamic(this, &UHLAReceiveComponent::HandleObjectRemoved);
 		HlaObjectData->OnReceivedDirectedInteraction.RemoveDynamic(this, &UHLAReceiveComponent::HandleDirectedInteraction);
 	}
@@ -72,12 +72,12 @@ void UHLAReceiveComponent::HandleObjectRemoved()
 	}
 }
 
-void UHLAReceiveComponent::HandleAttributeUpdate(const FString& AttributeName, const FString& AttributeDataType, UHLAValue* DecodedValue)
+void UHLAReceiveComponent::HandleAttributeUpdate(const FHLAPropertyDataWithDataType& AttributeData)
 {
-	OnReceivedAttributeUpdate.Broadcast(AttributeName, AttributeDataType, DecodedValue);
+	OnReceivedAttributeUpdate.Broadcast(AttributeData);
 }
 
-void UHLAReceiveComponent::HandleDirectedInteraction(UHLAInteractionData* DirectedInteraction)
+void UHLAReceiveComponent::HandleDirectedInteraction(UHLAInteractionClassData* DirectedInteraction)
 {
 	OnReceivedDirectedInteraction.Broadcast(DirectedInteraction);
 }

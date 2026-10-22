@@ -75,6 +75,7 @@ rti1516_2025::DataElement* HLATypeDecoder::BuildDecodeElement(const HLATypeRegis
 			}
 			else
 			{
+				UE_LOG(LogHLATypeDecoder, Error, TEXT("Failed to build decode element for the element %s of array record %s."), *arrayType.DataType, *arrayType.Name);
 				return nullptr;
 			}
 		}
@@ -86,7 +87,15 @@ rti1516_2025::DataElement* HLATypeDecoder::BuildDecodeElement(const HLATypeRegis
 		for (const HLAFixedField& field : fixedType.Fields)
 		{
 			const HLABaseType& fieldType = Registry.FindDataType(field.DataType);
-			record->appendElementPointer(BuildDecodeElement(Registry, fieldType, Out));
+			if (rti1516_2025::DataElement* fieldElem = BuildDecodeElement(Registry, fieldType, Out))
+			{
+				record->appendElementPointer(fieldElem);
+			}
+			else
+			{
+				UE_LOG(LogHLATypeDecoder, Error, TEXT("Failed to build decode element for the field %s of fixed record %s."), *fieldType.Name, *fixedType.Name);
+				return nullptr;
+			}
 		}
 		return record;
 	}
@@ -104,39 +113,45 @@ rti1516_2025::DataElement* HLATypeDecoder::BuildDecodeElement(const HLATypeRegis
 				{
 					const HLAVariantAlternative& alt = altEntry.Value;
 					const HLABaseType& altType = Registry.FindDataType(alt.DataType);
-					rti1516_2025::DataElement* altElem = BuildDecodeElement(Registry, altType, Out);
-
-					if (const int* enumValue = derefDiscrimEnum.EnumNameToValue.Find(altEntry.Key))
+					if (rti1516_2025::DataElement* altElem = BuildDecodeElement(Registry, altType, Out))
 					{
-						std::unique_ptr<rti1516_2025::DataElement> elem;
-						if (derefDiscrimEnum.CreateDataElementFromValue)
+						if (const int* enumValue = derefDiscrimEnum.EnumNameToValue.Find(altEntry.Key))
 						{
-							elem = derefDiscrimEnum.CreateDataElementFromValue(static_cast<uint64_t>(*enumValue));
-						}
-						else if (derefDiscrimEnum.Representation.CreateDataElementFromValue)
-						{
-							elem = derefDiscrimEnum.Representation.CreateDataElementFromValue(static_cast<uint64_t>(*enumValue));
+							std::unique_ptr<rti1516_2025::DataElement> elem;
+							if (derefDiscrimEnum.CreateDataElementFromValue)
+							{
+								elem = derefDiscrimEnum.CreateDataElementFromValue(static_cast<uint64_t>(*enumValue));
+							}
+							else if (derefDiscrimEnum.Representation.CreateDataElementFromValue)
+							{
+								elem = derefDiscrimEnum.Representation.CreateDataElementFromValue(static_cast<uint64_t>(*enumValue));
+							}
+							else
+							{
+								elem = MakeCustomBasicDataRuntime(derefDiscrimEnum.Representation.GetByteSize(), derefDiscrimEnum.Representation.BigEndian,
+									derefDiscrimEnum.Representation.IsSigned(), static_cast<uint64_t>(*enumValue));
+							}
+
+							rti1516_2025::DataElement* elemPtr = Out.Adopt(std::move(elem));
+							variantRecord->setVariantPointer(*elemPtr, altElem);
 						}
 						else
 						{
-							elem = MakeCustomBasicDataRuntime(derefDiscrimEnum.Representation.GetByteSize(), derefDiscrimEnum.Representation.BigEndian,
-								derefDiscrimEnum.Representation.IsSigned(), static_cast<uint64_t>(*enumValue));
+							UE_LOG(LogHLATypeDecoder, Error, TEXT("Failed to find value for alternative enum %s for alternative %s in variant %s."), *altEntry.Key, *altEntry.Value.Name, *variantType.Name);
+							return nullptr;
 						}
-
-						rti1516_2025::DataElement* elemPtr = Out.Adopt(std::move(elem));
-						variantRecord->setVariantPointer(*elemPtr, altElem);
 					}
 					else
 					{
-						//TODO: Is this the way variant pointer should be set if it fails?
-						UE_LOG(LogHLATypeDecoder, Error, TEXT("Failed to find value for alternative enum %s for alternative %s in variant %s."), *altEntry.Key, *altEntry.Value.Name, *variantType.Name);
-						continue;
+						UE_LOG(LogHLATypeDecoder, Error, TEXT("Failed to build decode element for the alternative %s of variant record %s."), *altType.Name, *variantType.Name);
+						return nullptr;
 					}
 				}
 				return variantRecord;
 			}
 			else
 			{
+				UE_LOG(LogHLATypeDecoder, Error, TEXT("Failed to build decode element for the discriminant %s of variant record %s."), *variantType.DiscriminantDataType, *variantType.Name);
 				return nullptr;
 			}
 		}
@@ -383,7 +398,7 @@ UHLAValue* HLATypeDecoder::FindAndDecodeDataType(const HLATypeRegistry& Registry
 	}
 	catch (const std::runtime_error&)
 	{
-		UE_LOG(LogHLATypeDecoder, Error, TEXT("Failed to find data type %s in the registry. Returning a null UHLAValue object."), *DataTypeToFind);
+		UE_LOG(LogHLATypeDecoder, Error, TEXT("Failed to decode %s. Returning a null UHLAValue object."), *DataTypeToFind);
 		return nullptr;
 	}
 }

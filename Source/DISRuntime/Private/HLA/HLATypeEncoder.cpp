@@ -35,7 +35,7 @@ rti1516_2025::DataElement* HLATypeEncoder::BuildEncodeElement(const HLATypeRegis
 		{
 			//No predefined encoder AND it's not an integer. MakeCustomBasicDataRuntime fundamentally cannot represent this
 			UE_LOG(LogHLATypeEncoder, Error, TEXT("No encoder registered for non-integer custom basic type '%s' -- cannot encode."), *basicType.Name);
-			elem = nullptr;
+			return nullptr;
 		}
 		else
 		{
@@ -96,14 +96,26 @@ rti1516_2025::DataElement* HLATypeEncoder::BuildEncodeElement(const HLATypeRegis
 					{
 						if (!wideString && Ch > 127)
 						{
-							UE_LOG(LogHLATypeEncoder, Warning, TEXT("Non-ASCII character U+%04X in an ASCII string; replacing with '?'."), static_cast<uint32>(Ch));
+							UE_LOG(LogHLATypeEncoder, Error, TEXT("Non-ASCII character U+%04X in an ASCII string; replacing with '?'."), static_cast<uint32>(Ch));
 							Ch = TEXT('?');
 						}
 						const HLADataElementValue value = FString::Chr(Ch);
-						auto& create = elemType.CreateDataElementFromValue
-							? elemType.CreateDataElementFromValue
-							: static_cast<const HLASimpleType&>(elemType).Representation.CreateDataElementFromValue;
-						return Out.Adopt(create(value));
+
+						if (elemType.CreateDataElementFromValue)
+						{
+							return Out.Adopt(elemType.CreateDataElementFromValue(value));
+						}
+						else if (elemType.GetKind() == HLATypeKind::SIMPLE)
+						{
+							const HLASimpleType& simpleType = static_cast<const HLASimpleType&>(elemType);
+
+							if (simpleType.Representation.CreateDataElementFromValue)
+							{
+								return Out.Adopt(simpleType.Representation.CreateDataElementFromValue(value));
+							}
+						}
+
+						return nullptr;
 					};
 
 				if (arrayType.IsVariableArray)
@@ -113,15 +125,38 @@ rti1516_2025::DataElement* HLATypeEncoder::BuildEncodeElement(const HLATypeRegis
 					{
 						for (TCHAR entry : Data.AsString())
 						{
-							encoded->addElementPointer(MakeCharElement(entry));
+							if (rti1516_2025::DataElement* elem = MakeCharElement(entry))
+							{
+								encoded->addElementPointer(elem);
+							}
+							else
+							{
+								UE_LOG(LogHLATypeEncoder, Error, TEXT("Failed to encode array element %s for variable array type %s."), *elemType.Name, *arrayType.Name);
+								return nullptr;
+							}
 						}
 					}
 					else
 					{
 						for (int i = 0; i < Data.ArrayElements.Num(); ++i)
 						{
-							auto* entryEnc = (Data.ArrayElements[i]) ? BuildEncodeElement(Registry, elemType, *Data.ArrayElements[i], Out) : nullptr;
-							encoded->addElementPointer(entryEnc);
+							if (Data.ArrayElements[i])
+							{
+								if (rti1516_2025::DataElement* elem = BuildEncodeElement(Registry, elemType, *Data.ArrayElements[i], Out))
+								{
+									encoded->addElementPointer(elem);
+								}
+								else
+								{
+									UE_LOG(LogHLATypeEncoder, Error, TEXT("Failed to encode array element %s for variable array type %s."), *elemType.Name, *arrayType.Name);
+									return nullptr;
+								}
+							}
+							else
+							{
+								UE_LOG(LogHLATypeEncoder, Error, TEXT("UHLAValue contains a null ArrayElement entry. Failed to encode element %s for variable array type %s."), *elemType.Name, *arrayType.Name);
+								return nullptr;
+							}
 						}
 					}
 
@@ -137,26 +172,48 @@ rti1516_2025::DataElement* HLATypeEncoder::BuildEncodeElement(const HLATypeRegis
 
 						if (entry.Len() > cardinality)
 						{
-							UE_LOG(LogHLATypeEncoder, Warning, TEXT("String of length %d truncated to fixed cardinality %d for type '%s'."), entry.Len(), cardinality, *Type.Name);
+							UE_LOG(LogHLATypeEncoder, Error, TEXT("String of length %d truncated to fixed cardinality %d for type %s."), entry.Len(), cardinality, *Type.Name);
 						}
 
 						for (int i = 0; i < cardinality; ++i)
 						{
-							encoded->setElementPointer(i, MakeCharElement(i < entry.Len() ? entry[i] : TEXT('\0')));
+							if (rti1516_2025::DataElement* elem = MakeCharElement(i < entry.Len() ? entry[i] : TEXT('\0')))
+							{
+								encoded->setElementPointer(i, elem);
+							}
+							else
+							{
+								UE_LOG(LogHLATypeEncoder, Error, TEXT("Failed to encode array element %s for fixed array type %s."), *elemType.Name, *arrayType.Name);
+								return nullptr;
+							}
 						}
 					}
 					else
 					{
 						if (Data.ArrayElements.Num() > cardinality)
 						{
-							UE_LOG(LogHLATypeEncoder, Warning, TEXT("Array elements have been truncated to fixed cardinality %d for type '%s'."), cardinality, *Type.Name);
+							UE_LOG(LogHLATypeEncoder, Error, TEXT("Array elements have been truncated to fixed cardinality %d for type %s."), cardinality, *Type.Name);
 						}
 
 						for (int i = 0; i < cardinality; ++i)
 						{
-							//TODO: Do I always need to fill out the array to cardinality? If so, how should I handle cases where the user doesn't provide enough? Is nullptr fine?
-							auto* entryEnc = (i < Data.ArrayElements.Num() && Data.ArrayElements[i]) ? BuildEncodeElement(Registry, elemType, *Data.ArrayElements[i], Out) : nullptr;
-							encoded->setElementPointer(i, entryEnc);
+							if (i < Data.ArrayElements.Num() && Data.ArrayElements[i])
+							{
+								if (rti1516_2025::DataElement* elem = BuildEncodeElement(Registry, elemType, *Data.ArrayElements[i], Out))
+								{
+									encoded->setElementPointer(i, elem);
+								}
+								else
+								{
+									UE_LOG(LogHLATypeEncoder, Error, TEXT("Failed to encode array element %s for fixed array type %s."), *elemType.Name, *arrayType.Name);
+									return nullptr;
+								}
+							}
+							else if (!Data.ArrayElements[i])
+							{
+								UE_LOG(LogHLATypeEncoder, Error, TEXT("UHLAValue contains a null ArrayElement entry. Failed to encode element %s for fixed array type %s."), *elemType.Name, *arrayType.Name);
+								return nullptr;
+							}
 						}
 					}
 
@@ -165,6 +222,7 @@ rti1516_2025::DataElement* HLATypeEncoder::BuildEncodeElement(const HLATypeRegis
 			}
 			else
 			{
+				UE_LOG(LogHLATypeEncoder, Error, TEXT("Failed to build decode element for the element %s of array record %s."), *arrayType.DataType, *arrayType.Name);
 				return nullptr;
 			}
 		}
@@ -185,7 +243,7 @@ rti1516_2025::DataElement* HLATypeEncoder::BuildEncodeElement(const HLATypeRegis
 		}
 		else
 		{
-			UE_LOG(LogHLATypeEncoder, Warning, TEXT("Failed to find struct of name %s within the struct factory."), *Type.Name);
+			UE_LOG(LogHLATypeEncoder, Error, TEXT("Failed to find struct of name %s within the struct factory."), *Type.Name);
 			return nullptr;
 		}
 	}
@@ -202,6 +260,12 @@ rti1516_2025::VariableLengthData HLATypeEncoder::FindAndEncodeDataType(const HLA
 		FHLAEncodedElement Tree;
 		Tree.Root = BuildEncodeElement(Registry, Type, Data, Tree);
 
+		if (!Tree.Root)
+		{
+			UE_LOG(LogHLATypeEncoder, Error, TEXT("Failed to encode data type %s. Returning an empty VariableLengthData."), *DataTypeToFind);
+			return rti1516_2025::VariableLengthData();
+		}
+
 		auto result = HLASafeCall<rti1516_2025::VariableLengthData>([&]()
 			{
 				return Tree.Encode();
@@ -217,7 +281,7 @@ rti1516_2025::VariableLengthData HLATypeEncoder::FindAndEncodeDataType(const HLA
 	}
 	catch (const std::runtime_error&)
 	{
-		UE_LOG(LogHLATypeEncoder, Error, TEXT("Failed to find data type %s in the registry. Returning an empty VariableLengthData."), *DataTypeToFind);
+		UE_LOG(LogHLATypeEncoder, Error, TEXT("Failed to encode %s. Returning an empty VariableLengthData."), *DataTypeToFind);
 		return rti1516_2025::VariableLengthData();
 	}
 }

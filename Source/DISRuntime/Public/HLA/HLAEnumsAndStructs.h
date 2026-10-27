@@ -7,13 +7,18 @@
 #include <RTI/RtiConfiguration.h>
 #include "HLAEnumsAndStructs.generated.h"
 
+/// <summary>
+/// Container for attribute and parameter data in HLA Objects and Interactions.
+/// </summary>
 USTRUCT(BlueprintType)
 struct FHLAPropertyData
 {
 	GENERATED_BODY()
 
+	/** The name of the attribute or parameter as it appears in the FOM. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
 	FString Name;
+	/** Generic holder for the data contained in the attribute or parameter. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
 	UHLAValue* Data;
 
@@ -30,15 +35,21 @@ struct FHLAPropertyData
 	}
 };
 
+/// <summary>
+/// Container for attribute and parameter data in HLA Objects and Interactions. Also contains the data's data type.
+/// </summary>
 USTRUCT(BlueprintType)
 struct FHLAPropertyDataWithDataType
 {
 	GENERATED_BODY()
 
+	/** The name of the attribute or parameter as it appears in the FOM. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
 	FString Name;
+	/** The data type of the attribute or parameter as it appears in the FOM. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
 	FString DataType;
+	/** Generic holder for the data contained in the attribute or parameter. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
 	UHLAValue* Data;
 
@@ -64,20 +75,26 @@ struct FHLAPropertyDataWithDataType
 	}
 };
 
+/// <summary>
+/// Container for Federation Execution settings.
+/// </summary>
 USTRUCT(BlueprintType)
 struct FFederationExecution
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs", meta = (Tooltip = "The name of this federate. A GUID will be appended to it to avoid duplicates."))
-		FString FederateName = "GRILL Federate";
+	/** The name to give to this Federate. Needs to be a unique identifier. If it is not unique, a GUID will be appended to it on attempting to connect to the RTI. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
-		FString FederateType = "Unreal Engine Federate";
+	FString FederateName;
+	/** The name for the type of Federate this is. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
-		FString FederationName = "GRILL Unreal Federation";
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs",
-		meta = (DisplayName = "Additional FOM Modules", Tooltip = "The file paths on the RTI machine for the FOMs associated with this Federation Execution."))
-		TArray<FString> AdditionalFomModules;
+	FString FederateType;
+	/** The name of the Federation that this Federate should join. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	FString FederationName;
+	/** All of the FOMs that this Federate cares about. The RTI reads files these to know what it needs to establish. File paths should be relative to the machine the RTI is running on. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs", meta = (DisplayName = "Additional FOM Modules"))
+	TArray<FString> AdditionalFomModules;
 
 	FFederationExecution()
 	{
@@ -96,46 +113,61 @@ struct FFederationExecution
 	}
 };
 
+/// <summary>
+/// Unreal Engine friendly container for the rti1516_2025::RtiConfiguration class.
+/// </summary>
 USTRUCT(BlueprintType)
 struct FRtiConfiguration
 {
 	GENERATED_BODY()
 
+	/** Name of an RTI-defined configuration to use. May be empty to use the RTI's default. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
 	FString ConfigurationName;
-	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|Structs",
-		Meta = (Tooltip = "The IP Address of the RTI"))
-	FString RtiIpAddress;
-	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|Structs",
-		Meta = (Tooltip = "The Port of the RTI. Valid Port ranges are from 1024 to 65535.", UIMin = 1024, UIMax = 65535, ClampMin = 1024, ClampMax = 65535))
-	int32 RtiPort;
+	/** RTI address, in whatever format your RTI expects (ex: "host:port") */
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|Structs")
+	FString RtiAddress;
+	/** RTI-specific additional settings. Format is defined by the RTI implementation */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
 	FString AdditionalSettings;
 
 	FRtiConfiguration()
 	{
-		ConfigurationName = "GRILL RTI Config";
-		RtiIpAddress = "127.0.0.1";
-		RtiPort = 3000;
-		AdditionalSettings = "";
+		ConfigurationName = FString();
+		RtiAddress = TEXT("127.0.0.1:3000");
+		AdditionalSettings = FString();
 	}
 
-	FRtiConfiguration(FString ConfigurationName, FString RtiIpAddress, int32 RtiPort, FString AdditionalSettings)
+	FRtiConfiguration(const FString& ConfigurationName, const FString& RtiAddress, const FString& AdditionalSettings)
 	{
 		this->ConfigurationName = ConfigurationName;
-		this->RtiIpAddress = RtiIpAddress;
-		this->RtiPort = RtiPort;
+		this->RtiAddress = RtiAddress;
 		this->AdditionalSettings = AdditionalSettings;
 	}
 
+	/// <summary>
+	/// Gets this FRtiConfiguration as an rti1516_2025::RtiConfiguration.
+	/// </summary>
+	/// <returns>The rti1516_2025::RtiConfiguration representation of this struct.</returns>
 	rti1516_2025::RtiConfiguration GetConfiguration() const
 	{
-		rti1516_2025::RtiConfiguration OutRtiConfig;
+		rti1516_2025::RtiConfiguration outRtiConfig = rti1516_2025::RtiConfiguration::createConfiguration();
 
-		OutRtiConfig.withConfigurationName(*ConfigurationName);
-		OutRtiConfig.withRtiAddress(*FString::Printf(TEXT("%s:%d"), *RtiIpAddress, RtiPort));
-		OutRtiConfig.withAdditionalSettings(*AdditionalSettings);
+		if (!ConfigurationName.IsEmpty())
+		{
+			outRtiConfig.withConfigurationName(*ConfigurationName);
+		}
 
-		return OutRtiConfig;
+		if (!RtiAddress.IsEmpty())
+		{
+			outRtiConfig.withRtiAddress(*RtiAddress);
+		}
+
+		if (!AdditionalSettings.IsEmpty())
+		{
+			outRtiConfig.withAdditionalSettings(*AdditionalSettings);
+		}
+
+		return outRtiConfig;
 	}
 };

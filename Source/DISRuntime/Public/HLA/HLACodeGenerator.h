@@ -11,52 +11,279 @@ DECLARE_LOG_CATEGORY_EXTERN(LogHLACodeGen, Log, All);
 class HLATypeRegistry;
 class UDISPluginSettings;
 
-/**
- *
- */
+/// <summary>
+/// Template for verifying that the provided value has an FString field called DataType
+/// </summary>
+template <typename T>
+concept HLAFieldDeclaration = requires(const T & V)
+{
+	{ V.DataType } -> std::convertible_to<FString>;
+};
+
+/// <summary>
+/// Class that is used to generate HLA classes, structs, and enums for types listed in the provided HLATypeRegistry.
+/// The generated classes get placed in the GRILL DIS plugin folder under ./Source/DISRuntime/Generated.
+/// 
+/// Generates separate header and source files for all HLA Interactions and Objects.
+/// Generates a single file containing struct declarations for Fixed and Variant Records. Also generates structs for Array Types that store arrays, Fixed Records, or Variant Records.
+/// Generates a single file containing enum declarations for all Enum Types.
+/// 
+/// All classes, structs, and enums are Unreal Engine blueprint friendly.
+/// Generated structs get added into the HLAStructFactory.
+/// Generated object classes get added into the HLAObjectFactory.
+/// Generated interaction classes get added into the HLAInteractionFactory.
+/// </summary>
 class DISRUNTIME_API HLACodeGenerator
 {
 public:
 	HLACodeGenerator();
 	~HLACodeGenerator();
 
-	static FString HashFile(const FString& FilePath);
-	static FString ReadStoredHash();
-	static bool CompareStoredHash(const FString& FilePathToCompareAgainst);
-
+	/// <summary>
+	/// Generates object and interaction classes and struct and enum types for all FOM entries. The generated classes get placed in the GRILL DIS plugin folder under ./Source/DISRuntime/Generated
+	/// </summary>
+	/// <param name="Registry">A reference to the registry that stored all of the FOM types.</param>
+	/// <param name="FOMFullFilePath">The full filepath to the FOM.</param>
 	void GenerateFOMCode(const HLATypeRegistry& Registry, const FString& FOMFullFilePath);
 
-private:
-	FString CreateDefaultOutputDirectory() const;
-	void CleanseGeneratedFiles(FString OutputDir) const;
-	FString HLABasicTypeToCppType(const HLABasicType& BasicType) const;
-	FString HLABasicTypeToAccessor(const HLABasicType& BasicType) const;
-	FString HLABasicTypeToSetter(const HLABasicType& BasicType) const;
-	FString ResolveAccessor(const HLABaseType& BaseType) const;
-	FString ResolveToCppDeclaration(const HLATypeRegistry& Registry, const HLABaseType& BaseType, bool IfArrayAppendTArray = true) const;
-	FString ResolveArrayToOverloadAssignment(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType, const HLABaseType& ArrayDataType, const FString& VariableCppType, const FString& VariableName, bool IsStructField) const;
-	FString ResolveStructFieldToOverloadAssignment(const HLATypeRegistry& Registry, const HLABaseType& BaseType, const FString& VariableCppType, const FString& VariableName) const;
-	FString ResolveArrayToHlaValue(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType, const HLABaseType& ArrayDataType, const FString& VariableName, bool IsStructField) const;
-	FString ResolveStructFieldToHlaValue(const HLATypeRegistry& Registry, const HLABaseType& BaseType, const FString& VariableName) const;
-	FString ResolveEncodingClassName(const HLABaseType& BaseType) const;
-	FString ResolveArrayToRtiTypeEncode(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType, const HLABaseType& ArrayDataType, const FString& VariableName, const FString& EncodedFieldName) const;
-	FString ResolveStructFieldToRtiTypeEncode(const HLATypeRegistry& Registry, const HLABaseType& BaseType, const FString& VariableName, bool InitializeRtiType, FString& EncodedFieldName) const;
-	FString ResolveDiscriminantToRtiTypeEncode(const HLAEnumType& EnumType, const FString& VariableName, const FString& EnumValue, FString& EncodedDiscriminantName) const;
-	FString ResolveStructAutoRegister(const FString& StructName) const;
-	TArray<FString> TopologicalSortDataTypes(const HLATypeRegistry& Registry) const;
-	void VisitDataType(const FString& Name, TMap<FString, TSet<FString>>& DataTypeDeps, TSet<FString>& Visited, TArray<FString>& Sorted) const;
-	FString SanitizeIdentifier(const FString& NameToSanitize) const;
-	FString SanitizePascal(const FString& RawName) const;
-	FString EmitFileHeader(const TArray<FString>& Includes, bool IncludePragma = true) const;
-	FString EmitEnum(const HLAEnumType& EnumType) const;
-	FString EmitArray(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType) const;
-	FString EmitStruct(const HLATypeRegistry& Registry, const HLAFixedType& FixedType) const;
-	FString EmitVariant(const HLATypeRegistry& Registry, const HLAVariantType& Variant) const;
-	template<typename Map>
-	FString EmitClass(const HLATypeRegistry& Registry, const FString& FOMFullName, const FString& ParentFOMFullName, const Map& FieldData, bool IsInteraction, FString& OutHeader, FString& OutSource) const;
-	void EmitEncodeParameterField(const HLATypeRegistry& Registry, const FString& FieldName, const HLABaseType& FieldBaseType, FString& Out) const;
+	/// <summary>
+	/// Hashes the given ASCII file path to a hex representation.
+	/// </summary>
+	/// <param name="FilePath">The file path to hash.</param>
+	/// <returns>The hashed representaion of the file path.</returns>
+	static FString HashFile(const FString& FilePath);
 
-	void WriteFile(const FString& OutputDir, const FString& RelativePath, const FString& Content) const;
+	/// <summary>
+	/// Reads the current hash stored in the meta file.
+	/// </summary>
+	/// <returns>The hash that the meta file holds.</returns>
+	static FString ReadStoredHash();
+
+	/// <summary>
+	/// Compares a hash generated by the the given file path to the current hash stored in the meta file.
+	/// </summary>
+	/// <param name="FilePathToCompareAgainst">The file path to generate a hash for and compare to the current stored hash.</param>
+	/// <returns>Whether or not the two hashes matched.</returns>
+	static bool CompareStoredHash(const FString& FilePathToCompareAgainst);
+
+private:
+	/// <summary>
+	/// Creates the Generated directory to place all of the files created by the Code Generator in. Removes any pre-existing generated files if the Generated directory already exists.
+	/// </summary>
+	/// <returns>The path to the Generated directory.</returns>
+	FString CreateDefaultOutputDirectory() const;
+	/// <summary>
+	/// Selectively removes files from the given directory. Removes based on prefixes and file types of files.
+	/// </summary>
+	/// <param name="FilePathToRemoveFrom">The full file path to remove from.</param>
+	void CleanseGeneratedFiles(FString FilePathToRemoveFrom) const;
+
+	/// <summary>
+	/// Determines the appropriate C++ variable type for the given HLABasicType.
+	/// </summary>
+	/// <param name="BasicType">The HLABasicType to get a C++ type for.</param>
+	/// <returns>An FString containing the C++ variable type. Ex: "bool", "FString", "float", etc.</returns>
+	FString HLABasicTypeToCppType(const HLABasicType& BasicType) const;
+	/// <summary>
+	/// Determines the UHLAValue function to call in order to get the appropriate type for the given HLABasicType.
+	/// </summary>
+	/// <param name="BasicType">The HLABasicType to get the function accessor for.</param>
+	/// <returns>An FString containing the function call. Ex: "->AsBool()", "->AsString()", "->AsFloat()", etc.</returns>
+	FString HLABasicTypeToAccessor(const HLABasicType& BasicType) const;
+	/// <summary>
+	/// Determines the UHLAValue function to call in order to set the appropriate type for the given HLABasicType.
+	/// </summary>
+	/// <param name="BasicType">The HLABasicType to get the function setter for.</param>
+	/// <returns>An FString containing the function call. Ex: "->SetFromBool", "->SetFromString", "->SetFromDouble", etc.</returns>
+	FString HLABasicTypeToSetter(const HLABasicType& BasicType) const;
+	/// <summary>
+	/// Resolves the given HLABaseType to the appropriate C++ variable type.
+	/// </summary>
+	/// <param name="Registry">A reference to the Registry containing all of the FOM types.</param>
+	/// <param name="BaseType">The HLABaseType to get a C++ type for.</param>
+	/// <param name="IfArrayAppendTArray">Whether or not the C++ type should be wrapped in TArray<"TypeHere"> if it is an array type.</param>
+	/// <returns>An FString containing the C++ variable type. Ex: FHLA_structType, EHLA_enumType, TArray<arrayType>, bool, int32, etc.</returns>
+	FString ResolveToCppDeclaration(const HLATypeRegistry& Registry, const HLABaseType& BaseType, bool IfArrayAppendTArray = true) const;
+	/// <summary>
+	/// Generates the required code for the assignment operator overload for array types.
+	/// </summary>
+	/// <param name="Registry">A reference to the Registry containing all of the FOM types.</param>
+	/// <param name="ArrayType">The HLAArrayType to generate the assignment operator code for.</param>
+	/// <param name="ArrayElementType">The HLABaseType that the elements within the array are represented by.</param>
+	/// <param name="ArrayElementCppType">An FString containing the C++ variable type representation for the ArrayElementType.</param>
+	/// <param name="VariableName">The name of the variable that will be set by this HLAArrayType.</param>
+	/// <param name="IsStructField">Whether or not this assignment operator overload code is part of a field of a struct or not.</param>
+	/// <returns>An FString containing the assignment operator overload code.</returns>
+	FString ResolveArrayToOverloadAssignment(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType, const HLABaseType& ArrayElementType, const FString& ArrayElementCppType,
+		const FString& VariableName, bool IsStructField) const;
+	/// <summary>
+	/// Generates the required code for the assignment operator overload for struct type fields.
+	/// </summary>
+	/// <param name="Registry">A reference to the Registry containing all of the FOM types.</param>
+	/// <param name="BaseType">The HLABaseType of the field to generate the assignment operator code for.</param>
+	/// <param name="VariableCppType">An FString containing the C++ variable type representation for the BaseType.</param>
+	/// <param name="VariableName">The name of the variable that will be set by this HLABaseType.</param>
+	/// <returns>An FString containing the assignment operator overload code.</returns>
+	FString ResolveStructFieldToOverloadAssignment(const HLATypeRegistry& Registry, const HLABaseType& BaseType, const FString& VariableCppType, const FString& VariableName) const;
+	/// <summary>
+	/// Generates the required code for converting array types to UHLAValues.
+	/// </summary>
+	/// <param name="Registry">A reference to the Registry containing all of the FOM types.</param>
+	/// <param name="ArrayType">The HLAArrayType to generate the code for.</param>
+	/// <param name="ArrayElementType">The HLABaseType that the elements within the array are represented by.</param>
+	/// <param name="VariableName">The name of the variable that the generated UHLAValue will be set by.</param>
+	/// <param name="IsStructField">Whether or not this code is part of a field of a struct or not.</param>
+	/// <returns>An FString containing the generated code.</returns>
+	FString ResolveArrayToHlaValue(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType, const HLABaseType& ArrayElementType, const FString& VariableName, bool IsStructField) const;
+	/// <summary>
+	/// Generates the required code for converting struct type fields to UHLAValues.
+	/// </summary>
+	/// <param name="Registry">A reference to the Registry containing all of the FOM types.</param>
+	/// <param name="BaseType">The HLABaseType of the field to generate the code for.</param>
+	/// <param name="VariableName">The name of the variable that the generated UHLAValue will be set by.</param>
+	/// <returns>An FString containing the generated code.</returns>
+	FString ResolveStructFieldToHlaValue(const HLATypeRegistry& Registry, const HLABaseType& BaseType, const FString& VariableName) const;
+	/// <summary>
+	/// Resolves the rti1516_2025 namespace class for the given HLABaseType.
+	/// </summary>
+	/// <param name="BaseType">The HLABaseType to determine the rti1516_2025 namespace class for.</param>
+	/// <returns>An FString containing the appropriate namespace class. Ex: rti1516_2025::HLAoctet, rti1516_2025::HLAinteger32BE, etc.</returns>
+	FString ResolveEncodingClassName(const HLABaseType& BaseType) const;
+	/// <summary>
+	/// Generates the code for converting the given HLAArrayType into a rti1516_2025 data element classes.
+	/// </summary>
+	/// <param name="Registry">A reference to the Registry containing all of the FOM types.</param>
+	/// <param name="ArrayType">The HLAArrayType to generate the code for.</param>
+	/// <param name="ArrayElementType">The HLABaseType that the elements within the array are represented by.</param>
+	/// <param name="VariableName">The name of the variable that will be converted into a rti1516_2025 data element classes.</param>
+	/// <param name="EncodedFieldName">The name of the variable to append the encoded array elements to.</param>
+	/// <returns>An FString containing the generated code.</returns>
+	FString ResolveArrayToRtiTypeEncode(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType, const HLABaseType& ArrayElementType, const FString& VariableName, const FString& EncodedFieldName) const;
+	/// <summary>
+	/// Generates the code for converting struct field types into a rti1516_2025 data element classes.
+	/// </summary>
+	/// <param name="Registry">A reference to the Registry containing all of the FOM types.</param>
+	/// <param name="BaseType">The HLABaseType of the field to generate the code for.</param>
+	/// <param name="VariableName">The name of the variable that will be converted into a rti1516_2025 data element classes.</param>
+	/// <param name="InitializeRtiType">Whether or not the generated type will be assigned to or just declared.</param>
+	/// <param name="EncodedFieldName">The name of the variable to append the encoded field type to.</param>
+	/// <returns>An FString containing the generated code.</returns>
+	FString ResolveStructFieldToRtiTypeEncode(const HLATypeRegistry& Registry, const HLABaseType& BaseType, const FString& VariableName, bool InitializeRtiType, FString& EncodedFieldName) const;
+	/// <summary>
+	/// Resolves the given HLAEnumType into rti1516_2025 data element classes. Specifically for Variant Record Discriminants
+	/// </summary>
+	/// <param name="EnumType"></param>
+	/// <param name="VariableName"></param>
+	/// <param name="EnumValue"></param>
+	/// <param name="EncodedDiscriminantName"></param>
+	/// <returns>An FString containing the generated code.</returns>
+	FString ResolveDiscriminantToRtiTypeEncode(const HLAEnumType& EnumType, const FString& VariableName, const FString& EnumValue, FString& EncodedDiscriminantName) const;
+	/// <summary>
+	/// Generates the code for auto registering the given struct name with the UHLAStructFactory.
+	/// </summary>
+	/// <param name="StructName">The name of the FOM data type represented by the struct.</param>
+	/// <returns>An FString containing the generated code.</returns>
+	FString ResolveStructAutoRegister(const FString& StructName) const;
+
+	/// <summary>
+	/// Sorts all of the data types that structs are to be made of in topological order. Allows for them to be written in an order so that they are declared prior to their usage.
+	/// </summary>
+	/// <param name="Registry">A reference to the Registry containing all of the FOM types.</param>
+	/// <returns>An array of FStrings containing the name of the data types in the order they should be written.</returns>
+	TArray<FString> TopologicalSortDataTypes(const HLATypeRegistry& Registry) const;
+	/// <summary>
+	/// Visits the data type of the given Name and sorts it into the Sorted TArray based on its given dependencies.
+	/// </summary>
+	/// <param name="Name">The name of the data type to visit.</param>
+	/// <param name="DataTypeDeps">The dependencies of the given data type.</param>
+	/// <param name="Visited">A TSet containing data types that have already been visited to prevent repeat sorts.</param>
+	/// <param name="Sorted">A reference to a TArray containing the list of sorted data types.</param>
+	void VisitDataType(const FString& Name, TMap<FString, TSet<FString>>& DataTypeDeps, TSet<FString>& Visited, TArray<FString>& Sorted) const;
+	/// <summary>
+	/// Sanitizes the given FString to make a C++ compatible variable name. Removes special characters and replaces them with underscores, 
+	/// removes leading digits, and makes sure it does not result in a reserved C++ or Unreal Engine keyword.
+	/// </summary>
+	/// <param name="NameToSanitize">The FString to sanitize.</param>
+	/// <returns>The sanitized FString.</returns>
+	FString SanitizeIdentifier(const FString& NameToSanitize) const;
+	/// <summary>
+	/// Sanitizes the given FString and then converts it to pascal case.
+	/// </summary>
+	/// <param name="RawName">The FString to sanitize and convert to pascal case.</param>
+	/// <returns>The sanitized, pascal case FString.</returns>
+	FString SanitizePascal(const FString& RawName) const;
+	/// <summary>
+	/// Generates an FString for the header of C++ files. Creates #include statements, if enabled "#pragma once", and a comment notifying the file was auto generated.
+	/// </summary>
+	/// <param name="Includes">A list of files to add as include paths.</param>
+	/// <param name="IncludePragma">Whether or not "#pragma once" should be added.</param>
+	/// <returns>The FString containing the file header.</returns>
+	FString EmitFileHeader(const TArray<FString>& Includes, bool IncludePragma = true) const;
+	/// <summary>
+	/// Generates code for the given HLAEnumType so that it can be included as an Unreal Engine supported enum type.
+	/// </summary>
+	/// <param name="EnumType">The HLAEnumType to make an Unreal Engine supported enum from.</param>
+	/// <returns>An FString containing the enum code block.</returns>
+	FString EmitEnum(const HLAEnumType& EnumType) const;
+	/// <summary>
+	/// Generates code for the given HLAArrayType so that it can be included as an Unreal Engine supported struct. For example, arrays of arrays and arrays of structs.
+	/// </summary>
+	/// <param name="Registry">A reference to the Registry containing all of the FOM types.</param>
+	/// <param name="ArrayType">The HLAArrayType to make an Unreal Engine supported struct from.</param>
+	/// <returns>An FString containing the struct array code block.</returns>
+	FString EmitArray(const HLATypeRegistry& Registry, const HLAArrayType& ArrayType) const;
+	/// <summary>
+	/// Generates code for the given HLAFixedType so that it can be included as an Unreal Engine supported struct.
+	/// </summary>
+	/// <param name="Registry">A reference to the Registry containing all of the FOM types.</param>
+	/// <param name="FixedType">The HLAFixedType to make an Unreal Engine supported struct from.</param>
+	/// <returns>An FString containing the fixed struct code block.</returns>
+	FString EmitStruct(const HLATypeRegistry& Registry, const HLAFixedType& FixedType) const;
+	/// <summary>
+	/// Generates code for the given HLAVariantType so that it can be included as an Unreal Engine supported struct.
+	/// </summary>
+	/// <param name="Registry">A reference to the Registry containing all of the FOM types.</param>
+	/// <param name="Variant">The HLAVariantType to make an Unreal Engine supported struct from.</param>
+	/// <returns>An FString containing the variant struct code block.</returns>
+	FString EmitVariant(const HLATypeRegistry& Registry, const HLAVariantType& Variant) const;
+	/// <summary>
+	/// Generates code with the given info to represent an HLA Object or HLA Interaction as a class.
+	/// </summary>
+	/// <typeparam name="ValueType">The type of FieldData's map value.</typeparam>
+	/// <param name="Registry">A reference to the Registry containing all of the FOM types.</param>
+	/// <param name="FOMFullName">The FOM full name of the class that is being created. Ex: "HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human"</param>
+	/// <param name="ParentFOMFullName">The FOM full name of the parent of this class. Ex: "HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform"</param>
+	/// <param name="FieldData">A TMap of the attributes or parameters of the object or interaction that is being emitted.</param>
+	/// <param name="IsInteraction">Whether or not this is an interaction being emitted.</param>
+	/// <param name="OutHeader">An FString reference for the header class code.</param>
+	/// <param name="OutSource">An FString reference for the source class code.</param>
+	/// <returns>An FString containing the name of the generated file. Does not contain .h or .cpp.</returns>
+	template<HLAFieldDeclaration ValueType>
+	FString EmitClass(const HLATypeRegistry& Registry, const FString& FOMFullName, const FString& ParentFOMFullName, const TMap<FString, ValueType>& FieldData, bool IsInteraction,
+		FString& OutHeader, FString& OutSource) const;
+	/// <summary>
+	/// Generates code for the given HLA Interaction field to allow for it to be encodeded into an rti1516_2025::ParameterHandleValueMap for sending.
+	/// </summary>
+	/// <param name="Registry">A reference to the Registry containing all of the FOM types.</param>
+	/// <param name="FieldName">The name of the variable to be encoded.</param>
+	/// <param name="FieldBaseType">The HLABaseType to be encoded.</param>
+	/// <returns>An FString containing the code needed to encode the parameter field.</returns>
+	FString EmitEncodeParameterField(const HLATypeRegistry& Registry, const FString& FieldName, const HLABaseType& FieldBaseType) const;
+
+	/// <summary>
+	/// Writes the given content to the provided file name and it is saved at the provided directory.
+	/// </summary>
+	/// <param name="OutputDir">The directory to save the file to.</param>
+	/// <param name="FileName">The name to give the file.</param>
+	/// <param name="Content">The content to write to the file.</param>
+	void WriteFile(const FString& OutputDir, const FString& FileName, const FString& Content) const;
+	/// <summary>
+	/// Writes a meta file containing details about the FOM hash and the registry that was used to generate all of the HLA classes, structs, and enums. The file will be named "HLA_Generated.meta"
+	/// and saved to the provided directory.
+	/// </summary>
+	/// <param name="Registry">A reference to the Registry containing all of the FOM types.</param>
+	/// <param name="OutputDir">The directory to save the file to.</param>
+	/// <param name="FOMFullFilePath">The full filepath to the FOM.</param>
 	void WriteMetaFile(const HLATypeRegistry& Registry, const FString& OutputDir, const FString& FOMFullFilePath) const;
 
 	static const TSet<FString> ReservedKeywords;

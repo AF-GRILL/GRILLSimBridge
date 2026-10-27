@@ -35,27 +35,6 @@ UHLAValue* UHLA_BPFL::MakeHLAValueFromStruct(const FInstancedStruct& InstanceStr
 	return TypeInfo->ToHLAValue(InstanceStruct.GetMemory());
 }
 
-UHLAValue* UHLA_BPFL::MakeHLAValueFromStructArray(const TArray<FInstancedStruct>& InstanceStructArray)
-{
-	UHLAValue* newObj = NewObject<UHLAValue>();
-
-	for (auto& entry : InstanceStructArray)
-	{
-		if (!entry.IsValid()) { continue; }
-
-		const FHLAStructTypeInfo* TypeInfo = UHLAStructFactory::Get().GetStructScriptRegistry().Find(entry.GetScriptStruct());
-		if (!TypeInfo)
-		{
-			UE_LOG(LogHLA_BPFL, Error, TEXT("No registered conversion for struct type '%s'"), *entry.GetScriptStruct()->GetName());
-			return nullptr;
-		}
-
-		newObj->ArrayElements.Add(TypeInfo->ToHLAValue(entry.GetMemory()));
-	}
-
-	return newObj;
-}
-
 UHLAValue* UHLA_BPFL::MakeHLAValueFromDouble(const double& DoubleVal)
 {
 	UHLAValue* newObj = NewObject<UHLAValue>();

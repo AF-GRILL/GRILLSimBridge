@@ -203,7 +203,7 @@ void UHLAFederateSubsystem::AddAndSubscribeToObjectClass(FHLAObjectSubscription 
 			UE_LOG(LogFederateSubsystem, Warning, TEXT("%s is subscribed without an Actor class, so discovered instances will be data-only and no Actor will spawn."), *ObjectClassName);
 		}
 
-		AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
+		AttributeHandleSet attributeHandlesSet = SubscribedObjectAttributeHandleSetMap.FindRef(objectHandle);
 		//Get all attribute handles that need subscribed to
 		for (const FString& attributeName : ObjectToSubscribeTo.AttributesToSubscribeTo)
 		{
@@ -479,13 +479,13 @@ UHLAObjectClassData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLA
 	}
 }
 
-void UHLAFederateSubsystem::ReleaseOwnedObject(UHLAObjectClassData* Data)
+void UHLAFederateSubsystem::ReleaseOwnedObject(UHLAObjectClassData* ObjectToRelease)
 {
-	if (Data && Data->HlaObjectInstanceHandle.IsValid() && Data->LocallyOwned)
+	if (ObjectToRelease && ObjectToRelease->HlaObjectInstanceHandle.IsValid() && ObjectToRelease->LocallyOwned)
 	{
 		VariableLengthData tag;
-		RtiSubsystem->DeleteObjectInstance(*Data->HlaObjectInstanceHandle, tag);
-		RemoveObjectInstance(*Data->HlaObjectInstanceHandle);
+		RtiSubsystem->DeleteObjectInstance(*ObjectToRelease->HlaObjectInstanceHandle, tag);
+		RemoveObjectInstance(*ObjectToRelease->HlaObjectInstanceHandle);
 	}
 }
 
@@ -514,7 +514,7 @@ UHLAInteractionClassData* UHLAFederateSubsystem::CreateInteraction(TSubclassOf<U
 
 void UHLAFederateSubsystem::ReceiveInteraction(const InteractionClassHandle& ClassHandle, const ParameterHandleValueMap& ParameterValues)
 {
-	if (UClass** classData = InteractionHandleUClassMap.Find(ClassHandle); classData && *classData)
+	if (const auto* classData = InteractionHandleUClassMap.Find(ClassHandle); classData && *classData)
 	{
 		if (UHLAInteractionClassData* interactionData = CreateInteractionClassData(*classData, ClassHandle, ParameterValues))
 		{
@@ -531,7 +531,7 @@ void UHLAFederateSubsystem::ReceiveDirectedInteraction(const InteractionClassHan
 {
 	if (const auto* associatedDataClass = ObjectInstanceClassDataMap.Find(ObjectInstance); associatedDataClass && *associatedDataClass)
 	{
-		if (UClass** classData = InteractionHandleUClassMap.Find(ClassHandle); classData && *classData)
+		if (const auto* classData = InteractionHandleUClassMap.Find(ClassHandle); classData && *classData)
 		{
 			if (UHLAInteractionClassData* interactionData = CreateInteractionClassData(*classData, ClassHandle, ParameterValues))
 			{
@@ -560,7 +560,7 @@ void UHLAFederateSubsystem::HandleNewHLAEntity(const ObjectInstanceHandle& NewOb
 	RtiSubsystem->AddToAllObjectInstanceMaps(NewObjectInstance, ObjectClass, ObjectInstanceName);
 
 	UHLAObjectClassData* instance = nullptr;
-	if (UClass** classData = ObjectHandleUClassMap.Find(ObjectClass); classData && *classData)
+	if (const auto* classData = ObjectHandleUClassMap.Find(ObjectClass); classData && *classData)
 	{
 		instance = CreateObjectClassData(*classData, NewObjectInstance, ObjectClass, ObjectInstanceName);
 		SpawnNewHLAObject(instance);

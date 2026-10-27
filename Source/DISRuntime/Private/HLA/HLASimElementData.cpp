@@ -54,8 +54,7 @@ void UHLASimElementData::AssignValueToProperty(FProperty* Property, void* Target
 	if (!Property || !TargetMemory || !HLAValue)
 	{
 		return;
-	}
-	//TODO: This doesn't properly decode. 
+	} 
 	//Use proper getter from UHLAValue based on the data the property is expecting
 	if (FNumericProperty* numProp = CastField<FNumericProperty>(Property))
 	{

@@ -33,16 +33,21 @@ public:
 	// Sets default values for this component's properties
 	UHLASendComponent();
 
+	/// <summary>
+	/// Blueprint passthrough for sending HLA Attribute updates.
+	/// </summary>
+	/// <param name="AttributesToUpdate">The attributes to send an update for.</param>
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|HLA Send Component")
 	void UpdateAttributeValues(TArray<FHLAPropertyData> AttributesToUpdate);
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings",
-		meta = (Tooltip = "The FOM class for this HLA Object."))
+	/** The generated HLA Object class that is to represent this HLA Object. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings")
 	TSubclassOf<UHLAObjectClassData> ObjectClass;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings",
-		meta = (Tooltip = "The FOM attributes of the given class name for this HLA Object to publish. Example attribute types: Health, Marking, Spatial"))
+	/** The FOM attributes for this HLA Object that are to be publish. Example attribute types: Health, Marking, Spatial */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings")
 	TArray<FString> AttributesToPublish;
 
+	/** The object instance of the generated HLA Object class that represents this HLA Object */
 	UPROPERTY()
 	TObjectPtr<UHLAObjectClassData> HlaObjectData;
 

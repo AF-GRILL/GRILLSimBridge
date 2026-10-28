@@ -27,16 +27,6 @@ class DISRUNTIME_API UHLAReceiveComponent : public UActorComponent
 	GENERATED_BODY()
 
 public:
-	// Sets default values for this component's properties
-	UHLAReceiveComponent();
-
-	virtual void InitializeComponent() override;
-
-	UFUNCTION()
-	void HandleAttributeUpdate(const FHLAPropertyDataWithDataType& AttributeData);
-	UFUNCTION()
-	void HandleDirectedInteraction(UHLAInteractionClassData* DirectedInteraction);
-
 	/**
 	 * Called after an attribute update is received by the component.
 	 * Passes the attribute name, value, and attribute data type that was received as parameters.
@@ -51,14 +41,27 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Receive Component|Event")
 	FReceivedDirectedInteraction OnReceivedDirectedInteraction;
 
+	// Sets default values for this component's properties
+	UHLAReceiveComponent();
+
+	virtual void InitializeComponent() override;
+
+	/// <summary>
+	/// Dispatcher passthrough for handling attribute updates.
+	/// </summary>
+	/// <param name="AttributeData">The attributes that were updated.</param>
+	UFUNCTION()
+	void HandleAttributeUpdate(const FHLAPropertyDataWithDataType& AttributeData);
+	/// <summary>
+	/// Dispatcher passthrough for handling interactions directed to this object.
+	/// </summary>
+	/// <param name="DirectedInteraction">The directed interaction.</param>
+	UFUNCTION()
+	void HandleDirectedInteraction(UHLAInteractionClassData* DirectedInteraction);
+
+	/** The object instance of the generated HLA Object class that represents this HLA Object */
 	UPROPERTY()
 	TObjectPtr<UHLAObjectClassData> HlaObjectData;
-
-	/**
-	 * Whether or not the associated entity was spawned by the network or not.
-	 */
-	UPROPERTY(BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Receive Component|HLA Info")
-	bool SpawnedFromNetwork = false;
 
 protected:
 	virtual void BeginPlay() override;

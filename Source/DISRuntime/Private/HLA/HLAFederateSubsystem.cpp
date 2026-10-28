@@ -625,7 +625,7 @@ void UHLAFederateSubsystem::SpawnNewHLAObject(UHLAObjectClassData* ObjectClassDa
 		if (spawnedActor)
 		{
 			//Store the ObjectInstanceHandle and that this object was spawned from the network -- This gets used later by the HLAReceiveComponent
-			FInitialHLAConditions initialHLAConditions = FInitialHLAConditions(true, ObjectClassData);
+			FInitialHLAConditions initialHLAConditions = FInitialHLAConditions(ObjectClassData);
 			InitialEntityConditions.Add(spawnedActor, initialHLAConditions);
 
 			UGameplayStatics::FinishSpawningActor(spawnedActor, spawnTransform);

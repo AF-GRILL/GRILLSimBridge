@@ -28,7 +28,6 @@ void UHLAReceiveComponent::InitializeComponent()
 		FInitialHLAConditions conditions;
 		if (hlaFedSubsystem->InitialEntityConditions.RemoveAndCopyValue(GetOwner(), conditions))
 		{
-			SpawnedFromNetwork = conditions.SpawnedFromNetwork;
 			HlaObjectData = conditions.ObjectClassData.Get();
 			if (HlaObjectData)
 			{
@@ -66,7 +65,7 @@ void UHLAReceiveComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void UHLAReceiveComponent::HandleObjectRemoved()
 {
-	if (SpawnedFromNetwork && GetOwner())
+	if (HlaObjectData && GetOwner())
 	{
 		GetOwner()->Destroy();
 	}

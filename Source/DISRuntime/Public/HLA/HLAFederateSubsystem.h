@@ -28,15 +28,12 @@ struct FInitialHLAConditions
 {
 	GENERATED_BODY()
 
-	UPROPERTY()
-	bool SpawnedFromNetwork = false;
-
 	TWeakObjectPtr<UHLAObjectClassData> ObjectClassData;
 
 	FInitialHLAConditions() = default;
 
-	FInitialHLAConditions(bool bInSpawnedFromNetwork, TWeakObjectPtr<UHLAObjectClassData> InObjectClassData)
-		: SpawnedFromNetwork(bInSpawnedFromNetwork), ObjectClassData(InObjectClassData)
+	FInitialHLAConditions(TWeakObjectPtr<UHLAObjectClassData> InObjectClassData)
+		: ObjectClassData(InObjectClassData)
 	{}
 };
 

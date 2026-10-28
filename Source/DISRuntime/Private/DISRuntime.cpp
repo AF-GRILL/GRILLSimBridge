@@ -44,6 +44,7 @@ void FDISRuntimeModule::StartupModule()
 		StructFactory->AddToRoot();
 		StructFactory->FlushPendingRegistrations();
 
+		//TODO: Allow for multiple FOMs
 		FString fomFilePath = disSettings->FOMFilePath.FilePath;
 		if (!fomFilePath.IsEmpty())
 		{

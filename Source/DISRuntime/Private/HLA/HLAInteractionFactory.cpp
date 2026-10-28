@@ -26,7 +26,7 @@ void UHLAInteractionFactory::FlushPendingRegistrations()
 {
 	for (auto& Pair : GetPendingRegistrations())
 	{
-		UClass* Class = Pair.Value();   // safe now: UObject system is initialized
+		UClass* Class = Pair.Value();
 
 		// Runtime backstop, in case anything bypassed the template
 		if (Class && Class->IsChildOf(UHLAInteractionClassData::StaticClass()))

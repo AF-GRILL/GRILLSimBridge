@@ -53,7 +53,7 @@ FString HLACodeGenerator::CreateDefaultOutputDirectory() const
 	{
 		OutputDir = FPaths::ConvertRelativePathToFull(GrillDIS->GetBaseDir().Append("\\Source\\DISRuntime\\Generated"));
 
-		// Ensure output directory exists before writing anything
+		//Ensure output directory exists before writing anything
 		IPlatformFile& PlatformFile = FPlatformFileManager::Get().GetPlatformFile();
 		if (!PlatformFile.DirectoryExists(*OutputDir))
 		{
@@ -70,7 +70,7 @@ FString HLACodeGenerator::CreateDefaultOutputDirectory() const
 
 void HLACodeGenerator::CleanseGeneratedFiles(FString FilePathToRemoveFrom) const
 {
-	// Only delete files we generated based on their name and extensions
+	//Only delete files we generated based on their name and extensions
 	static const TArray<FString> ManagedPrefixes =
 	{
 		TEXT("HLAGen_"),
@@ -255,6 +255,7 @@ FString HLACodeGenerator::ResolveToCppDeclaration(const HLATypeRegistry& Registr
 
 		try
 		{
+			//If the Array Type's data type is an array, fixed record, or variant record, then it is represented by another generated struct
 			const HLABaseType& arrayDataBaseType = Registry.FindDataType(arrayElementDataType);
 			if (arrayDataBaseType.GetKind() == HLATypeKind::ARRAY ||
 				arrayDataBaseType.GetKind() == HLATypeKind::FIXED_RECORD ||
@@ -294,6 +295,7 @@ FString HLACodeGenerator::ResolveArrayToOverloadAssignment(const HLATypeRegistry
 {
 	FString operatorOverload;
 
+	//Strings are stored in Array Types, but stored as FStrings in C++
 	bool isFString = false;
 	if (ArrayElementType.GetKind() == HLATypeKind::SIMPLE)
 	{
@@ -351,6 +353,7 @@ FString HLACodeGenerator::ResolveArrayToOverloadAssignment(const HLATypeRegistry
 				break;
 			}
 
+			//If the accessor is empty, then the array's data is a complex type
 			if (accessor.IsEmpty())
 			{
 				operatorOverload += BlockIndent + TEXT("{\n");
@@ -417,6 +420,7 @@ FString HLACodeGenerator::ResolveStructFieldToOverloadAssignment(const HLATypeRe
 
 		try
 		{
+			//If the Array Type's data type is an array, fixed record, or variant record, then it is represented by another generated struct
 			const HLABaseType& arrayElementType = Registry.FindDataType(arrayType.DataType);
 			if (arrayElementType.GetKind() == HLATypeKind::ARRAY ||
 				arrayElementType.GetKind() == HLATypeKind::FIXED_RECORD ||
@@ -462,6 +466,7 @@ FString HLACodeGenerator::ResolveArrayToHlaValue(const HLATypeRegistry& Registry
 		hlaValue += FString::Printf(TEXT("        UHLAValue* %s = NewObject<UHLAValue>();\n"), *arrayName);
 	}
 
+	//Strings are stored in Array Types, but stored as FStrings in C++
 	bool isFString = false;
 	if (ArrayElementType.GetKind() == HLATypeKind::SIMPLE)
 	{
@@ -567,6 +572,7 @@ FString HLACodeGenerator::ResolveStructFieldToHlaValue(const HLATypeRegistry& Re
 
 		try
 		{
+			//If the Array Type's data type is an array, fixed record, or variant record, then it is represented by another generated struct
 			const HLABaseType& arrayElementType = Registry.FindDataType(arrayType.DataType);
 			if (arrayElementType.GetKind() == HLATypeKind::ARRAY ||
 				arrayElementType.GetKind() == HLATypeKind::FIXED_RECORD ||
@@ -669,6 +675,7 @@ FString HLACodeGenerator::ResolveArrayToRtiTypeEncode(const HLATypeRegistry& Reg
 
 	if (!ArrayType.DataElementClassName.IsEmpty())
 	{
+		//Strings are stored in Array Types, but stored as FStrings in C++
 		bool IsString = false;
 		HLASemantic semanticType = HLASemantic::NONE;
 		if (ArrayElementType.GetKind() == HLATypeKind::SIMPLE)
@@ -686,7 +693,7 @@ FString HLACodeGenerator::ResolveArrayToRtiTypeEncode(const HLATypeRegistry& Reg
 		}
 		else
 		{
-			//ArrayType not defined in the FOM, hence a non-empty DataElementClassName, so it's a predefined HLA type. ArrayElementType should be predefined as well
+			//ArrayType is a predefined HLA type in the IEEE standard, hence a non-empty DataElementClassName. ArrayElementType should be predefined as well
 			rtiEncode += FString::Printf(TEXT("        auto* %s = Out.Make<%s>(reinterpret_cast<const %s*>(%s.GetData(), %s.Num()));\n"),
 				*ArrayType.DataElementClassName, *ArrayType.Name, *ResolveEncodingClassName(ArrayElementType), *VariableName, *VariableName);
 		}
@@ -901,6 +908,7 @@ FString HLACodeGenerator::ResolveStructFieldToRtiTypeEncode(const HLATypeRegistr
 		{
 			const HLABaseType& arrayElementType = Registry.FindDataType(arrayType.DataType);
 
+			//If the Array Type's data type is an array, fixed record, or variant record, then it is represented by another generated struct
 			if (arrayElementType.GetKind() == HLATypeKind::ARRAY ||
 				arrayElementType.GetKind() == HLATypeKind::FIXED_RECORD ||
 				arrayElementType.GetKind() == HLATypeKind::VARIANT_RECORD)
@@ -1020,7 +1028,7 @@ TArray<FString> HLACodeGenerator::TopologicalSortDataTypes(const HLATypeRegistry
 	for (auto& arrayEntry : Registry.ArrayTypes)
 	{
 		TSet<FString> deps;
-		//Only need array entries for arrays of arrays and structs
+		//Only need array entries for arrays of arrays, fixed records, and variant records
 		if (const auto* arrayDependencyEntry = Registry.ArrayTypes.Find(arrayEntry.Value->DataType))
 		{
 			deps.Add(arrayDependencyEntry->Get()->Name);
@@ -1081,6 +1089,7 @@ TArray<FString> HLACodeGenerator::TopologicalSortDataTypes(const HLATypeRegistry
 	TArray<FString> sorted;
 	TSet<FString> visited;
 
+	//Visit all dependencies and create a sorted order
 	for (auto& dependency : dependencies)
 	{
 		VisitDataType(dependency.Key, dependencies, visited, sorted);
@@ -1091,6 +1100,7 @@ TArray<FString> HLACodeGenerator::TopologicalSortDataTypes(const HLATypeRegistry
 
 void HLACodeGenerator::VisitDataType(const FString& Name, TMap<FString, TSet<FString>>& DataTypeDeps, TSet<FString>& Visited, TArray<FString>& Sorted) const
 {
+	//Make sure we haven't already visited this type to prevent infinite loops
 	if (Visited.Contains(Name))
 	{
 		return;
@@ -1098,6 +1108,7 @@ void HLACodeGenerator::VisitDataType(const FString& Name, TMap<FString, TSet<FSt
 
 	Visited.Add(Name);
 
+	//Visit each dependecy
 	if (TSet<FString>* deps = DataTypeDeps.Find(Name))
 	{
 		for (auto& dep : *deps)
@@ -1106,6 +1117,7 @@ void HLACodeGenerator::VisitDataType(const FString& Name, TMap<FString, TSet<FSt
 		}
 	}
 
+	//Once all dependencies visited, add to end of array
 	Sorted.Add(Name);
 }
 
@@ -1143,7 +1155,7 @@ void HLACodeGenerator::GenerateFOMCode(const HLATypeRegistry& Registry, const FS
 
 	WriteFile(outputDir, TEXT("HLAGen_Enums.h"), EmitFileHeader({ TEXT("CoreMinimal.h"), TEXT("HLAGen_Enums.generated.h") }) + enumBody);
 
-	//Structs, Arrays, and Variants - topologically sorted
+	//Arrays, Fixed Records, and Variant Records - topologically sorted. All added to same struct file.
 	TArray<FString> sortedDataTypeNames = TopologicalSortDataTypes(Registry);
 	for (auto& dataTypeName : sortedDataTypeNames)
 	{
@@ -1244,7 +1256,7 @@ FString HLACodeGenerator::SanitizeIdentifier(const FString& RawName) const
 		return TEXT("HLA_Unknown");
 	}
 
-	//Check against reserved keywords
+	//Append an underscore if sanitization resulted in a reserved keyword
 	if (ReservedKeywords.Contains(result))
 	{
 		result += TEXT("_");
@@ -1363,6 +1375,7 @@ FString HLACodeGenerator::EmitArray(const HLATypeRegistry& Registry, const HLAAr
 		out += TEXT("    GENERATED_BODY()\n\n");
 		out += TEXT("    UPROPERTY(BlueprintReadWrite, Category=\"HLA\")\n");
 
+		//If the Array Type's data type is an array, fixed record, or variant record, then it is represented by another generated struct
 		FString variableType;
 		if (arrayElementType.GetKind() == HLATypeKind::ARRAY ||
 			arrayElementType.GetKind() == HLATypeKind::FIXED_RECORD ||
@@ -1375,6 +1388,7 @@ FString HLACodeGenerator::EmitArray(const HLATypeRegistry& Registry, const HLAAr
 			variableType = ResolveToCppDeclaration(Registry, arrayElementType, false);
 		}
 
+		//Strings are stored in Array Types, but stored as FStrings in C++
 		bool isFString = false;
 		if (arrayElementType.GetKind() == HLATypeKind::SIMPLE)
 		{
@@ -1507,6 +1521,7 @@ FString HLACodeGenerator::EmitStruct(const HLATypeRegistry& Registry, const HLAF
 				{
 					const HLABaseType& arrayElementType = Registry.FindDataType(arrayType.DataType);
 
+					//If the Array Type's data type is an array, fixed record, or variant record, then it is represented by another generated struct
 					if (arrayElementType.GetKind() == HLATypeKind::ARRAY ||
 						arrayElementType.GetKind() == HLATypeKind::FIXED_RECORD ||
 						arrayElementType.GetKind() == HLATypeKind::VARIANT_RECORD)
@@ -1639,6 +1654,7 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 					{
 						const HLABaseType& arrayElementType = Registry.FindDataType(arrayType.DataType);
 
+						//If the Array Type's data type is an array, fixed record, or variant record, then it is represented by another generated struct
 						if (arrayElementType.GetKind() == HLATypeKind::ARRAY ||
 							arrayElementType.GetKind() == HLATypeKind::FIXED_RECORD ||
 							arrayElementType.GetKind() == HLATypeKind::VARIANT_RECORD)
@@ -1864,6 +1880,7 @@ FString HLACodeGenerator::EmitEncodeParameterField(const HLATypeRegistry& Regist
 		{
 			const HLABaseType& attributeArrayType = Registry.FindDataType(arrayElementDataType);
 
+			//If the Array Type's data type is an array, fixed record, or variant record, then it is represented by another generated struct
 			if (attributeArrayType.GetKind() == HLATypeKind::ARRAY ||
 				attributeArrayType.GetKind() == HLATypeKind::FIXED_RECORD ||
 				attributeArrayType.GetKind() == HLATypeKind::VARIANT_RECORD)

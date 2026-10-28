@@ -16,6 +16,10 @@ HLAFomManager::HLAFomManager()
 
 void HLAFomManager::InitializeBasicDataTypes()
 {
+	//Builds an HLABasicType from the given metadata and registers it by name in the BasicTypes map.
+	//  - createDataElement: Creates a default-valued rti1516_2025::DataElement representation
+	//  - createFromValue: Creates a rti1516_2025::DataElement representation from the given HLADataElementValue
+	//  - extractValue: Reads the value back out of an rti1516_2025::DataElement
 	auto add = [&](FString name, HLAPrimitiveType primitiveType, HLASemantic semantic, int bitSize, bool bigEndian,
 		std::function<std::unique_ptr<rti1516_2025::DataElement>()> createDataElement,
 		std::function<std::unique_ptr<rti1516_2025::DataElement>(const HLADataElementValue&)> createFromValue,
@@ -34,7 +38,7 @@ void HLAFomManager::InitializeBasicDataTypes()
 
 			Registry->BasicTypes.Add(name, MakeShared<HLABasicType>(newType));
 		};
-
+	//All float types predefined in the IEEE HLA documentation
 	add("HLAfloat32BE", HLAPrimitiveType::FLOAT, HLASemantic::NONE, 32, true,
 		[] { return std::make_unique<rti1516_2025::HLAfloat32BE>(); },
 		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAfloat32BE>(static_cast<float>(CoerceDouble(v))); },
@@ -52,6 +56,7 @@ void HLAFomManager::InitializeBasicDataTypes()
 		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAfloat64LE>(CoerceDouble(v)); },
 		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<double>(static_cast<const rti1516_2025::HLAfloat64LE&>(e).get()); });
 
+	//All int types predefined in the IEEE HLA documentation
 	add("HLAinteger16BE", HLAPrimitiveType::INT16, HLASemantic::NONE, 16, true,
 		[] { return std::make_unique<rti1516_2025::HLAinteger16BE>(); },
 		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAinteger16BE>(CoerceInt(v)); },
@@ -77,6 +82,7 @@ void HLAFomManager::InitializeBasicDataTypes()
 		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAinteger64LE>(CoerceInt(v)); },
 		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<int64_t>(static_cast<const rti1516_2025::HLAinteger64LE&>(e).get()); });
 
+	//All uint types predefined in the IEEE HLA documentation
 	add("HLAunsignedInteger8", HLAPrimitiveType::UINT8, HLASemantic::NONE, 8, false,
 		[] { return std::make_unique<rti1516_2025::HLAunsignedInteger8>(); },
 		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAunsignedInteger8>(CoerceUInt(v)); },
@@ -106,6 +112,7 @@ void HLAFomManager::InitializeBasicDataTypes()
 		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAunsignedInteger64LE>(CoerceUInt(v)); },
 		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<uint64_t>(static_cast<const rti1516_2025::HLAunsignedInteger64LE&>(e).get()); });
 
+	//All octet types predefined in the IEEE HLA documentation
 	add("HLAoctet", HLAPrimitiveType::UINT8, HLASemantic::OCTET, 8, true,
 		[] { return std::make_unique<rti1516_2025::HLAoctet>(); },
 		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAoctet>(CoerceUInt(v)); },
@@ -114,12 +121,14 @@ void HLAFomManager::InitializeBasicDataTypes()
 		[] { return std::make_unique<rti1516_2025::HLAoctetPairBE>(); },
 		[](const HLADataElementValue& v)
 		{
+			//OctetPair stores the bytes in wire order, so BE puts the high byte first
 			uint16_t Val = static_cast<uint16_t>(CoerceUInt(v));
 			rti1516_2025::OctetPair Pair(static_cast<rti1516_2025::Octet>((Val >> 8) & 0xFF), static_cast<rti1516_2025::Octet>(Val & 0xFF));
 			return std::make_unique<rti1516_2025::HLAoctetPairBE>(Pair);
 		},
 		[](const rti1516_2025::DataElement& e) -> HLADataElementValue
 		{
+			//OctetPair stores the bytes in wire order, so BE puts the high byte first
 			const auto& Pair = static_cast<const rti1516_2025::HLAoctetPairBE&>(e).get();
 			return static_cast<uint64_t>((static_cast<uint16_t>(Pair.first) << 8) | static_cast<uint16_t>(Pair.second));
 		});
@@ -127,12 +136,14 @@ void HLAFomManager::InitializeBasicDataTypes()
 		[] { return std::make_unique<rti1516_2025::HLAoctetPairLE>(); },
 		[](const HLADataElementValue& v)
 		{
+			//OctetPair stores the bytes in wire order, so LE puts the low byte first
 			uint16_t Val = static_cast<uint16_t>(CoerceUInt(v));
 			rti1516_2025::OctetPair Pair(static_cast<rti1516_2025::Octet>(Val & 0xFF), static_cast<rti1516_2025::Octet>((Val >> 8) & 0xFF));
 			return std::make_unique<rti1516_2025::HLAoctetPairLE>(Pair);
 		},
 		[](const rti1516_2025::DataElement& e) -> HLADataElementValue
 		{
+			//OctetPair stores the bytes in wire order, so LE puts the low byte first
 			const auto& Pair = static_cast<const rti1516_2025::HLAoctetPairLE&>(e).get();
 			return static_cast<uint64_t>((static_cast<uint16_t>(Pair.first)) | static_cast<uint16_t>(Pair.second) << 8);
 		});
@@ -140,6 +151,10 @@ void HLAFomManager::InitializeBasicDataTypes()
 
 void HLAFomManager::InitializeSimpleDataTypes()
 {
+	//Builds an HLASimpleType from the given metadata and registers it by name in the SimpleTypes map.
+	//  - createDataElement: Creates a default-valued rti1516_2025::DataElement representation
+	//  - createFromValue: Creates a rti1516_2025::DataElement representation from the given HLADataElementValue
+	//  - extractValue: Reads the value back out of an rti1516_2025::DataElement
 	auto add = [&](FString name, FString representation, HLASemantic semantic,
 		std::function<std::unique_ptr<rti1516_2025::DataElement>()> createDataElement = {},
 		std::function<std::unique_ptr<rti1516_2025::DataElement>(const HLADataElementValue&)> createFromValue = {},
@@ -161,6 +176,7 @@ void HLAFomManager::InitializeSimpleDataTypes()
 			Registry->SimpleTypes.Add(name, MakeShared<HLASimpleType>(newType));
 		};
 
+	//All simple types predefined in the IEEE HLA documentation
 	add("HLAbyte", "HLAoctet", HLASemantic::OCTET,
 		[] { return std::make_unique<rti1516_2025::HLAbyte>(); },
 		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAbyte>(CoerceUInt(v)); },
@@ -197,6 +213,10 @@ void HLAFomManager::InitializeSimpleDataTypes()
 
 void HLAFomManager::InitializeEnumDataTypes()
 {
+	//Builds an HLAEnumType from the given metadata and registers it by name in the EnumTypes map.
+	//  - createDataElement: Creates a default-valued rti1516_2025::DataElement representation
+	//  - createFromValue: Creates a rti1516_2025::DataElement representation from the given HLADataElementValue
+	//  - extractValue: Reads the value back out of an rti1516_2025::DataElement
 	auto add = [&](FString name, FString representation, TMap<int, FString> enumEntries,
 		std::function<std::unique_ptr<rti1516_2025::DataElement>()> createDataElement,
 		std::function<std::unique_ptr<rti1516_2025::DataElement>(const HLADataElementValue&)> createFromValue,
@@ -219,6 +239,7 @@ void HLAFomManager::InitializeEnumDataTypes()
 			Registry->EnumTypes.Add(name, MakeShared<HLAEnumType>(newType));
 		};
 
+	//All enum types predefined in the IEEE HLA documentation
 	add("HLAboolean", "HLAinteger32BE", TMap<int, FString>{{0, "HLAfalse"}, { 1, "HLAtrue" }},
 		[] { return std::make_unique<rti1516_2025::HLAboolean>(); },
 		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAboolean>(CoerceBool(v)); },
@@ -227,6 +248,10 @@ void HLAFomManager::InitializeEnumDataTypes()
 
 void HLAFomManager::InitializeArrayDataTypes()
 {
+	//Builds an HLAArrayType from the given metadata and registers it by name in the ArrayTypes map.
+	//  - createDataElement: Creates a default-valued rti1516_2025::DataElement representation
+	//  - createFromValue: Creates a rti1516_2025::DataElement representation from the given HLADataElementValue
+	//  - extractValue: Reads the value back out of an rti1516_2025::DataElement
 	auto add = [&](FString name, FString dataType, bool isVariableArray,
 		std::function<std::unique_ptr<rti1516_2025::DataElement>()> createDataElement = {},
 		std::function<std::unique_ptr<rti1516_2025::DataElement>(const HLADataElementValue&)> createFromValue = {},
@@ -245,6 +270,7 @@ void HLAFomManager::InitializeArrayDataTypes()
 			Registry->ArrayTypes.Add(name, MakeShared<HLAArrayType>(newType));
 		};
 
+	//All array types predefined in the IEEE HLA documentation
 	add("HLAASCIIstring", "HLAASCIIchar", true,
 		[] { return std::make_unique<rti1516_2025::HLAASCIIstring>(); },
 		[](const HLADataElementValue& v)
@@ -274,7 +300,8 @@ void HLAFomManager::InitializeArrayDataTypes()
 			const auto* Bytes = reinterpret_cast<const uint8*>(Opaque.get());
 			return TArray<uint8>(Bytes, static_cast<int32>(Opaque.dataLength()));
 		});
-	add("HLAtoken", "HLAbyte", false);
+	//No rti1516_2025::HLAtoken class exists. Leaving lambda functions for createDataElement, createFromValue, and extractValue blank
+	add("HLAtoken", "HLAbyte", false, {}, {}, {}, 0);
 }
 
 bool HLAFomManager::ClearAndLoadNewFomXmlIntoRegistry(const FString& FomFullFilePath)

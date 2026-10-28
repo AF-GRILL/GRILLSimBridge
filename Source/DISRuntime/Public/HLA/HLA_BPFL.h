@@ -27,7 +27,7 @@ public:
 	/// </summary>
 	/// <param name="FOMTypeName">The name of a data type in the FOM that the UHLAValue should be converted to. This should be the name of an array type, fixed record, or variant record.</param>
 	/// <param name="Value">The UHLAValue to convert.</param>
-	/// <returns>An instanced struct of the converted UHLAVAlue.</returns>
+	/// <returns>An instanced struct of the converted UHLAVAlue. Returns an empty instanced struct if no struct of the given name is found.</returns>
 	UFUNCTION(BlueprintCallable, Category = "HLA")
 	static FInstancedStruct MakeStructFromHLAValue(const FString& FOMTypeName, const UHLAValue* Value);
 
@@ -35,7 +35,7 @@ public:
 	/// Takes in an instanced struct and returns a UHLAValue representation of it.
 	/// </summary>
 	/// <param name="Instance">The instanced struct to convert to a UHLAValue.</param>
-	/// <returns>The UHLAValue representation.</returns>
+	/// <returns>The UHLAValue representation. Returns a nullptr if no struct represented by the given FInstancedStruct is found.</returns>
 	UFUNCTION(BlueprintCallable, Category = "HLA")
 	static UHLAValue* MakeHLAValueFromStruct(const FInstancedStruct& Instance);
 

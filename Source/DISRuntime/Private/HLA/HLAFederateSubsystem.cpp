@@ -203,8 +203,8 @@ void UHLAFederateSubsystem::AddAndSubscribeToObjectClass(FHLAObjectSubscription 
 			UE_LOG(LogFederateSubsystem, Warning, TEXT("%s is subscribed without an Actor class, so discovered instances will be data-only and no Actor will spawn."), *ObjectClassName);
 		}
 
+		//Get all attribute handles that need subscribed to, keeping any pre-existing attributes
 		AttributeHandleSet attributeHandlesSet = SubscribedObjectAttributeHandleSetMap.FindRef(objectHandle);
-		//Get all attribute handles that need subscribed to
 		for (const FString& attributeName : ObjectToSubscribeTo.AttributesToSubscribeTo)
 		{
 			AttributeHandle newAttributeHandle = RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
@@ -319,6 +319,7 @@ void UHLAFederateSubsystem::HandleAttributeUpdates(const ObjectInstanceHandle& O
 		return;
 	}
 
+	//Iterate over all attributes that need updated
 	TArray<FHLAPropertyDataWithDataType> attributesToSet;
 	for (const auto& pair : attributeValues)
 	{
@@ -328,6 +329,7 @@ void UHLAFederateSubsystem::HandleAttributeUpdates(const ObjectInstanceHandle& O
 			continue;
 		}
 
+		//Decode and store in attribute array
 		if (UHLAValue* decodedAttribute = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), attribute->DataType, pair.second))
 		{
 			if (!instance->AttributeNameToHandleMap.Contains(attribute->Name))
@@ -344,6 +346,7 @@ void UHLAFederateSubsystem::HandleAttributeUpdates(const ObjectInstanceHandle& O
 		}
 	}
 
+	//Notify the UHLAObjectClassData instance to update its attributes
 	instance->PostDecode(attributesToSet);
 }
 
@@ -366,6 +369,7 @@ UHLAInteractionClassData* UHLAFederateSubsystem::CreateInteractionClassData(TSub
 	UHLAInteractionClassData* interactionData = NewObject<UHLAInteractionClassData>(this, *InteractionClass);
 	interactionData->HlaInteractionClassHandle = MakeUnique<InteractionClassHandle>(ClassHandle);
 
+	//Iterate over all parameters
 	TArray<FHLAPropertyDataWithDataType> parametersToSet;
 	for (const auto& parameter : ParameterValues)
 	{
@@ -376,6 +380,7 @@ UHLAInteractionClassData* UHLAFederateSubsystem::CreateInteractionClassData(TSub
 
 		if (const HLAInteractionParameter* parameterRegistryEntry = ParameterHandleMap.Find(parameterPair))
 		{
+			//Decode and add to parameter array
 			if (UHLAValue* decodedInteraction = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), parameterRegistryEntry->DataType, pData))
 			{
 				parametersToSet.Add(FHLAPropertyDataWithDataType(parameterRegistryEntry->Name, parameterRegistryEntry->DataType, decodedInteraction));
@@ -389,6 +394,7 @@ UHLAInteractionClassData* UHLAFederateSubsystem::CreateInteractionClassData(TSub
 
 	if (!parametersToSet.IsEmpty())
 	{
+		//Notify UHLAInteractionClassData instance to update its parameters
 		interactionData->PostDecode(parametersToSet);
 	}
 	return interactionData;
@@ -426,6 +432,7 @@ UHLAObjectClassData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLA
 	TMap<FString, AttributeHandle> attributeNameToHandleMapLocal;
 	TMap<FString, HLAObjectAttribute> attributeNameToDataMapLocal;
 	AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
+	//Get the registry data and attribute handles for each attribute to be published by this object
 	for (const FString& attributeName : AttributesToPublish)
 	{
 		AttributeHandle newAttributeHandle = RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
@@ -449,23 +456,16 @@ UHLAObjectClassData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLA
 		attributeHandlesSet.insert(newAttributeHandle);
 	}
 
-	if (attributeHandlesSet.empty())
-	{
-		attributeNameToDataMapLocal.Empty();
-		attributeNameToHandleMapLocal.Empty();
-		UE_LOG(LogFederateSubsystem, Error, TEXT("No valid attributes to publish for %s."), *ObjectClassName);
-		return nullptr;
-	}
-
 	RtiSubsystem->PublishObjectClassAttributes(objectHandle, attributeHandlesSet);
 
 	ObjectInstanceHandle hlaObjectInstanceHandle = RtiSubsystem->RegisterObjectInstance(objectHandle);
 	if (hlaObjectInstanceHandle.isValid())
 	{
-		//Register the sender as a Federate object
+		//Create a data class for the new object
 		UHLAObjectClassData* hlaObjectData = CreateObjectClassData(ObjectClass, hlaObjectInstanceHandle, objectHandle, RtiSubsystem->GetObjectInstanceName(hlaObjectInstanceHandle));
 		if (hlaObjectData)
 		{
+			//Set its variables with those built locally
 			hlaObjectData->AttributeNameToHandleMap = attributeNameToHandleMapLocal;
 			hlaObjectData->AttributeNameToDataMap = attributeNameToDataMapLocal;
 			hlaObjectData->LocallyOwned = true;

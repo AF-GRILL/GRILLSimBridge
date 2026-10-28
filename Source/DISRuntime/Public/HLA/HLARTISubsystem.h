@@ -22,6 +22,9 @@ DECLARE_LOG_CATEGORY_EXTERN(LogRTISubsystem, Log, All);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FRtiConnectionStateUpdated, bool, IsConnected);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FFederationExecutionStateUpdated, bool, InFederationExecution, FString, FederateNameUsed);
 
+/// <summary>
+/// A GameInstanceSubsystem that ports the RTI Ambassador callbacks into Unreal Engine.
+/// </summary>
 UCLASS(meta = (BlueprintSpawnableComponent))
 class DISRUNTIME_API UHLARTISubsystem : public UGameInstanceSubsystem
 {

@@ -13,6 +13,7 @@ namespace rti1516_2025
 	class TransportationTypeHandle;
 	class DimensionHandle;
 
+	//Type hashes for all rti1516_2025 class handles that are to be used as TMap keys.
 	uint32 GetTypeHash(const ObjectClassHandle& h);
 	uint32 GetTypeHash(const ObjectInstanceHandle& h);
 	uint32 GetTypeHash(const InteractionClassHandle& h);

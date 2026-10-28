@@ -42,7 +42,7 @@ public:
 	/// <summary>
 	/// Generates object and interaction classes and struct and enum types for all FOM entries. The generated classes get placed in the GRILL DIS plugin folder under ./Source/DISRuntime/Generated
 	/// </summary>
-	/// <param name="Registry">A reference to the registry that stored all of the FOM types.</param>
+	/// <param name="Registry">A reference to the registry that stores all of the FOM types.</param>
 	/// <param name="FOMFullFilePath">The full filepath to the FOM.</param>
 	void GenerateFOMCode(const HLATypeRegistry& Registry, const FString& FOMFullFilePath);
 

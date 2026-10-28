@@ -7,7 +7,11 @@
 namespace
 {
 	using FCustomBasicFactoryFn = std::unique_ptr<rti1516_2025::DataElement>(*)(uint64_t);
-
+	
+	/// <summary>
+	/// Maps a table index to template arguments for THLACustomBasicData. The index packs the three parameters as: (ByteCount - 1) * 4 + (BigEndian ? 2 : 0) + (IsSigned ? 1 : 0)
+	/// </summary>
+	/// <typeparam name="Index">The packed table index to decode into ByteCount, BigEndian and IsSigned.</typeparam>
 	template<size_t Index>
 	struct FCustomBasicDispatch
 	{
@@ -21,6 +25,11 @@ namespace
 		}
 	};
 
+	/// <summary>
+	/// Builds a table of factory functions, one per Index in the sequence.
+	/// </summary>
+	/// <typeparam name="Is">The pack of table indices, each used to instantiate FCustomBasicDispatch.</typeparam>
+	/// <returns>An array where entry N is the factory function from FCustomBasicDispatch<N>.</returns>
 	template<size_t... Is>
 	constexpr std::array<FCustomBasicFactoryFn, sizeof...(Is)> BuildDispatchTable(std::index_sequence<Is...>)
 	{

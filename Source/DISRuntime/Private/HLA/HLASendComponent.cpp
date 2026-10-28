@@ -59,6 +59,7 @@ void UHLASendComponent::HandleFederateReadyChanged(bool FederateReady)
 			return;
 		}
 
+		//Register this object with the Federate Subsystem so it is tracked
 		HlaObjectData = FederateSubsystem->RegisterOwnedObject(ObjectClass, AttributesToPublish);
 
 		OnFederationJoined.Broadcast();

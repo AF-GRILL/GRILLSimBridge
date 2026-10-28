@@ -67,6 +67,9 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
+	/// <summary>
+	/// Destroys the actor owning this component.
+	/// </summary>
 	UFUNCTION()
 	void HandleObjectRemoved();
 };

@@ -11,17 +11,18 @@ using namespace rti1516_2025;
 
 void UHLAObjectClassData::ProvideAttributeValueUpdates(const AttributeHandleSet& AttributesToUpdate)
 {
-	AttributeHandleValueMap attributeValuesToSend;
-	for (AttributeHandle attribute : AttributesToUpdate)
-	{
-		if (const VariableLengthData* handleData = MostRecentAttributeValues.Find(attribute))
-		{
-			attributeValuesToSend[attribute] = *handleData;
-		}
-	}
-
 	if (HlaObjectInstanceHandle.IsValid() && HlaObjectInstanceHandle->isValid())
 	{
+		//Iterate through all attributes being requested and return the most up to date values
+		AttributeHandleValueMap attributeValuesToSend;
+		for (AttributeHandle attribute : AttributesToUpdate)
+		{
+			if (const VariableLengthData* handleData = MostRecentAttributeValues.Find(attribute))
+			{
+				attributeValuesToSend[attribute] = *handleData;
+			}
+		}
+
 		if (!attributeValuesToSend.empty())
 		{
 			if (UHLARTISubsystem* rtiSubsystem = GetRtiSubsystem())
@@ -94,6 +95,7 @@ void UHLAObjectClassData::UpdateAttributeValues(const TArray<FHLAPropertyData>& 
 
 	if (!attributeValuesToSend.empty())
 	{
+		//Update the data class attributes with the values being sent
 		PostDecode(updatedAttributes);
 
 		if (UHLARTISubsystem* rtiSubsystem = GetRtiSubsystem())

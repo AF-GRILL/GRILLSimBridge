@@ -45,7 +45,7 @@ enum class HLATypeKind
 struct HLAObjectAttribute
 {
 	FString Name;
-	FString DataType; //reference to an HLAType
+	FString DataType; //Name of another HLA Data Type
 	bool IsShared;
 };
 
@@ -62,7 +62,7 @@ struct HLAObject
 struct HLAInteractionParameter
 {
 	FString Name;
-	FString DataType; //reference to an HLAType
+	FString DataType; //Name of another HLA Data Type
 };
 
 struct HLAInteraction
@@ -78,14 +78,14 @@ struct HLAInteraction
 struct HLAFixedField
 {
 	FString Name;
-	FString DataType; //reference to another HLAType
+	FString DataType; //Name of another HLA Data Type
 };
 
 struct HLAVariantAlternative
 {
 	FString Name;
 	TArray<FString> Enumerators;
-	FString DataType; //reference to another HLAType
+	FString DataType; //Name of another HLA Data Type
 };
 
 struct HLABaseType
@@ -144,7 +144,7 @@ struct HLAEnumType : HLABaseType
 
 struct HLAArrayType : HLABaseType
 {
-	FString DataType; //reference to another HLAType
+	FString DataType; //Name of another HLA Data Type
 	bool IsVariableArray;
 	uint32_t FixedArrayCardinality;
 
@@ -161,7 +161,7 @@ struct HLAFixedType : HLABaseType
 struct HLAVariantType : HLABaseType
 {
 	FString DiscriminantName;
-	FString DiscriminantDataType; //reference to another HLAType
+	FString DiscriminantDataType; //Name of another HLA Data Type
 	TArray<HLAVariantAlternative> Alternatives;
 	TMap<FString, HLAVariantAlternative> EnumToAlternatives;
 

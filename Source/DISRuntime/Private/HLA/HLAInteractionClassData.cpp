@@ -20,10 +20,13 @@ void UHLAInteractionClassData::Send()
 
 	if (UHLARTISubsystem* rtiSubsystem = GetRtiSubsystem())
 	{
+		//Make sure the RTI knows this Federate is publishing these types of interactions
 		rtiSubsystem->PublishInteractionClass(*HlaInteractionClassHandle);
 
+		//Encode parameters
 		ParameterHandleValueMap parametersToSend = EncodeParameters();
 
+		//Send
 		VariableLengthData userTag;
 		rtiSubsystem->SendInteraction(*HlaInteractionClassHandle, parametersToSend, userTag);
 	}
@@ -51,12 +54,15 @@ void UHLAInteractionClassData::SendDirected(const UHLAObjectClassData* Target)
 
 	if (UHLARTISubsystem* rtiSubsystem = GetRtiSubsystem())
 	{
+		//Make sure the RTI knows this Federate is publishing these types of interactions
 		InteractionClassHandleSet interactionSet;
 		interactionSet.insert(*HlaInteractionClassHandle);
 		rtiSubsystem->PublishObjectClassDirectedInteractions(*Target->HlaObjectClassHandle, interactionSet);
 
+		//Encode parameters
 		ParameterHandleValueMap parametersToSend = EncodeParameters();
 
+		//Send
 		VariableLengthData userTag;
 		rtiSubsystem->SendDirectedInteraction(*HlaInteractionClassHandle, *Target->HlaObjectInstanceHandle, parametersToSend, userTag);
 	}
@@ -88,7 +94,7 @@ void UHLAInteractionClassData::EncodeParameterIntoValueMap(const FString& Parame
 
 			if (const auto* parameterData = GetParameterData(FomManager->GetRegistry(), ParameterName))
 			{
-				//Convert to VariableLengthData and add to emissions
+				//Convert to VariableLengthData and add to ParameterMap
 				VariableLengthData newData = HLATypeEncoder::FindAndEncodeDataType(FomManager->GetRegistry(), parameterData->DataType, *ParameterData);
 				if (newData.size() != 0)
 				{

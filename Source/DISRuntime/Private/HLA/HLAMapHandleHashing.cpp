@@ -35,11 +35,6 @@ namespace rti1516_2025
 		return static_cast<uint32>(h.hash());
 	}
 
-	/*uint32 GetTypeHash(const DimensionHandleSet& h)
-	{
-		return static_cast<uint32>(h.hash());
-	}*/
-
 	uint32 GetTypeHash(const DimensionHandle& h)
 	{
 		return static_cast<uint32>(h.hash());

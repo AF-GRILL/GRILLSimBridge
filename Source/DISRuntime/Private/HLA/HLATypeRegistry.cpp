@@ -41,12 +41,28 @@ const HLABaseType& HLATypeRegistry::FindDataType(const FString& DataTypeToFind) 
 	}
 }
 
-template <typename TEntry, typename TMember>
-static const TMember* FindInheritedMember(
-	const TMap<FString, TSharedPtr<TEntry>>& Entries,
-	TMap<FString, TMember> TEntry::* MembersPtr,
-	const FString& EntryName,
-	const FString& MemberName)
+/// <summary>
+/// Template for verifying that the provided value has an FString field called ParentFullName
+/// </summary>
+template <typename T>
+concept HLARegistryTypeDeclaration = requires(const T & V)
+{
+	{ V.ParentFullName } -> std::convertible_to<FString>;
+};
+
+/// <summary>
+/// Looks up a named member on a registry entry, walking up its parent chain until the member is found.
+/// Used to resolve inherited object attributes and interaction parameters.
+/// </summary>
+/// <typeparam name="TEntry">The registry entry type (for example HLAObject). Must have a ParentFullName member.</typeparam>
+/// <typeparam name="TMember">The member type stored in the entry's map (for example HLAObjectAttribute).</typeparam>
+/// <param name="Entries">The registry map of entries, keyed by full name.</param>
+/// <param name="MembersPtr">Pointer to the TEntry data member holding the entry's declared members, keyed by member name.</param>
+/// <param name="EntryName">The full name of the entry to start the search from.</param>
+/// <param name="MemberName">The name of the member to find.</param>
+/// <returns>A pointer to the first matching member found. Returns nullptr if no entry was found or the depth limit is reached.</returns>
+template <HLARegistryTypeDeclaration TEntry, typename TMember>
+static const TMember* FindInheritedMember(const TMap<FString, TSharedPtr<TEntry>>& Entries, TMap<FString, TMember> TEntry::* MembersPtr, const FString& EntryName, const FString& MemberName)
 {
 	const FString* Current = &EntryName;
 	//Cap at a depth of 64 in case of cyclic registry lookups

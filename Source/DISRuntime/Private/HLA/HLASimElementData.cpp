@@ -1,7 +1,7 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 #include "HLA/HLASimElementData.h"
-#include "DISRuntime.h"
+#include "HLA/HLAStructFactory.h"
 #include "HLA/HLARTISubsystem.h"
 
 DEFINE_LOG_CATEGORY(LogHLAData);
@@ -10,6 +10,7 @@ using namespace rti1516_2025;
 
 void UHLASimElementData::PostDecode(const TArray<FHLAPropertyDataWithDataType>& DataToDecode)
 {
+	//Iterate over all of the data given
 	for (FHLAPropertyDataWithDataType data : DataToDecode)
 	{
 		if (!data.Data)
@@ -17,6 +18,7 @@ void UHLASimElementData::PostDecode(const TArray<FHLAPropertyDataWithDataType>& 
 			continue;
 		}
 
+		//Quick lookup if this property has been cached before
 		FProperty* property = nullptr;
 		if (FProperty** cachedProp = PropertyCache.Find(data.Name))
 		{
@@ -24,6 +26,7 @@ void UHLASimElementData::PostDecode(const TArray<FHLAPropertyDataWithDataType>& 
 		}
 		else
 		{
+			//If not cached, use Unreal Engine's reflection system to locate a property of this class with the given name
 			property = GetClass()->FindPropertyByName(FName(*data.Name));
 			if (property)
 			{
@@ -37,6 +40,7 @@ void UHLASimElementData::PostDecode(const TArray<FHLAPropertyDataWithDataType>& 
 			continue;
 		}
 
+		//Get the property's memory
 		void* targetMemory = property->ContainerPtrToValuePtr<void>(this);
 		if (!targetMemory)
 		{
@@ -92,7 +96,8 @@ void UHLASimElementData::AssignValueToProperty(FProperty* Property, void* Target
 	{
 		FString hlaDataType = structProp->GetMetaData(TEXT("HLADataType"));
 
-		const FHLAStructTypeInfo* structFactoryInfo = FDISRuntimeModule::Get().GetStructFactory().GetStructNameRegistry().Find(hlaDataType);
+		//This class should always be used for generated HLA FOM types. Locate struct in the struct factory and use its AssignFromValue function
+		const FHLAStructTypeInfo* structFactoryInfo = UHLAStructFactory::Get().GetStructNameRegistry().Find(hlaDataType);
 		if (structFactoryInfo && structFactoryInfo->AssignFromValue)
 		{
 			structFactoryInfo->AssignFromValue(TargetMemory, HLAValue);

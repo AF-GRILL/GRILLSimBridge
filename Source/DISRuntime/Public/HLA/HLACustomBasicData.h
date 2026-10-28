@@ -197,5 +197,13 @@ private:
 	}
 };
 
-// Runtime-dispatch counterpart to the THLACustomBasicData template. Used for cases where ByteCount/BigEndian/IsSigned aren't known until runtime (ex: the decoder's registry-fallback path)
+/// <summary>
+/// Runtime-dispatch counterpart to the THLACustomBasicData template. Used for cases where ByteCount/BigEndian/IsSigned aren't known until runtime.
+/// Creates a THLACustomBasicData from runtime values by looking up a pre-instantiated factory. Covers 1-8 bytes x 2 endiannesses x 2 signednesses = 32 entries.
+/// </summary>
+/// <param name="ByteCount">The size of the data in bytes. Must be between 1 and 8.</param>
+/// <param name="BigEndian">True for big-endian encoding, false for little-endian.</param>
+/// <param name="IsSigned">True if the value is signed, false if unsigned.</param>
+/// <param name="Value">The initial value to store in the data element.</param>
+/// <returns>The newly created data element.</returns>
 std::unique_ptr<rti1516_2025::DataElement> MakeCustomBasicDataRuntime(size_t ByteCount, bool BigEndian, bool IsSigned, uint64_t Value = 0);

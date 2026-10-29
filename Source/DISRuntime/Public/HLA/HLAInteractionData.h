@@ -9,9 +9,9 @@
 
 #include <RTI/TypeDefs.h>
 
-#include "HLAInteractionClassData.generated.h"
+#include "HLAInteractionData.generated.h"
 
-class UHLAObjectClassData;
+class UHLAObjectData;
 class HLATypeRegistry;
 class HLAFomManager;
 
@@ -28,7 +28,7 @@ namespace rti1516_2025
 /// Holds the FOM name for the Interaction, the Interaction Class Handle, and functions to send the Interaction and to encode it for sending.
 /// </summary>
 UCLASS(BlueprintType, Abstract)
-class DISRUNTIME_API UHLAInteractionClassData : public UHLASimElementData
+class DISRUNTIME_API UHLAInteractionData : public UHLASimElementData
 {
 	GENERATED_BODY()
 
@@ -36,14 +36,14 @@ public:
 	/// <summary>
 	/// Sends the Interaction to the RTI. Verifies the RTI knows this federate is publishing Interactions of this type prior to sending.
 	/// </summary>
-	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Interaction Data Class")
 	void Send();
 	/// <summary>
 	/// Sends a directed Interaction to the RTI. Verifies the RTI knows this federate is publishing directed Interactions of this type prior to sending.
 	/// </summary>
 	/// <param name="Target">The target Object of the directed Interaction.</param>
-	UFUNCTION(BlueprintCallable, Category = "HLA")
-	void SendDirected(const UHLAObjectClassData* Target);
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Interaction Data Class")
+	void SendDirected(const UHLAObjectData* Target);
 
 	TUniquePtr<rti1516_2025::InteractionClassHandle> HlaInteractionClassHandle;
 

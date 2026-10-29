@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "HLAInteractionFactory.generated.h"
 
-class UHLAInteractionClassData;
+class UHLAInteractionData;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAInteractionClassFactory, Log, All);
 
@@ -29,14 +29,14 @@ public:
 	/// The Interaction class registry is keyed by the full FOM name of the Interaction (Ex: "HLAinteractionRoot.ActionRequestToObject.ActionRequestToObjectR").
 	/// </summary>
 	/// <returns>The Interaction class registry.</returns>
-	const TMap<FString, TSubclassOf<UHLAInteractionClassData>>& GetClassRegistry() const { return InteractionRegistry; }
+	const TMap<FString, TSubclassOf<UHLAInteractionData>>& GetClassRegistry() const { return InteractionRegistry; }
 
 	/// <summary>
 	/// Adds the given Interaction class name and Interaction class into the registry.
 	/// </summary>
 	/// <param name="FOMInteractionName">The full name of the Interaction as listed in the FOM (Ex: "HLAinteractionRoot.ActionRequestToObject.ActionRequestToObjectR").</param>
 	/// <param name="Class">The Interaction class the should be associated with this given FOM Interaction name.</param>
-	void RegisterClass(const FString& FOMInteractionName, TSubclassOf<UHLAInteractionClassData> Class);
+	void RegisterClass(const FString& FOMInteractionName, TSubclassOf<UHLAInteractionData> Class);
 	/// <summary>
 	/// Iterates over the pending registration list and adds them to the factory registry.
 	/// </summary>
@@ -45,16 +45,16 @@ public:
 	/// <summary>
 	/// Adds a given Interaction class name and Interaction class to the pending registration array. This is called by static initializers before the factory exists.
 	/// </summary>
-	/// <typeparam name="T">The type of Interaction class to represent this Interaction. Required to derive from UHLAInteractionClassData.</typeparam>
+	/// <typeparam name="T">The type of Interaction class to represent this Interaction. Required to derive from UHLAInteractionData.</typeparam>
 	/// <param name="FOMInteractionName">The full name of the Interaction as listed in the FOM (Ex: "HLAinteractionRoot.ActionRequestToObject.ActionRequestToObjectR").</param>
-	template<typename T> requires std::derived_from<T, UHLAInteractionClassData>
+	template<typename T> requires std::derived_from<T, UHLAInteractionData>
 	static void EnqueueRegistration(const FString& FOMInteractionName)
 	{
 		GetPendingRegistrations().Add({ FOMInteractionName, &T::StaticClass });
 	}
 
 private:
-	TMap<FString, TSubclassOf<UHLAInteractionClassData>> InteractionRegistry;
+	TMap<FString, TSubclassOf<UHLAInteractionData>> InteractionRegistry;
 
 	/// <summary>
 	/// Gets the pending registrations array. The array is added to via static initializers prior to the factory existing.

@@ -1755,8 +1755,8 @@ FString HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FStri
 
 	//Give the class the appropriate parent class for inheritance
 	FString parentClassName = (IsInteraction)
-		? TEXT("HLAInteractionClassData")
-		: TEXT("HLAObjectClassData");
+		? TEXT("HLAInteractionData")
+		: TEXT("HLAObjectData");
 	FString parentClassInclude = FString::Printf(TEXT("HLA/%s.h"), *parentClassName);
 	//Remove the root from the class name. If only the root exists, use the base class data
 	if (ParentFOMFullName.Split(TEXT("."), nullptr, &splitNameResult))
@@ -1771,7 +1771,7 @@ FString HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FStri
 
 	FString factoryClassName = (IsInteraction)
 		? TEXT("HLAInteractionFactory")
-		: TEXT("HLAObjectClassFactory");
+		: TEXT("HLAObjectFactory");
 
 	//Header file header
 	OutHeader = EmitFileHeader({ TEXT("CoreMinimal.h"), TEXT("HLAGen_Structs.h"), parentClassInclude, FString::Printf(TEXT("%s.generated.h"), *safeClassName) });

@@ -9,13 +9,13 @@
 
 //Forward declarations
 class UHLAValue;
-class UHLAInteractionClassData;
-class UHLAObjectClassData;
+class UHLAInteractionData;
+class UHLAObjectData;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAReceiveComponent, Log, All);
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedAttributeUpdate, const FHLAPropertyDataWithDataType&, AttributeData);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedDirectedInteraction, UHLAInteractionClassData*, InteractionData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedDirectedInteraction, UHLAInteractionData*, InteractionData);
 
 /**
  * The HLAReceiveComponent handles basic receiving HLA functionality.
@@ -57,11 +57,11 @@ public:
 	/// </summary>
 	/// <param name="DirectedInteraction">The directed interaction.</param>
 	UFUNCTION()
-	void HandleDirectedInteraction(UHLAInteractionClassData* DirectedInteraction);
+	void HandleDirectedInteraction(UHLAInteractionData* DirectedInteraction);
 
 	/** The object instance of the generated HLA Object class that represents this HLA Object */
 	UPROPERTY()
-	TObjectPtr<UHLAObjectClassData> HlaObjectData;
+	TObjectPtr<UHLAObjectData> HlaObjectData;
 
 protected:
 	virtual void BeginPlay() override;

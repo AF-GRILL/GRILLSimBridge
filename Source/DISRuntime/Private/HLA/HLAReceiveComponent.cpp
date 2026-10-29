@@ -2,8 +2,8 @@
 
 #include "HLA/HLAReceiveComponent.h"
 #include "HLA/HLAValue.h"
-#include "HLA/HLAObjectClassData.h"
-#include "HLA/HLAInteractionClassData.h"
+#include "HLA/HLAObjectData.h"
+#include "HLA/HLAInteractionData.h"
 #include "HLA/HLAFederateSubsystem.h"
 
 DEFINE_LOG_CATEGORY(LogHLAReceiveComponent);
@@ -76,7 +76,7 @@ void UHLAReceiveComponent::HandleAttributeUpdate(const FHLAPropertyDataWithDataT
 	OnReceivedAttributeUpdate.Broadcast(AttributeData);
 }
 
-void UHLAReceiveComponent::HandleDirectedInteraction(UHLAInteractionClassData* DirectedInteraction)
+void UHLAReceiveComponent::HandleDirectedInteraction(UHLAInteractionData* DirectedInteraction)
 {
 	OnReceivedDirectedInteraction.Broadcast(DirectedInteraction);
 }

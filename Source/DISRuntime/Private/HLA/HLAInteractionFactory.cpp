@@ -1,7 +1,7 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 #include "HLA/HLAInteractionFactory.h"
-#include "HLA/HLAInteractionClassData.h"
+#include "HLA/HLAInteractionData.h"
 #include "DISRuntime.h"
 
 DEFINE_LOG_CATEGORY(LogHLAInteractionClassFactory);
@@ -11,7 +11,7 @@ UHLAInteractionFactory& UHLAInteractionFactory::Get()
 	return FDISRuntimeModule::Get().GetInteractionFactory();
 }
 
-void UHLAInteractionFactory::RegisterClass(const FString& FOMInteractionName, TSubclassOf<UHLAInteractionClassData> Class)
+void UHLAInteractionFactory::RegisterClass(const FString& FOMInteractionName, TSubclassOf<UHLAInteractionData> Class)
 {
 	if (!Class)
 	{
@@ -29,13 +29,13 @@ void UHLAInteractionFactory::FlushPendingRegistrations()
 		UClass* Class = Pair.Value();
 
 		// Runtime backstop, in case anything bypassed the template
-		if (Class && Class->IsChildOf(UHLAInteractionClassData::StaticClass()))
+		if (Class && Class->IsChildOf(UHLAInteractionData::StaticClass()))
 		{
 			RegisterClass(Pair.Key, Class);
 		}
 		else
 		{
-			UE_LOG(LogTemp, Error, TEXT("'%s' is not a UHLAInteractionClassData"), *Pair.Key);
+			UE_LOG(LogTemp, Error, TEXT("'%s' is not a UHLAInteractionData"), *Pair.Key);
 		}
 	}
 

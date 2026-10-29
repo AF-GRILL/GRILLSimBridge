@@ -40,11 +40,13 @@ public:
 	 * Called when the connection to the RTI is updated.
 	 * Passes a boolean containing whether or not the RTI is currently connected.
 	 */
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|RTI Ambassador|Event")
 	FRtiConnectionStateUpdated OnRtiConnectionUpdated;
 	/**
 	 * Called when the federate joins or resigns from a federation execution.
 	 * Passes a boolean containing whether or not a federation execution is currently joined.
 	 */
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|RTI Ambassador|Event")
 	FFederationExecutionStateUpdated OnFederationExecutionUpdated;
 
 	bool IsRTIValidAndConnected();
@@ -52,8 +54,15 @@ public:
 	void NotifyFederateSubsystemReady(UHLAFederateSubsystem* FedSubsystem);
 	void UnbindFederateSubsystem();
 
+	/// <summary>
+	/// Attempts to connect to the RTI using the provided connection configuration. Broadcasts the OnRtiConnectionUpdated event when the connection attempt finishes.
+	/// </summary>
+	/// <param name="Configuration">The RTI configuration settings.</param>
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
+	void ConnectRTI(FRtiConfiguration Configuration);
 	TFuture<bool> ConnectRTI(rti1516_2025::RtiConfiguration Configuration);
-	void ConnectRtiAndJoinFederationExecution(FRtiConfiguration RtiConnection, FFederationExecution FedEx);
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
+	void ConnectRtiAndJoinFederationExecution(FRtiConfiguration Configuration, FFederationExecution FedExecution);
 
 	void HandleRtiConnectionLostCallback();
 	void HandleFederateResignedCallback();
@@ -61,19 +70,20 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void DisconnectRTI();
 
-	//void CreateFederationExecution(FString FederationName, FString FomModule, FString LogicalTimeImplementationName);
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
-	void CreateAndJoinFederationExecution(FFederationExecution FedEx, FString LogicalTimeImplementationName = "");
-	//void CreateFederationExecutionWithMIM(FString FederationName, TArray<FString> FomModules, FString MimModule, FString LogicalTimeImplementationName = "");
+	void CreateFederationExecution(FString FederationName, TArray<FString> FomModules, FString LogicalTimeImplementationName);
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
-	void CreateAndJoinFederationExecutionWithMIM(FFederationExecution FedEx, FString MimModule, FString LogicalTimeImplementationName = "");
+	void CreateAndJoinFederationExecution(FFederationExecution FedExecution, FString LogicalTimeImplementationName = "");
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
+	void CreateFederationExecutionWithMIM(FString FederationName, TArray<FString> FomModules, FString MimModule, FString LogicalTimeImplementationName = "");
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
+	void CreateAndJoinFederationExecutionWithMIM(FFederationExecution FedExecution, FString MimModule, FString LogicalTimeImplementationName = "");
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void DestroyFederationExecution(FString FederationName);
 	void ListFederationExecutions();
 	void ListFederationExecutionMembers(FString FederationName);
-	//void JoinFederationExecution(FString FederateType, FString FederationName, TArray<FString> AdditionalFomModules);
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
-	void JoinFederationExecution(FFederationExecution FedEx);
+	void JoinFederationExecution(FFederationExecution FedExecution);
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Ambassador")
 	void ResignFederationExecution();
 	void ResignFederationExecution(rti1516_2025::ResignAction EResignAction);

@@ -8,8 +8,8 @@
 #include "HLA/HLAFomManager.h"
 #include "HLA/HLATypeDecoder.h"
 #include "HLA/HLAValue.h"
-#include "HLA/HLAObjectClassData.h"
-#include "HLA/HLAInteractionClassData.h"
+#include "HLA/HLAObjectData.h"
+#include "HLA/HLAInteractionData.h"
 #include "DistributedGameManager.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -78,7 +78,7 @@ void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationEx
 	{
 		if (ObjectHandleUClassMap.IsEmpty())
 		{
-			for (const auto& Pair : UHLAObjectClassFactory::Get().GetClassRegistry())
+			for (const auto& Pair : UHLAObjectFactory::Get().GetClassRegistry())
 			{
 				ObjectClassHandle Handle = RtiSubsystem->GetObjectClassHandle(Pair.Key);
 				if (Handle.isValid())
@@ -151,10 +151,10 @@ void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationEx
 
 void UHLAFederateSubsystem::ClearObjectClassDataMap()
 {
-	TArray<TObjectPtr<UHLAObjectClassData>> Instances = ObjectInstanceClassDataSet.Array();
+	TArray<TObjectPtr<UHLAObjectData>> Instances = ObjectInstanceClassDataSet.Array();
 	ObjectInstanceClassDataMap.Empty();
 	ObjectInstanceClassDataSet.Empty();
-	for (UHLAObjectClassData* Data : Instances)
+	for (UHLAObjectData* Data : Instances)
 	{
 		if (Data)
 		{
@@ -177,7 +177,7 @@ void UHLAFederateSubsystem::AddAndSubscribeToObjectClass(FHLAObjectSubscription 
 		return;
 	}
 
-	FString ObjectClassName = GetDefault<UHLAObjectClassData>(ObjectToSubscribeTo.ObjectClass)->FomClassName;
+	FString ObjectClassName = GetDefault<UHLAObjectData>(ObjectToSubscribeTo.ObjectClass)->FomClassName;
 
 	ObjectClassHandle objectHandle = RtiSubsystem->GetObjectClassHandle(ObjectClassName);
 	if (!objectHandle.isValid())
@@ -254,7 +254,7 @@ void UHLAFederateSubsystem::AddAndSubscribeToInteractionClass(FHLAInteractionSub
 		return;
 	}
 
-	FString InteractionClassName = GetDefault<UHLAInteractionClassData>(InteractionToSubscribeTo.InteractionClass)->FomClassName;
+	FString InteractionClassName = GetDefault<UHLAInteractionData>(InteractionToSubscribeTo.InteractionClass)->FomClassName;
 
 	InteractionClassHandle interactionHandle = RtiSubsystem->GetInteractionClassHandle(InteractionClassName);
 	if (!interactionHandle.isValid())
@@ -313,7 +313,7 @@ void UHLAFederateSubsystem::HandleAttributeUpdates(const ObjectInstanceHandle& O
 		return;
 	}
 
-	UHLAObjectClassData* instance = ObjectInstanceClassDataMap.FindRef(ObjectToUpdate);
+	UHLAObjectData* instance = ObjectInstanceClassDataMap.FindRef(ObjectToUpdate);
 	if (!instance || !instance->HlaObjectClassHandle.IsValid() || instance->LocallyOwned)
 	{
 		return;
@@ -346,7 +346,7 @@ void UHLAFederateSubsystem::HandleAttributeUpdates(const ObjectInstanceHandle& O
 		}
 	}
 
-	//Notify the UHLAObjectClassData instance to update its attributes
+	//Notify the UHLAObjectData instance to update its attributes
 	instance->PostDecode(attributesToSet);
 }
 
@@ -358,7 +358,7 @@ void UHLAFederateSubsystem::ProvideAttributeValueUpdate(const ObjectInstanceHand
 	}
 }
 
-UHLAInteractionClassData* UHLAFederateSubsystem::CreateInteractionClassData(TSubclassOf<UHLAInteractionClassData> InteractionClass, const InteractionClassHandle& ClassHandle, const ParameterHandleValueMap& ParameterValues)
+UHLAInteractionData* UHLAFederateSubsystem::CreateInteractionClassData(TSubclassOf<UHLAInteractionData> InteractionClass, const InteractionClassHandle& ClassHandle, const ParameterHandleValueMap& ParameterValues)
 {
 	if (!FomManager)
 	{
@@ -366,7 +366,7 @@ UHLAInteractionClassData* UHLAFederateSubsystem::CreateInteractionClassData(TSub
 		return nullptr;
 	}
 
-	UHLAInteractionClassData* interactionData = NewObject<UHLAInteractionClassData>(this, *InteractionClass);
+	UHLAInteractionData* interactionData = NewObject<UHLAInteractionData>(this, *InteractionClass);
 	interactionData->HlaInteractionClassHandle = MakeUnique<InteractionClassHandle>(ClassHandle);
 
 	//Iterate over all parameters
@@ -394,13 +394,13 @@ UHLAInteractionClassData* UHLAFederateSubsystem::CreateInteractionClassData(TSub
 
 	if (!parametersToSet.IsEmpty())
 	{
-		//Notify UHLAInteractionClassData instance to update its parameters
+		//Notify UHLAInteractionData instance to update its parameters
 		interactionData->PostDecode(parametersToSet);
 	}
 	return interactionData;
 }
 
-UHLAObjectClassData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLAObjectClassData> ObjectClass, const TArray<FString>& AttributesToPublish)
+UHLAObjectData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLAObjectData> ObjectClass, const TArray<FString>& AttributesToPublish)
 {
 	if (!FomManager)
 	{
@@ -414,7 +414,7 @@ UHLAObjectClassData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLA
 		return nullptr;
 	}
 
-	FString ObjectClassName = GetDefault<UHLAObjectClassData>(ObjectClass)->FomClassName;
+	FString ObjectClassName = GetDefault<UHLAObjectData>(ObjectClass)->FomClassName;
 
 	ObjectClassHandle objectHandle = RtiSubsystem->GetObjectClassHandle(ObjectClassName);
 	if (!objectHandle.isValid())
@@ -462,7 +462,7 @@ UHLAObjectClassData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLA
 	if (hlaObjectInstanceHandle.isValid())
 	{
 		//Create a data class for the new object
-		UHLAObjectClassData* hlaObjectData = CreateObjectClassData(ObjectClass, hlaObjectInstanceHandle, objectHandle, RtiSubsystem->GetObjectInstanceName(hlaObjectInstanceHandle));
+		UHLAObjectData* hlaObjectData = CreateObjectClassData(ObjectClass, hlaObjectInstanceHandle, objectHandle, RtiSubsystem->GetObjectInstanceName(hlaObjectInstanceHandle));
 		if (hlaObjectData)
 		{
 			//Set its variables with those built locally
@@ -479,7 +479,7 @@ UHLAObjectClassData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLA
 	}
 }
 
-void UHLAFederateSubsystem::ReleaseOwnedObject(UHLAObjectClassData* ObjectToRelease)
+void UHLAFederateSubsystem::ReleaseOwnedObject(UHLAObjectData* ObjectToRelease)
 {
 	if (ObjectToRelease && ObjectToRelease->HlaObjectInstanceHandle.IsValid() && ObjectToRelease->LocallyOwned)
 	{
@@ -489,7 +489,7 @@ void UHLAFederateSubsystem::ReleaseOwnedObject(UHLAObjectClassData* ObjectToRele
 	}
 }
 
-UHLAInteractionClassData* UHLAFederateSubsystem::CreateInteraction(TSubclassOf<UHLAInteractionClassData> InteractionClass)
+UHLAInteractionData* UHLAFederateSubsystem::CreateInteraction(TSubclassOf<UHLAInteractionData> InteractionClass)
 {
 	if (!InteractionClass)
 	{
@@ -497,7 +497,7 @@ UHLAInteractionClassData* UHLAFederateSubsystem::CreateInteraction(TSubclassOf<U
 		return nullptr;
 	}
 
-	FString InteractionClassName = GetDefault<UHLAInteractionClassData>(InteractionClass)->FomClassName;
+	FString InteractionClassName = GetDefault<UHLAInteractionData>(InteractionClass)->FomClassName;
 
 	InteractionClassHandle interactionHandle = RtiSubsystem->GetInteractionClassHandle(InteractionClassName);
 	if (!interactionHandle.isValid())
@@ -506,7 +506,7 @@ UHLAInteractionClassData* UHLAFederateSubsystem::CreateInteraction(TSubclassOf<U
 		return nullptr;
 	}
 
-	UHLAInteractionClassData* interactionData = CreateInteractionClassData(InteractionClass, interactionHandle, ParameterHandleValueMap());
+	UHLAInteractionData* interactionData = CreateInteractionClassData(InteractionClass, interactionHandle, ParameterHandleValueMap());
 
 	return interactionData;
 
@@ -516,7 +516,7 @@ void UHLAFederateSubsystem::ReceiveInteraction(const InteractionClassHandle& Cla
 {
 	if (const auto* classData = InteractionHandleUClassMap.Find(ClassHandle); classData && *classData)
 	{
-		if (UHLAInteractionClassData* interactionData = CreateInteractionClassData(*classData, ClassHandle, ParameterValues))
+		if (UHLAInteractionData* interactionData = CreateInteractionClassData(*classData, ClassHandle, ParameterValues))
 		{
 			OnReceivedInteraction.Broadcast(interactionData);
 		}
@@ -533,7 +533,7 @@ void UHLAFederateSubsystem::ReceiveDirectedInteraction(const InteractionClassHan
 	{
 		if (const auto* classData = InteractionHandleUClassMap.Find(ClassHandle); classData && *classData)
 		{
-			if (UHLAInteractionClassData* interactionData = CreateInteractionClassData(*classData, ClassHandle, ParameterValues))
+			if (UHLAInteractionData* interactionData = CreateInteractionClassData(*classData, ClassHandle, ParameterValues))
 			{
 				(*associatedDataClass)->OnReceivedDirectedInteraction.Broadcast(interactionData);
 			}
@@ -559,7 +559,7 @@ void UHLAFederateSubsystem::HandleNewHLAEntity(const ObjectInstanceHandle& NewOb
 
 	RtiSubsystem->AddToAllObjectInstanceMaps(NewObjectInstance, ObjectClass, ObjectInstanceName);
 
-	UHLAObjectClassData* instance = nullptr;
+	UHLAObjectData* instance = nullptr;
 	if (const auto* classData = ObjectHandleUClassMap.Find(ObjectClass); classData && *classData)
 	{
 		instance = CreateObjectClassData(*classData, NewObjectInstance, ObjectClass, ObjectInstanceName);
@@ -572,7 +572,7 @@ void UHLAFederateSubsystem::HandleNewHLAEntity(const ObjectInstanceHandle& NewOb
 
 	//Request all attributes after spawning that are subscribed to for the object class
 	//TODO: Investigate only requesting if no update has occurred after a period of time. Always requesting can cause duplicate attribute handling calls if the object also initialize values on spawn. 
-	//(i.e. Both ProvideAttributeValueUpdates and UpdateAttributeValues occur back to back in HLAObjectClassData.)
+	//(i.e. Both ProvideAttributeValueUpdates and UpdateAttributeValues occur back to back in HLAObjectData.)
 	if (const auto* objectAttributes = SubscribedObjectAttributeHandleSetMap.Find(ObjectClass))
 	{
 		VariableLengthData userTag;
@@ -585,9 +585,9 @@ void UHLAFederateSubsystem::HandleNewHLAEntity(const ObjectInstanceHandle& NewOb
 	}
 }
 
-UHLAObjectClassData* UHLAFederateSubsystem::CreateObjectClassData(TSubclassOf<UHLAObjectClassData> ObjectClass, const ObjectInstanceHandle& NewObjectInstance, const ObjectClassHandle& ClassHandle, const FString& InstanceName)
+UHLAObjectData* UHLAFederateSubsystem::CreateObjectClassData(TSubclassOf<UHLAObjectData> ObjectClass, const ObjectInstanceHandle& NewObjectInstance, const ObjectClassHandle& ClassHandle, const FString& InstanceName)
 {
-	UHLAObjectClassData* objectClassData = NewObject<UHLAObjectClassData>(this, ObjectClass);
+	UHLAObjectData* objectClassData = NewObject<UHLAObjectData>(this, ObjectClass);
 	objectClassData->ObjectInstanceName = InstanceName;
 	objectClassData->HlaObjectClassHandle = MakeUnique<ObjectClassHandle>(ClassHandle);
 	objectClassData->HlaObjectInstanceHandle = MakeUnique<ObjectInstanceHandle>(NewObjectInstance);
@@ -596,7 +596,7 @@ UHLAObjectClassData* UHLAFederateSubsystem::CreateObjectClassData(TSubclassOf<UH
 	return objectClassData;
 }
 
-void UHLAFederateSubsystem::SpawnNewHLAObject(UHLAObjectClassData* ObjectClassData)
+void UHLAFederateSubsystem::SpawnNewHLAObject(UHLAObjectData* ObjectClassData)
 {
 	if (!ObjectClassData || !ObjectClassData->HlaObjectClassHandle.IsValid())
 	{
@@ -645,7 +645,7 @@ void UHLAFederateSubsystem::RemoveObjectInstance(const rti1516_2025::ObjectInsta
 {
 	RtiSubsystem->RemoveFromAllObjectInstanceMaps(ObjectInstanceToRemove);
 
-	TObjectPtr<UHLAObjectClassData> objectInstance = nullptr;
+	TObjectPtr<UHLAObjectData> objectInstance = nullptr;
 	if (ObjectInstanceClassDataMap.RemoveAndCopyValue(ObjectInstanceToRemove, objectInstance) && objectInstance)
 	{
 		ObjectInstanceClassDataSet.Remove(objectInstance);

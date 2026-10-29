@@ -10,7 +10,7 @@
 //Forward declarations
 class UHLARTISubsystem;
 class UHLAFederateSubsystem;
-class UHLAObjectClassData;
+class UHLAObjectData;
 class HLAFomManager;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLASendComponent, Log, All);
@@ -42,14 +42,14 @@ public:
 
 	/** The generated HLA Object class that is to represent this HLA Object. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings")
-	TSubclassOf<UHLAObjectClassData> ObjectClass;
+	TSubclassOf<UHLAObjectData> ObjectClass;
 	/** The FOM attributes for this HLA Object that are to be publish. Example attribute types: Health, Marking, Spatial */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings")
 	TArray<FString> AttributesToPublish;
 
 	/** The object instance of the generated HLA Object class that represents this HLA Object */
 	UPROPERTY()
-	TObjectPtr<UHLAObjectClassData> HlaObjectData;
+	TObjectPtr<UHLAObjectData> HlaObjectData;
 
 protected:
 	virtual void BeginPlay() override;

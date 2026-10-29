@@ -37,7 +37,7 @@ void FDISRuntimeModule::StartupModule()
 		InteractionFactory = NewObject<UHLAInteractionFactory>(GetTransientPackage());
 		InteractionFactory->AddToRoot();
 		InteractionFactory->FlushPendingRegistrations();
-		ObjectClassFactory = NewObject<UHLAObjectClassFactory>(GetTransientPackage());
+		ObjectClassFactory = NewObject<UHLAObjectFactory>(GetTransientPackage());
 		ObjectClassFactory->AddToRoot();
 		ObjectClassFactory->FlushPendingRegistrations();
 		StructFactory = NewObject<UHLAStructFactory>(GetTransientPackage());
@@ -104,7 +104,7 @@ UHLAInteractionFactory& FDISRuntimeModule::GetInteractionFactory()
 	return *InteractionFactory;
 }
 
-UHLAObjectClassFactory& FDISRuntimeModule::GetObjectClassFactory()
+UHLAObjectFactory& FDISRuntimeModule::GetObjectClassFactory()
 {
 	check(ObjectClassFactory.IsValid());
 	return *ObjectClassFactory;

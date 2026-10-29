@@ -1,16 +1,16 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
-#include "HLA/HLAInteractionClassData.h"
+#include "HLA/HLAInteractionData.h"
 #include "DISRuntime.h"
 #include "HLA/HLARTISubsystem.h"
-#include "HLA/HLAObjectClassData.h"
+#include "HLA/HLAObjectData.h"
 #include "HLA/HLATypeEncoder.h"
 
 DEFINE_LOG_CATEGORY(LogHLAInteractionData);
 
 using namespace rti1516_2025;
 
-void UHLAInteractionClassData::Send()
+void UHLAInteractionData::Send()
 {
 	if (!HlaInteractionClassHandle.IsValid() || !HlaInteractionClassHandle->isValid())
 	{
@@ -32,7 +32,7 @@ void UHLAInteractionClassData::Send()
 	}
 }
 
-void UHLAInteractionClassData::SendDirected(const UHLAObjectClassData* Target)
+void UHLAInteractionData::SendDirected(const UHLAObjectData* Target)
 {
 	if (!HlaInteractionClassHandle.IsValid() || !HlaInteractionClassHandle->isValid())
 	{
@@ -68,7 +68,7 @@ void UHLAInteractionClassData::SendDirected(const UHLAObjectClassData* Target)
 	}
 }
 
-void UHLAInteractionClassData::EncodeParameterIntoValueMap(const FString& ParameterName, const UHLAValue* ParameterData, ParameterHandleValueMap& ParameterMap)
+void UHLAInteractionData::EncodeParameterIntoValueMap(const FString& ParameterName, const UHLAValue* ParameterData, ParameterHandleValueMap& ParameterMap)
 {
 	if (!FomManager && !(FomManager = &FDISRuntimeModule::Get().GetFomManager()))
 	{
@@ -117,7 +117,7 @@ void UHLAInteractionClassData::EncodeParameterIntoValueMap(const FString& Parame
 	}
 }
 
-const HLAInteractionParameter* UHLAInteractionClassData::GetParameterData(const HLATypeRegistry& Registry, const FString& ParameterName)
+const HLAInteractionParameter* UHLAInteractionData::GetParameterData(const HLATypeRegistry& Registry, const FString& ParameterName)
 {
 	const HLAInteractionParameter* parameterData = KnownParameterData.Find(ParameterName);
 	if (!parameterData)

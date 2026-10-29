@@ -14,13 +14,13 @@ class UHLARTISubsystem;
 class HLAFomManager;
 class HLATypeDecoder;
 class UHLAValue;
-class UHLAObjectClassData;
-class UHLAInteractionClassData;
+class UHLAObjectData;
+class UHLAInteractionData;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogFederateSubsystem, Log, All);
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedInteraction, UHLAInteractionClassData*, InteractionReceived);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FObjectDiscovered, UHLAObjectClassData*, DiscoveredObject);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedInteraction, UHLAInteractionData*, InteractionReceived);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FObjectDiscovered, UHLAObjectData*, DiscoveredObject);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHLAFederateReadyChanged, bool, FederateReady);
 
 USTRUCT()
@@ -28,11 +28,11 @@ struct FInitialHLAConditions
 {
 	GENERATED_BODY()
 
-	TWeakObjectPtr<UHLAObjectClassData> ObjectClassData;
+	TWeakObjectPtr<UHLAObjectData> ObjectClassData;
 
 	FInitialHLAConditions() = default;
 
-	FInitialHLAConditions(TWeakObjectPtr<UHLAObjectClassData> InObjectClassData)
+	FInitialHLAConditions(TWeakObjectPtr<UHLAObjectData> InObjectClassData)
 		: ObjectClassData(InObjectClassData)
 	{}
 };
@@ -95,19 +95,19 @@ public:
 	 * Called after an interaction is received that is not targeted toward an HLA object.
 	 * Passes a struct containing the interaction class name and interaction parameter data that was received as parameters.
 	 */
-	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Federate Subsystem")
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Federate Subsystem")
 	FReceivedInteraction OnReceivedInteraction;
 	/**
 	 * Called after a new object is discovered and created by the Federate Subsystem.
-	 * Passes the HLAObjectClassData UObject that handles all info pertaining to the new object.
+	 * Passes the HLAObjectData UObject that handles all info pertaining to the new object.
 	 */
-	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Federate Subsystem")
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Federate Subsystem")
 	FObjectDiscovered OnObjectDiscovered;
 	/**
 	 * Called after the Federate Subsystem joins or leaves a Federate Execution. If joining a Federate Execution, all subsystem maps and parameters have been set up at this point.
 	 * Passes a boolean containing whether or not the subsystem is ready.
 	 */
-	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Federate Subsystem")
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Federate Subsystem")
 	FHLAFederateReadyChanged OnFederateReadyChanged;
 
 	/// <summary>
@@ -184,23 +184,23 @@ public:
 	/// <param name="ObjectInstanceToRemove">The handle for the object that is being removed.</param>
 	void RemoveObjectInstance(const rti1516_2025::ObjectInstanceHandle& ObjectInstanceToRemove);
 	/// <summary>
-	/// Creates a UHLAObjectClassData for the given object class, initializes its fields with the given handles, and adds the created class to tracking maps.
+	/// Creates a UHLAObjectData for the given object class, initializes its fields with the given handles, and adds the created class to tracking maps.
 	/// </summary>
-	/// <param name="ObjectClass">The UHLAObjectClassData class to create.</param>
+	/// <param name="ObjectClass">The UHLAObjectData class to create.</param>
 	/// <param name="NewObjectInstance">The object instance handle assocated with the object the class represents.</param>
 	/// <param name="ClassHandle">The object class handle associated with the class.</param>
 	/// <param name="InstanceName">The name of the object that the class represents.</param>
-	/// <returns>The created UHLAObjectClassData class.</returns>
-	UHLAObjectClassData* CreateObjectClassData(TSubclassOf<UHLAObjectClassData> ObjectClass, const rti1516_2025::ObjectInstanceHandle& NewObjectInstance,
+	/// <returns>The created UHLAObjectData class.</returns>
+	UHLAObjectData* CreateObjectClassData(TSubclassOf<UHLAObjectData> ObjectClass, const rti1516_2025::ObjectInstanceHandle& NewObjectInstance,
 		const rti1516_2025::ObjectClassHandle& ClassHandle, const FString& InstanceName);
 	/// <summary>
-	/// Creates a UHLAInteractionClassData for the given interaction class, initializes its fields with the given handles, and adds the created class to tracking maps.
+	/// Creates a UHLAInteractionData for the given interaction class, initializes its fields with the given handles, and adds the created class to tracking maps.
 	/// </summary>
-	/// <param name="InteractionClass">The UHLAInteractionClassData class to create.</param>
+	/// <param name="InteractionClass">The UHLAInteractionData class to create.</param>
 	/// <param name="ClassHandle">The interaction class handle associated with the class.</param>
 	/// <param name="ParameterValues">The values of the interaction's parameters.</param>
-	/// <returns>The created UHLAInteractionClassData class.</returns>
-	UHLAInteractionClassData* CreateInteractionClassData(TSubclassOf<UHLAInteractionClassData> InteractionClass, const rti1516_2025::InteractionClassHandle& ClassHandle,
+	/// <returns>The created UHLAInteractionData class.</returns>
+	UHLAInteractionData* CreateInteractionClassData(TSubclassOf<UHLAInteractionData> InteractionClass, const rti1516_2025::InteractionClassHandle& ClassHandle,
 		const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 
 	/// <summary>
@@ -208,25 +208,25 @@ public:
 	/// Looks up handles and names based on the given class and tells the RTI that this sim will be publishing the object with the provided attributes.
 	/// Primary purpose is to create an object owned by this sim. Just creates the class, does not send it.
 	/// </summary>
-	/// <param name="ObjectClass">The UHLAObjectClassData class to create.</param>
+	/// <param name="ObjectClass">The UHLAObjectData class to create.</param>
 	/// <param name="AttributesToPublish">The attributes of the obect class that will be published for it.</param>
-	/// <returns>The created UHLAObjectClassData class.</returns>
-	UFUNCTION(BlueprintCallable, Category = "HLA", meta = (DeterminesOutputType = "ObjectClass"))
-	UHLAObjectClassData* RegisterOwnedObject(TSubclassOf<UHLAObjectClassData> ObjectClass, const TArray<FString>& AttributesToPublish);
+	/// <returns>The created UHLAObjectData class.</returns>
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Subsystem", meta = (DeterminesOutputType = "ObjectClass"))
+	UHLAObjectData* RegisterOwnedObject(TSubclassOf<UHLAObjectData> ObjectClass, const TArray<FString>& AttributesToPublish);
 	/// <summary>
-	/// Informs the RTI that the given UHLAObjectClassData is to be deleted. Also removed the class from all tracking maps.
+	/// Informs the RTI that the given UHLAObjectData is to be deleted. Also removed the class from all tracking maps.
 	/// </summary>
-	/// <param name="ObjectToRelease">The UHLAObjectClassData class data to remove.</param>
-	void ReleaseOwnedObject(UHLAObjectClassData* ObjectToRelease);
+	/// <param name="ObjectToRelease">The UHLAObjectData class data to remove.</param>
+	void ReleaseOwnedObject(UHLAObjectData* ObjectToRelease);
 
 	/// <summary>
 	/// Creates an interaction for the given interaction class and adds it to the required tracking maps. Looks up handles and names based on the given class.
 	/// Primary purpose is to create an interaction that originated from this sim. Just creates the class, does not send it.
 	/// </summary>
-	/// <param name="InteractionClass">The UHLAInteractionClassData class to create.</param>
-	/// <returns>The created UHLAInteractionClassData class.</returns>
-	UFUNCTION(BlueprintCallable, Category = "HLA", meta = (DeterminesOutputType = "InteractionClass"))
-	UHLAInteractionClassData* CreateInteraction(TSubclassOf<UHLAInteractionClassData> InteractionClass);
+	/// <param name="InteractionClass">The UHLAInteractionData class to create.</param>
+	/// <returns>The created UHLAInteractionData class.</returns>
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Subsystem", meta = (DeterminesOutputType = "InteractionClass"))
+	UHLAInteractionData* CreateInteraction(TSubclassOf<UHLAInteractionData> InteractionClass);
 
 	/// <summary>
 	/// Gets whether or not this federate has been initialized.
@@ -252,30 +252,30 @@ private:
 	/// <summary>
 	/// Spawns a new Actor based on the given object class data if it has an association.
 	/// </summary>
-	/// <param name="ObjectClassData">The UHLAObjectClassData class to spawn an Actor for.</param>
-	void SpawnNewHLAObject(UHLAObjectClassData* ObjectClassData);
+	/// <param name="ObjectClassData">The UHLAObjectData class to spawn an Actor for.</param>
+	void SpawnNewHLAObject(UHLAObjectData* ObjectClassData);
 
 	/** Keyed off object class handles and points to their associated Unreal Engine actor. */
 	TMap<rti1516_2025::ObjectClassHandle, TSoftClassPtr<AActor>> SubscribedObjectHandleClassMap;
 	/** Keyed off object class handles and points to their attribute handles. */
 	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandleSet> SubscribedObjectAttributeHandleSetMap;
-	/** Keyed off object class handles and points to their UHLAObjectClassData class representation. */
-	TMap<rti1516_2025::ObjectClassHandle, TSubclassOf<UHLAObjectClassData>> ObjectHandleUClassMap;
+	/** Keyed off object class handles and points to their UHLAObjectData class representation. */
+	TMap<rti1516_2025::ObjectClassHandle, TSubclassOf<UHLAObjectData>> ObjectHandleUClassMap;
 	/** Keyed off a pair of object class handles and attribute handles and points to their attribute data that is held in the HLA Registry. Prevents having to repeat registry lookups. */
 	TMap<TPair<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandle>, HLAObjectAttribute> SubscribedAttributeHandleMap;
-	/** Keyed off object instance handles and points to their associated UHLAObjectClassData class. */
-	TMap<rti1516_2025::ObjectInstanceHandle, TObjectPtr<UHLAObjectClassData>> ObjectInstanceClassDataMap;
+	/** Keyed off object instance handles and points to their associated UHLAObjectData class. */
+	TMap<rti1516_2025::ObjectInstanceHandle, TObjectPtr<UHLAObjectData>> ObjectInstanceClassDataMap;
 
 	/** All interaction class handles that are subscribed to by this federate. */
 	TSet<rti1516_2025::InteractionClassHandle> SubscribedInteractionHandleSet;
 	/** Keyed off a pair of interaction class handles and parameter handles and points to their parameter data that is held in the HLA Registry. Prevents having to repeat registry lookups. */
 	TMap<TPair<rti1516_2025::InteractionClassHandle, rti1516_2025::ParameterHandle>, HLAInteractionParameter> ParameterHandleMap;
-	/** Keyed off interaction class handles and points to their UHLAInteractionClassData class representation. */
-	TMap<rti1516_2025::InteractionClassHandle, TSubclassOf<UHLAInteractionClassData>> InteractionHandleUClassMap;
+	/** Keyed off interaction class handles and points to their UHLAInteractionData class representation. */
+	TMap<rti1516_2025::InteractionClassHandle, TSubclassOf<UHLAInteractionData>> InteractionHandleUClassMap;
 
-	//A TSet that tracks the UHLAObjectClassData objects for garbage collection
+	//A TSet that tracks the UHLAObjectData objects for garbage collection
 	UPROPERTY()
-	TSet<TObjectPtr<UHLAObjectClassData>> ObjectInstanceClassDataSet;
+	TSet<TObjectPtr<UHLAObjectData>> ObjectInstanceClassDataSet;
 
 	UPROPERTY()
 	TObjectPtr<UHLARTISubsystem> RtiSubsystem;

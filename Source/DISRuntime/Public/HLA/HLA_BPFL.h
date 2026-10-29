@@ -4,8 +4,8 @@
 
 #include "CoreMinimal.h"
 #include "StructUtils/InstancedStruct.h"
-#include "HLAInteractionClassData.h"
-#include "HLAObjectClassData.h"
+#include "HLAInteractionData.h"
+#include "HLAObjectData.h"
 #include "HLA_BPFL.generated.h"
 
 //Forward declarations
@@ -28,7 +28,7 @@ public:
 	/// <param name="FOMTypeName">The name of a data type in the FOM that the UHLAValue should be converted to. This should be the name of an array type, fixed record, or variant record.</param>
 	/// <param name="Value">The UHLAValue to convert.</param>
 	/// <returns>An instanced struct of the converted UHLAVAlue. Returns an empty instanced struct if no struct of the given name is found.</returns>
-	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
 	static FInstancedStruct MakeStructFromHLAValue(const FString& FOMTypeName, const UHLAValue* Value);
 
 	/// <summary>
@@ -36,7 +36,7 @@ public:
 	/// </summary>
 	/// <param name="Instance">The instanced struct to convert to a UHLAValue.</param>
 	/// <returns>The UHLAValue representation. Returns a nullptr if no struct represented by the given FInstancedStruct is found.</returns>
-	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
 	static UHLAValue* MakeHLAValueFromStruct(const FInstancedStruct& Instance);
 
 	/// <summary>
@@ -44,7 +44,7 @@ public:
 	/// </summary>
 	/// <param name="DoubleVal">The double to make a UHLAVAlue with.</param>
 	/// <returns>The UHLAValue.</returns>
-	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
 	static UHLAValue* MakeHLAValueFromDouble(const double& DoubleVal);
 
 	/// <summary>
@@ -52,7 +52,7 @@ public:
 	/// </summary>
 	/// <param name="DoubleArray">The double array to make a UHLAVAlue with.</param>
 	/// <returns>The UHLAValue.</returns>
-	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
 	static UHLAValue* MakeHLAValueFromDoubleArray(const TArray<double>& DoubleArray);
 
 	/// <summary>
@@ -60,7 +60,7 @@ public:
 	/// </summary>
 	/// <param name="IntVal">The int to make a UHLAVAlue with.</param>
 	/// <returns>The UHLAValue.</returns>
-	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
 	static UHLAValue* MakeHLAValueFromInt64(const int64& IntVal);
 
 	/// <summary>
@@ -68,7 +68,7 @@ public:
 	/// </summary>
 	/// <param name="IntArray">The int array to make a UHLAVAlue with.</param>
 	/// <returns>The UHLAValue.</returns>
-	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
 	static UHLAValue* MakeHLAValueFromIntArray(const TArray<int64>& IntArray);
 
 	/// <summary>
@@ -76,7 +76,7 @@ public:
 	/// </summary>
 	/// <param name="StringVal">The FString to make a UHLAVAlue with.</param>
 	/// <returns>The UHLAValue.</returns>
-	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
 	static UHLAValue* MakeHLAValueFromString(const FString& StringVal);
 
 	/// <summary>
@@ -84,7 +84,7 @@ public:
 	/// </summary>
 	/// <param name="StringArray">The FString array to make a UHLAVAlue with.</param>
 	/// <returns>The UHLAValue.</returns>
-	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
 	static UHLAValue* MakeHLAValueFromStringArray(const TArray<FString>& StringArray);
 
 	/// <summary>
@@ -92,7 +92,7 @@ public:
 	/// </summary>
 	/// <param name="BoolVal">The bool to make a UHLAVAlue with.</param>
 	/// <returns>The UHLAValue.</returns>
-	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
 	static UHLAValue* MakeHLAValueFromBool(const bool& BoolVal);
 
 	/// <summary>
@@ -100,7 +100,7 @@ public:
 	/// </summary>
 	/// <param name="BoolArray">The bool array to make a UHLAVAlue with.</param>
 	/// <returns>The UHLAValue.</returns>
-	UFUNCTION(BlueprintCallable, Category = "HLA")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
 	static UHLAValue* MakeHLAValueFromBoolArray(const TArray<bool>& BoolArray);
 
 	/// <summary>

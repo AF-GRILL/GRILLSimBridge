@@ -23,9 +23,9 @@ class DISRUNTIME_API IDISInterface
 	GENERATED_BODY()
 
 public:
-	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "GRILL DIS|DIS Interface")
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "GRILL DIS|DIS|DIS Interface")
 		UDISReceiveComponent* GetActorDISReceiveComponent();
 
-	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "GRILL DIS|DIS Interface")
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "GRILL DIS|DIS|DIS Interface")
 		UDISSendComponent* GetActorDISSendComponent();
 };

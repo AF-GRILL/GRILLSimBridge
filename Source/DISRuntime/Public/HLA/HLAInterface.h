@@ -23,9 +23,9 @@ class DISRUNTIME_API IHLAInterface
 	GENERATED_BODY()
 
 public:
-	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "GRILL DIS|HLA Interface")
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "GRILL DIS|HLA|HLA Interface")
 		UHLAReceiveComponent* GetActorHLAReceiveComponent();
 
-	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "GRILL DIS|HLA Interface")
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "GRILL DIS|HLA|HLA Interface")
 		UHLASendComponent* GetActorHLASendComponent();
 };

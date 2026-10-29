@@ -1,15 +1,15 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
-#include "HLA/HLAObjectClassData.h"
+#include "HLA/HLAObjectData.h"
 #include "DISRuntime.h"
 #include "HLA/HLATypeEncoder.h"
 #include "HLA/HLARTISubsystem.h"
 
-DEFINE_LOG_CATEGORY(LogHLAObjectClassData);
+DEFINE_LOG_CATEGORY(LogHLAObjectData);
 
 using namespace rti1516_2025;
 
-void UHLAObjectClassData::ProvideAttributeValueUpdates(const AttributeHandleSet& AttributesToUpdate)
+void UHLAObjectData::ProvideAttributeValueUpdates(const AttributeHandleSet& AttributesToUpdate)
 {
 	if (HlaObjectInstanceHandle.IsValid() && HlaObjectInstanceHandle->isValid())
 	{
@@ -34,21 +34,21 @@ void UHLAObjectClassData::ProvideAttributeValueUpdates(const AttributeHandleSet&
 	}
 	else
 	{
-		UE_LOG(LogHLAObjectClassData, Error, TEXT("HLA Object Class Instance Handle is not valid on HLA Object Data for FOM class %s. Cannot provide attribute value updates."), *FomClassName);
+		UE_LOG(LogHLAObjectData, Error, TEXT("HLA Object Class Instance Handle is not valid on HLA Object Data for FOM class %s. Cannot provide attribute value updates."), *FomClassName);
 	}
 }
 
-void UHLAObjectClassData::UpdateAttributeValues(const TArray<FHLAPropertyData>& AttributesToUpdate)
+void UHLAObjectData::UpdateAttributeValues(const TArray<FHLAPropertyData>& AttributesToUpdate)
 {
 	if (!LocallyOwned)
 	{
-		UE_LOG(LogHLAObjectClassData, Error, TEXT("HLA Object Data for FOM class %s is not owned, so cannot update attributes of it."), *FomClassName);
+		UE_LOG(LogHLAObjectData, Error, TEXT("HLA Object Data for FOM class %s is not owned, so cannot update attributes of it."), *FomClassName);
 		return;
 	}
 
 	if (!HlaObjectInstanceHandle.IsValid() || !HlaObjectInstanceHandle->isValid())
 	{
-		UE_LOG(LogHLAObjectClassData, Error, TEXT("HLA Object Class Instance Handle is not valid on HLA Object Data for FOM class %s. Cannot provide attribute value updates."), *FomClassName);
+		UE_LOG(LogHLAObjectData, Error, TEXT("HLA Object Class Instance Handle is not valid on HLA Object Data for FOM class %s. Cannot provide attribute value updates."), *FomClassName);
 		return;
 	}
 
@@ -63,7 +63,7 @@ void UHLAObjectClassData::UpdateAttributeValues(const TArray<FHLAPropertyData>& 
 		{
 			if (!attribute.Data)
 			{
-				UE_LOG(LogHLAObjectClassData, Error, TEXT("Attribute %s was assigned a null UHLAValue object. Please assign one. Attribute skipped and not updated."), *attribute.Name);
+				UE_LOG(LogHLAObjectData, Error, TEXT("Attribute %s was assigned a null UHLAValue object. Please assign one. Attribute skipped and not updated."), *attribute.Name);
 				continue;
 			}
 
@@ -79,17 +79,17 @@ void UHLAObjectClassData::UpdateAttributeValues(const TArray<FHLAPropertyData>& 
 				}
 				else
 				{
-					UE_LOG(LogHLAObjectClassData, Error, TEXT("Attribute encoding for %s resulted in an empty VariableLengthData. Skipping..."), *attribute.Name);
+					UE_LOG(LogHLAObjectData, Error, TEXT("Attribute encoding for %s resulted in an empty VariableLengthData. Skipping..."), *attribute.Name);
 				}
 			}
 			else
 			{
-				UE_LOG(LogHLAObjectClassData, Error, TEXT("No data exists in attribute map for attribute %s. Skipping..."), *attribute.Name);
+				UE_LOG(LogHLAObjectData, Error, TEXT("No data exists in attribute map for attribute %s. Skipping..."), *attribute.Name);
 			}
 		}
 		else
 		{
-			UE_LOG(LogHLAObjectClassData, Error, TEXT("Attribute %s was not found in the list of attributes that should be handled. Skipping..."), *attribute.Name);
+			UE_LOG(LogHLAObjectData, Error, TEXT("Attribute %s was not found in the list of attributes that should be handled. Skipping..."), *attribute.Name);
 		}
 	}
 

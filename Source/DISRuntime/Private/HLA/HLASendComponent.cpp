@@ -3,7 +3,7 @@
 #include "HLA/HLASendComponent.h"
 #include "DISRuntime.h"
 #include "HLA/HLAFederateSubsystem.h"
-#include "HLA/HLAObjectClassData.h"
+#include "HLA/HLAObjectData.h"
 
 #include "Kismet/GameplayStatics.h"
 

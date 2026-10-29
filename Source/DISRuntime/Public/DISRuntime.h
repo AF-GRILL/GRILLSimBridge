@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "HLA/HLAFomManager.h"
 #include "HLA/HLAInteractionFactory.h"
-#include "HLA/HLAObjectClassFactory.h"
+#include "HLA/HLAObjectFactory.h"
 #include "HLA/HLAStructFactory.h"
 
 class DISRUNTIME_API FDISRuntimeModule : public IModuleInterface
@@ -18,7 +18,7 @@ public:
 	static FDISRuntimeModule& Get();
 	HLAFomManager& GetFomManager();
 	UHLAInteractionFactory& GetInteractionFactory();
-	UHLAObjectClassFactory& GetObjectClassFactory();
+	UHLAObjectFactory& GetObjectClassFactory();
 	UHLAStructFactory& GetStructFactory();
 
 protected:
@@ -28,6 +28,6 @@ protected:
 	void* HlaShimHandle;
 	TUniquePtr<HLAFomManager> FomManager;
 	TWeakObjectPtr<UHLAInteractionFactory> InteractionFactory;
-	TWeakObjectPtr<UHLAObjectClassFactory> ObjectClassFactory;
+	TWeakObjectPtr<UHLAObjectFactory> ObjectClassFactory;
 	TWeakObjectPtr<UHLAStructFactory> StructFactory;
 };

@@ -3,8 +3,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "HLAObjectClassData.h"
-#include "HLAInteractionClassData.h"
+#include "HLAObjectData.h"
+#include "HLAInteractionData.h"
 #include "HLASubscriptionMappings.generated.h"
 
 USTRUCT()
@@ -19,7 +19,7 @@ struct FHLAObjectSubscription
 	TSoftClassPtr<AActor> HLAObject;
 
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|Structs|HLA")
-	TSubclassOf<UHLAObjectClassData> ObjectClass;
+	TSubclassOf<UHLAObjectData> ObjectClass;
 
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|Structs|HLA", meta = (Tooltip = "The FOM attributes of the given class name for this HLA Object to subscribe to. Example attribute types: Health, Marking, Spatial"))
 	TArray<FString> AttributesToSubscribeTo;
@@ -34,7 +34,7 @@ struct FHLAInteractionSubscription
 	FString FriendlyName;
 
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|Structs|HLA")
-	TSubclassOf<UHLAInteractionClassData> InteractionClass;
+	TSubclassOf<UHLAInteractionData> InteractionClass;
 
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|Structs|HLA", meta = (Tooltip = "The FOM parameters of the given interaction name to handle. Example parameter types: EventIdentifier, ExplosiveForce"))
 	TArray<FString> ParametersToHandle;

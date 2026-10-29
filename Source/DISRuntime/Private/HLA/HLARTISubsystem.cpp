@@ -63,6 +63,11 @@ bool UHLARTISubsystem::IsFederationExecutionValid()
 	return IsRTIValidAndConnected() && JoinedExecution;
 }
 
+void UHLARTISubsystem::ConnectRTI(FRtiConfiguration Configuration)
+{
+	ConnectRTI(Configuration.GetConfiguration());
+}
+
 TFuture<bool> UHLARTISubsystem::ConnectRTI(RtiConfiguration Configuration)
 {
 	TSharedRef<TPromise<bool>> promise = MakeShared<TPromise<bool>>();
@@ -126,11 +131,7 @@ TFuture<bool> UHLARTISubsystem::ConnectRTI(RtiConfiguration Configuration)
 					{
 						weakThis->ConnectingToRTI = false;
 						weakThis->RtiConnected = wasConnectionSuccessful;
-
-						if (wasConnectionSuccessful)
-						{
-							weakThis->OnRtiConnectionUpdated.Broadcast(true);
-						}
+						weakThis->OnRtiConnectionUpdated.Broadcast(wasConnectionSuccessful);
 
 						promise->SetValue(wasConnectionSuccessful);
 					}
@@ -148,11 +149,11 @@ TFuture<bool> UHLARTISubsystem::ConnectRTI(RtiConfiguration Configuration)
 	return future;
 }
 
-void UHLARTISubsystem::ConnectRtiAndJoinFederationExecution(FRtiConfiguration RtiConfig, FFederationExecution FedEx)
+void UHLARTISubsystem::ConnectRtiAndJoinFederationExecution(FRtiConfiguration Configuration, FFederationExecution FedExecution)
 {
 	TWeakObjectPtr<UHLARTISubsystem> weakThis = this;
-	ConnectRTI(RtiConfig.GetConfiguration())
-		.Next([weakThis, localFedEx = FedEx](const bool ConnectionSuccesful)
+	ConnectRTI(Configuration.GetConfiguration())
+		.Next([weakThis, localFedEx = FedExecution](const bool ConnectionSuccesful)
 			{
 				AsyncTask(ENamedThreads::GameThread, [weakThis, localFedEx, ConnectionSuccesful]()
 					{
@@ -248,25 +249,52 @@ void UHLARTISubsystem::DisconnectRTI()
 	}
 }
 
-void UHLARTISubsystem::CreateAndJoinFederationExecution(FFederationExecution FedEx, FString LogicalTimeImplementationName)
+void UHLARTISubsystem::CreateFederationExecution(FString FederationName, TArray<FString> FomModules, FString LogicalTimeImplementationName)
 {
-	if (RtiAmbassador.IsValid() && !JoinedExecution)
+	if (RtiAmbassador.IsValid())
 	{
 		std::vector<std::wstring> fomModulesOut;
-		fomModulesOut.reserve(FedEx.AdditionalFomModules.Num());
-		for (FString fomModule : FedEx.AdditionalFomModules)
+		fomModulesOut.reserve(FomModules.Num());
+		for (FString fomModule : FomModules)
 		{
 			fomModulesOut.emplace_back(*(FString::Printf(TEXT("file:/%s"), *fomModule)));
 		}
 
 		auto result = HLASafeCall([&]()
 			{
-				RtiAmbassador->createFederationExecution(*FedEx.FederationName, fomModulesOut, *LogicalTimeImplementationName);
+				RtiAmbassador->createFederationExecution(*FederationName, fomModulesOut, *LogicalTimeImplementationName);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Create federation execution failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Create or join federation execution failed!"));
+	}
+}
+
+void UHLARTISubsystem::CreateAndJoinFederationExecution(FFederationExecution FedExecution, FString LogicalTimeImplementationName)
+{
+	if (RtiAmbassador.IsValid() && !JoinedExecution)
+	{
+		std::vector<std::wstring> fomModulesOut;
+		fomModulesOut.reserve(FedExecution.AdditionalFomModules.Num());
+		for (FString fomModule : FedExecution.AdditionalFomModules)
+		{
+			fomModulesOut.emplace_back(*(FString::Printf(TEXT("file:/%s"), *fomModule)));
+		}
+
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->createFederationExecution(*FedExecution.FederationName, fomModulesOut, *LogicalTimeImplementationName);
 			});
 
 		if (result.success)
 		{
-			JoinFederationExecution(FedEx);
+			JoinFederationExecution(FedExecution);
 		}
 		else
 		{
@@ -274,7 +302,7 @@ void UHLARTISubsystem::CreateAndJoinFederationExecution(FFederationExecution Fed
 			{
 			case HLAExceptionType::FederationExecutionAlreadyExists:
 			{
-				JoinFederationExecution(FedEx);
+				JoinFederationExecution(FedExecution);
 				break;
 			}
 			default:
@@ -290,25 +318,52 @@ void UHLARTISubsystem::CreateAndJoinFederationExecution(FFederationExecution Fed
 	}
 }
 
-void UHLARTISubsystem::CreateAndJoinFederationExecutionWithMIM(FFederationExecution FedEx, FString MimModule, FString LogicalTimeImplementationName)
+void UHLARTISubsystem::CreateFederationExecutionWithMIM(FString FederationName, TArray<FString> FomModules, FString MimModule, FString LogicalTimeImplementationName)
 {
-	if (RtiAmbassador.IsValid() && !JoinedExecution)
+	if (RtiAmbassador.IsValid())
 	{
 		std::vector<std::wstring> fomModulesOut;
-		fomModulesOut.reserve(FedEx.AdditionalFomModules.Num());
-		for (FString fomModule : FedEx.AdditionalFomModules)
+		fomModulesOut.reserve(FomModules.Num());
+		for (FString fomModule : FomModules)
 		{
 			fomModulesOut.emplace_back(*(FString::Printf(TEXT("file:/%s"), *fomModule)));
 		}
 
 		auto result = HLASafeCall([&]()
 			{
-				RtiAmbassador->createFederationExecutionWithMIM(*FedEx.FederationName, fomModulesOut, *MimModule, *LogicalTimeImplementationName);
+				RtiAmbassador->createFederationExecutionWithMIM(*FederationName, fomModulesOut, *MimModule, *LogicalTimeImplementationName);
+			});
+
+		if (!result.success)
+		{
+			UE_LOG(LogRTISubsystem, Error, TEXT("Create federation execution with MIM failed due to %s!"), result.errorMessage);
+		}
+	}
+	else
+	{
+		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Create federation execution with MIM failed!"));
+	}
+}
+
+void UHLARTISubsystem::CreateAndJoinFederationExecutionWithMIM(FFederationExecution FedExecution, FString MimModule, FString LogicalTimeImplementationName)
+{
+	if (RtiAmbassador.IsValid() && !JoinedExecution)
+	{
+		std::vector<std::wstring> fomModulesOut;
+		fomModulesOut.reserve(FedExecution.AdditionalFomModules.Num());
+		for (FString fomModule : FedExecution.AdditionalFomModules)
+		{
+			fomModulesOut.emplace_back(*(FString::Printf(TEXT("file:/%s"), *fomModule)));
+		}
+
+		auto result = HLASafeCall([&]()
+			{
+				RtiAmbassador->createFederationExecutionWithMIM(*FedExecution.FederationName, fomModulesOut, *MimModule, *LogicalTimeImplementationName);
 			});
 
 		if (result.success)
 		{
-			JoinFederationExecution(FedEx);
+			JoinFederationExecution(FedExecution);
 		}
 		else
 		{
@@ -316,11 +371,11 @@ void UHLARTISubsystem::CreateAndJoinFederationExecutionWithMIM(FFederationExecut
 			{
 			case HLAExceptionType::FederationExecutionAlreadyExists:
 			{
-				JoinFederationExecution(FedEx);
+				JoinFederationExecution(FedExecution);
 				break;
 			}
 			default:
-				UE_LOG(LogRTISubsystem, Error, TEXT("Create federation execution with MIM failed due to %s!"), result.errorMessage);
+				UE_LOG(LogRTISubsystem, Error, TEXT("Create or join federation execution with MIM failed due to %s!"), result.errorMessage);
 				break;
 			}
 		}
@@ -328,7 +383,7 @@ void UHLARTISubsystem::CreateAndJoinFederationExecutionWithMIM(FFederationExecut
 	else
 	{
 		FString errorMessage = (JoinedExecution) ? TEXT("A federation execution is already joined.") : TEXT("HLA RtiAmbassador did not get properly created.");
-		UE_LOG(LogRTISubsystem, Error, TEXT("%s Create or join federation execution failed!"), *errorMessage);
+		UE_LOG(LogRTISubsystem, Error, TEXT("%s Create or join federation execution with MIM failed!"), *errorMessage);
 	}
 }
 
@@ -392,15 +447,15 @@ void UHLARTISubsystem::ListFederationExecutionMembers(FString FederationName)
 	}
 }
 
-void UHLARTISubsystem::JoinFederationExecution(FFederationExecution FedEx)
+void UHLARTISubsystem::JoinFederationExecution(FFederationExecution FedExecution)
 {
 	if (RtiAmbassador.IsValid() && !JoinedExecution)
 	{
-		FString federateNameUsed = FedEx.FederateName;
+		FString federateNameUsed = FedExecution.FederateName;
 
 		std::vector<std::wstring> additionalFomModulesOut;
-		additionalFomModulesOut.reserve(FedEx.AdditionalFomModules.Num());
-		for (FString fomModule : FedEx.AdditionalFomModules)
+		additionalFomModulesOut.reserve(FedExecution.AdditionalFomModules.Num());
+		for (FString fomModule : FedExecution.AdditionalFomModules)
 		{
 			additionalFomModulesOut.emplace_back(*(FString::Printf(TEXT("file:/%s"), *fomModule)));
 		}
@@ -409,16 +464,16 @@ void UHLARTISubsystem::JoinFederationExecution(FFederationExecution FedEx)
 			{
 				return HLASafeCall([&]()
 					{
-						RtiAmbassador->joinFederationExecution(*Name, *FedEx.FederateType, *FedEx.FederationName, additionalFomModulesOut);
+						RtiAmbassador->joinFederationExecution(*Name, *FedExecution.FederateType, *FedExecution.FederationName, additionalFomModulesOut);
 					});
 			};
 
-		auto result = TryJoin(FedEx.FederateName);
+		auto result = TryJoin(FedExecution.FederateName);
 
 		if (!result.success && result.exceptionType == HLAExceptionType::FederateNameAlreadyInUse)
 		{
 			//If the first join failed due to a name conflict, try one more time with a unique ID appended
-			federateNameUsed = FString::Printf(TEXT("%s_%s"), *FedEx.FederateName, *FGuid::NewGuid().ToString());
+			federateNameUsed = FString::Printf(TEXT("%s_%s"), *FedExecution.FederateName, *FGuid::NewGuid().ToString());
 			result = TryJoin(federateNameUsed);
 		}
 

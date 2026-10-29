@@ -14,10 +14,10 @@ struct FRadioCommunicationsFamilyPDU : public FPDU
 	GENERATED_BODY()
 
 	/** The site, application, and unique identifier for the entity that is the source of the communication. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|RadioCommunicationsFamily")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|RadioCommunicationsFamily")
 		FEntityID EntityID;
 	/** The particular radio within an entity */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|Structs|DIS|PDUs|RadioCommunicationsFamily")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|DIS|Structs|PDUs|RadioCommunicationsFamily")
 		int32 RadioID;
 
 	FRadioCommunicationsFamilyPDU() : FPDU()

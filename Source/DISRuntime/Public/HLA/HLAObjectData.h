@@ -34,13 +34,13 @@ public:
 	/**
 	 * Called when this object class is removed from tracking maps in the Federate Ambassador and should be removed from the sim.
 	 */
-	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Object|Event Data Class")
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Object Data|Event")
 	FHLAObjectRemoved OnObjectRemoved;
 	/**
 	 * Called when a directed interaction is received that is directed toward this object class.
 	 * Passes the class of the directed interaction as a parameter.
 	 */
-	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Object|Event Data Class")
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Object Data|Event")
 	FHLADirectedInteraction OnReceivedDirectedInteraction;
 
 	/// <summary>
@@ -52,13 +52,13 @@ public:
 	/// Sends new attribute values to the RTI.
 	/// </summary>
 	/// <param name="AttributesToUpdate">The attributes to send new values for.</param>
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Object Data Class")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Object Data")
 	void UpdateAttributeValues(const TArray<FHLAPropertyData>& AttributesToUpdate);
 
 	TUniquePtr<rti1516_2025::ObjectClassHandle> HlaObjectClassHandle;
 	TUniquePtr<rti1516_2025::ObjectInstanceHandle> HlaObjectInstanceHandle;
 
-	UPROPERTY(BlueprintReadOnly, Category = "GRILL DIS|HLA|Object Data Class")
+	UPROPERTY(BlueprintReadOnly, Category = "GRILL DIS|HLA|Object Data")
 	FString ObjectInstanceName;
 
 	TMap<FString, rti1516_2025::AttributeHandle> AttributeNameToHandleMap;

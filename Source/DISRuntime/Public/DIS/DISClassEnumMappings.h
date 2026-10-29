@@ -11,13 +11,13 @@ struct FDISClassEnumStruct
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, Category = "GRILL DIS|Structs|DIS")
+	UPROPERTY(EditAnywhere, Category = "GRILL DIS|DIS|Structs")
 		FString FriendlyName;
 
-	UPROPERTY(EditAnywhere, meta = (MustImplement = "/Script/DISRuntime.DISInterface"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, meta = (MustImplement = "/Script/DISRuntime.DISInterface"), Category = "GRILL DIS|DIS|Structs")
 		TSoftClassPtr<AActor> DISEntity;
 
-	UPROPERTY(EditAnywhere, Category = "GRILL DIS|Structs|DIS")
+	UPROPERTY(EditAnywhere, Category = "GRILL DIS|DIS|Structs")
 		TArray<FEntityType> AssociatedDISEnumerations;
 };
 
@@ -31,6 +31,6 @@ class DISRUNTIME_API UDISClassEnumMappings : public UObject
 	
 public:
 
-	UPROPERTY(EditAnywhere,	Meta = (DisplayName = "DIS Class Enumeration Mappings", Tooltip = "Mappings between DIS enumerations and associated actors.", TitleProperty = "FriendlyName"), Category = "GRILL DIS")
+	UPROPERTY(EditAnywhere,	Meta = (DisplayName = "DIS Class Enumeration Mappings", Tooltip = "Mappings between DIS enumerations and associated actors.", TitleProperty = "FriendlyName"), Category = "GRILL DIS|DIS|DIS Enum Mappings")
 		TArray<FDISClassEnumStruct> DISClassEnumArray;
 };

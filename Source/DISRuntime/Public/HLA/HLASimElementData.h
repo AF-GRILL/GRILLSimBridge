@@ -27,10 +27,10 @@ public:
 	 * Called when a property on the data class is updated.
 	 * Passes the updated property data as a parameter.
 	 */
-	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Interaction Data|Event")
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Sim Element Data|Event")
 	FHLAPropertyUpdated OnPropertyUpdated;
 
-	UPROPERTY(BlueprintReadOnly, Category = "HLA")
+	UPROPERTY(BlueprintReadOnly, Category = "GRILL DIS|HLA|HLA Sim Element Data")
 	FString FomClassName;
 
 	/// <summary>

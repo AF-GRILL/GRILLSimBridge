@@ -14,19 +14,19 @@ struct FElectromagneticEmissionsPDU : public FDistributedEmissionsFamilyPDU
 	GENERATED_BODY()
 
 	/** The site, application, and unique identifier for this entity. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 		FEntityID EmittingEntityID;
 	/** This field shall contain and identification by the issuing simulation application to associate related events. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 		FEventID EventID;
 	/** This field shall be used to indicate if the data in the PDU represents a state update or just data that has changed since issuance of the last Emitter PDU. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 		EStateUpdateIndicator StateUpdateIndicator;
 	/** Padding */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 		int32 PaddingForEmissionsPDU;
 	/** Electromagnetic emissions systems */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 		TArray<FElectromagneticEmissionSystemData> Systems;
 
 	FElectromagneticEmissionsPDU() : FDistributedEmissionsFamilyPDU()

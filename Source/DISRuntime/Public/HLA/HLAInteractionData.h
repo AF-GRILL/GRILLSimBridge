@@ -36,13 +36,13 @@ public:
 	/// <summary>
 	/// Sends the Interaction to the RTI. Verifies the RTI knows this federate is publishing Interactions of this type prior to sending.
 	/// </summary>
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Interaction Data Class")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Interaction Data")
 	void Send();
 	/// <summary>
 	/// Sends a directed Interaction to the RTI. Verifies the RTI knows this federate is publishing directed Interactions of this type prior to sending.
 	/// </summary>
 	/// <param name="Target">The target Object of the directed Interaction.</param>
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Interaction Data Class")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Interaction Data")
 	void SendDirected(const UHLAObjectData* Target);
 
 	TUniquePtr<rti1516_2025::InteractionClassHandle> HlaInteractionClassHandle;

@@ -14,31 +14,31 @@ struct FDesignatorPDU : public FDistributedEmissionsFamilyPDU
 	GENERATED_BODY()
 
 	/** The site, application, and unique identifier for the entity that is positioning the designator. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|Designator")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|Designator")
 	FEntityID DesignatingEntityID;
 	/** This field shall identify the code name for the designator system. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|Designator")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|Designator")
 	int32 CodeName;
 	/** The site, application, and unique identifier for the entity that is currently being designated. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|Designator")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|Designator")
 	FEntityID DesignatedEntityID;
 	/** This field shall identify the designator code being used by the designating entity. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|Designator")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|Designator")
 	int32 DesignatorCode;
 	/** This field shall identify the designator output power in watts. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|Designator")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|Designator")
 	float DesignatorPower;
 	/** This field shall identify the designator wavelength in units of microns. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|Designator")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|Designator")
 	float DesignatorWavelength;
 	/** This field shall specify the location of the designator spot with respect to the designated entity's coordinate system when the spot is on an entity. If the Designated Entity is D-SPOT_NO_ENTITY, then this field shall contain the location [0, 0, 0]. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|Designator")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|Designator")
 	FVector DesignatorSpotWrtDesignated;
 	/** This field shall identify the location of the designator spot with respect to the world coordinate system. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|Designator")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|Designator")
 	FVector DesignatorSpotLocation;
 	/** This field will be used to provide parameters for dead reckoning the position of the designator spot. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|Designator")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|Designator")
 	EDeadReckoningAlgorithm DeadReckoningAlgorithm;
 	/** Padding */
 	UPROPERTY()
@@ -47,7 +47,7 @@ struct FDesignatorPDU : public FDistributedEmissionsFamilyPDU
 	UPROPERTY()
 	uint8 Padding2;
 	/** This field shall specify the designator spot's linear acceleration. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|Designator")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|Designator")
 	FVector EntityLinearAcceleration;
 
 	FDesignatorPDU() : FDistributedEmissionsFamilyPDU()

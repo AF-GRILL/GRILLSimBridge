@@ -14,19 +14,19 @@ struct FStopFreezePDU : public FSimulationManagementFamilyPDU
 	GENERATED_BODY()
 
 	/** The  real-world time at which the entity/exercise is to stop/freeze in the exercise. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|StopFreeze")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|StopFreeze")
 		FClockTime RealWorldTime;
 	/** The reason that an entity or exercise was stopped/frozen. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|StopFreeze")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|StopFreeze")
 		EReason Reason;
 	/** Specification of the internal behavior of the simulation and its appearance while frozen to other participants of the exercise */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|StopFreeze")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|StopFreeze")
 		EFrozenBehavior FrozenBehavior;
 	/** Unused padding */
 	UPROPERTY()
 		int32 PaddingOne;
 	/** The specific and unique stop/freeze request being made by the simulation */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "4294967295"), Category = "GRILL DIS|Structs|DIS|PDUs|StopFreeze")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "4294967295"), Category = "GRILL DIS|DIS|Structs|PDUs|StopFreeze")
 		int64 RequestID;
 
 	FStopFreezePDU() : FSimulationManagementFamilyPDU()

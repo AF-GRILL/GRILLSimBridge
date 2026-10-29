@@ -68,61 +68,61 @@ public:
 	 * Delegates the given Entity State PDU to the appropriate DIS Entity actor.
 	 * @param EntityStatePDUIn - The Entity State PDU to pass to the appropriate entity.
 	 */
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS Entity Manager")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|DIS Entity Manager")
 		void HandleEntityStatePDU(FEntityStatePDU EntityStatePDUIn);
 	/**
 	 * Delegates the given Entity State Update PDU to the appropriate DIS Entity actor.
 	 * @param EntityStateUpdatePDUIn - The Entity State Update PDU to pass to the appropriate entity.
 	 */
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS Entity Manager")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|DIS Entity Manager")
 		void HandleEntityStateUpdatePDU(FEntityStateUpdatePDU EntityStateUpdatePDUIn);
 	/**
 	 * Delegates the given Fire PDU to the appropriate DIS Entity actor.
 	 * @param FirePDUIn - The Fire PDU to pass to the appropriate entity.
 	 */
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS Entity Manager")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|DIS Entity Manager")
 		void HandleFirePDU(FFirePDU FirePDUIn);
 	/**
 	 * Delegates the given Detonation PDU to the appropriate DIS Entity actor.
 	 * @param DetonationPDUIn - The Detonation PDU to pass to the appropriate entity.
 	 */
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS Entity Manager")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|DIS Entity Manager")
 		void HandleDetonationPDU(FDetonationPDU DetonationPDUIn);
 	/**
 	 * Delegates the given Remove Entity PDU to the appropriate DIS Entity actor.
 	 * @param RemoveEntityPDUIn - The Remove Entity PDU to pass to the appropriate entity.
 	 */
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS Entity Manager")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|DIS Entity Manager")
 		void HandleRemoveEntityPDU(FRemoveEntityPDU RemoveEntityPDUIn);
 	/**
 	 * Delegates the given Stop/Freeze PDU to the appropriate DIS Entity actor.
 	 * @param StopFreezePDUIn - The Stop/Freeze PDU to pass to the appropriate entity.
 	 */
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS Entity Manager")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|DIS Entity Manager")
 		void HandleStopFreezePDU(FStopFreezePDU StopFreezePDUIn);
 	/**
 	 * Delegates the given Start/Resume PDU to the appropriate DIS Entity actor.
 	 * @param StartResumePDUIn - The Start/Resume PDU to pass to the appropriate entity.
 	 */
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS Entity Manager")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|DIS Entity Manager")
 		void HandleStartResumePDU(FStartResumePDU StartResumePDUIn);
 	/**
 	 * Delegates the given ElectromagneticEmissions PDU to the appropriate DIS Entity actor.
 	 * @param ElectromagneticEmissionsPDUIn - The ElectromagneticEmissions PDU to pass to the appropriate entity.
 	 */
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS Entity Manager")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|DIS Entity Manager")
 		void HandleElectromagneticEmissionsPDU(FElectromagneticEmissionsPDU ElectromagneticEmissionsPDUIn);
 	/**
 	 * Delegates the given Designator PDU to the appropriate DIS Entity actor.
 	 * @param DesignatorPDUIn - The Designator PDU to pass to the appropriate entity.
 	 */
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS Entity Manager")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|DIS Entity Manager")
 		void HandleDesignatorPDU(FDesignatorPDU DesignatorPDUIn);
 	/**
 	 * Delegates the given Signa PDU to the appropriate DIS Entity actor.
 	 * @param SignalPDUIn - The Signa PDU to pass to the appropriate entity.
 	 */
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS Entity Manager")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|DIS Entity Manager")
 		void HandleSignalPDU(FSignalPDU SignalPDUIn);
 
 	/**
@@ -131,14 +131,14 @@ public:
 	 * @param EntityIDToAdd - The Entity ID to key the given entity under in the map.
 	 * @param EntityToAdd - The entity to add to the entity map.
 	 */
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS Entity Manager")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|DIS Entity Manager")
 		bool AddDISEntityToMap(FEntityID EntityIDToAdd, AActor* EntityToAdd);
 	/**
 	 * Removes the entry correlating to the given Entity ID from the DIS Entity map.
 	 * Returns whether or not an entry was removed.
 	 * @param EntityIDToRemove - The Entity ID of the DIS entity that needs removed from the entity map.
 	 */
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS Entity Manager")
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|DIS Entity Manager")
 		bool RemoveDISEntityFromMap(FEntityID EntityIDToRemove);
 
 protected:
@@ -148,17 +148,17 @@ protected:
 	/**
 	 * The mapping between DIS Wildcards and corresponding entity actors.
 	 */
-	UPROPERTY(BlueprintReadOnly, Category = "GRILL DIS|DIS Entity Manager")
+	UPROPERTY(BlueprintReadOnly, Category = "GRILL DIS|DIS|DIS Entity Manager")
 		TMap<FEntityType, TSoftClassPtr<AActor>> WildcardMappings;
 	/**
 	 * The mapping between DIS Enumerations and corresponding entity classes.
 	 */
-	UPROPERTY(BlueprintReadOnly, Category = "GRILL DIS|DIS Entity Manager")
+	UPROPERTY(BlueprintReadOnly, Category = "GRILL DIS|DIS|DIS Entity Manager")
 		TMap<FEntityType, TSoftClassPtr<AActor>> DISClassMappings;
 	/**
 	 * The mapping between DIS Entity IDs and corresponding entity actors.
 	 */
-	UPROPERTY(BlueprintReadOnly, Category = "GRILL DIS|DIS Entity Manager")
+	UPROPERTY(BlueprintReadOnly, Category = "GRILL DIS|DIS|DIS Entity Manager")
 		TMap<FEntityID, AActor*> DISActorMappings;
 
 private:

@@ -20,13 +20,13 @@ public:
 	/**
 	 * Returns the held value as a bool
 	 */
-	UFUNCTION(BlueprintPure, Category = "HLA|Value")
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Value")
 	bool AsBool() const { return CoerceBool(Value); };
 
 	/**
 	 * Returns the held value as a uint8
 	 */
-	UFUNCTION(BlueprintPure, Category = "HLA|Value")
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Value")
 	uint8 AsUInt8() const { return static_cast<uint8>(CoerceUInt(Value)); };
 
 	/**
@@ -37,13 +37,13 @@ public:
 	/**
 	 * Returns the held value as an int32
 	 */
-	UFUNCTION(BlueprintPure, Category = "HLA|Value")
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Value")
 	int32 AsInt32() const { return static_cast<int32>(CoerceInt(Value)); };
 
 	/**
 	 * Returns the held value as an int32
 	 */
-	UFUNCTION(BlueprintPure, Category = "HLA|Value")
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Value")
 	int32 AsEnumValue() const
 	{
 		return AsInt32();
@@ -52,31 +52,31 @@ public:
 	/**
 	 * Returns the held value as an int64
 	 */
-	UFUNCTION(BlueprintPure, Category = "HLA|Value")
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Value")
 	int64 AsInt64() const { return CoerceInt(Value); };
 
 	/**
 	 * Returns the held value as a float
 	 */
-	UFUNCTION(BlueprintPure, Category = "HLA|Value")
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Value")
 	float AsFloat() const { return static_cast<float>(CoerceDouble(Value)); };
 
 	/**
 	 * Returns the held value as a double
 	 */
-	UFUNCTION(BlueprintPure, Category = "HLA|Value")
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Value")
 	double AsDouble() const { return CoerceDouble(Value); };
 
 	/**
 	 * Returns the held value as a string
 	 */
-	UFUNCTION(BlueprintPure, Category = "HLA|Value")
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Value")
 	FString AsString() const { return CoerceString(Value); };
 
 	/**
 	 * Returns the held value as a byte array
 	 */
-	UFUNCTION(BlueprintPure, Category = "HLA|Value")
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Value")
 	TArray<uint8> AsBytes() const
 	{
 		TArray<uint8> returnBytes;
@@ -198,10 +198,10 @@ public:
 		}
 	}
 
-	UPROPERTY(BlueprintReadWrite, Category = "GRILL DIS|HLA|Value")
+	UPROPERTY(BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Value")
 	TArray<TObjectPtr<UHLAValue>> ArrayElements;
 
-	UPROPERTY(BlueprintReadWrite, Category = "GRILL DIS|HLA|Value")
+	UPROPERTY(BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Value")
 	TMap<FString, TObjectPtr<UHLAValue>> StructFields;
 
 private:

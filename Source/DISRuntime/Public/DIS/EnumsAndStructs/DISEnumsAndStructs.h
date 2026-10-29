@@ -582,11 +582,11 @@ struct FEastNorthUp
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	FVector EastVector;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	FVector NorthVector;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	FVector UpVector;
 
 	FEastNorthUp()
@@ -609,11 +609,11 @@ struct FNorthEastDown
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	FVector NorthVector;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	FVector EastVector;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	FVector DownVector;
 
 	FNorthEastDown()
@@ -636,11 +636,11 @@ struct FHeadingPitchRoll
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float Heading;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float Pitch;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float Roll;
 
 	FHeadingPitchRoll()
@@ -663,11 +663,11 @@ struct FPsiThetaPhi
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float Psi;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float Theta;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float Phi;
 
 	FPsiThetaPhi()
@@ -697,9 +697,9 @@ struct FClockTime
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	int32 Hour;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "4294967295"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "4294967295"), Category = "GRILL DIS|DIS|Structs")
 	int64 TimePastHour;
 
 	FClockTime()
@@ -731,19 +731,19 @@ struct FTimestamp
 	GENERATED_BODY()
 
 	//The format that this timestamp is represented in
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	ETimestampFormat TimestampFormat;
 	//The minutes that have elapsed since the beginning of the current hour
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "59"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "59"), Category = "GRILL DIS|DIS|Structs")
 	int32 Minutes;
 	//The seconds that have elapsed since the beginning of the current minute
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "59"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "59"), Category = "GRILL DIS|DIS|Structs")
 	int32 Seconds;
 	//The milliseconds that have elapsed since the beginning of the current second
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "999"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "999"), Category = "GRILL DIS|DIS|Structs")
 	int32 Milliseconds;
 	//The microseconds that have elapsed since the beginning of the current millisecond
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "999"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "999"), Category = "GRILL DIS|DIS|Structs")
 	int32 Microseconds;
 
 	FTimestamp()
@@ -848,11 +848,11 @@ struct FEntityID
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|DIS|Structs")
 	int32 Site;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|DIS|Structs")
 	int32 Application;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|DIS|Structs")
 	int32 Entity;
 
 	FEntityID()
@@ -943,11 +943,11 @@ struct FEventID
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|DIS|Structs")
 	int32 Site;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|DIS|Structs")
 	int32 Application;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|DIS|Structs")
 	int32 EventNumber;
 
 	FEventID()
@@ -1000,25 +1000,25 @@ struct FEntityType
 	bool bUseSpecific_Extra = true;
 
 	/** Kind of entity */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (editcondition = bUseSpecific_EntityKind), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (editcondition = bUseSpecific_EntityKind), Category = "GRILL DIS|DIS|Structs")
 	uint8 EntityKind;
 	/** Domain of entity (air, surface, subsurface, space, etc) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (editcondition = bUseSpecific_Domain), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (editcondition = bUseSpecific_Domain), Category = "GRILL DIS|DIS|Structs")
 	uint8 Domain;
 	/** Country to which the design of the entity is attributed */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535", editcondition = bUseSpecific_Country), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535", editcondition = bUseSpecific_Country), Category = "GRILL DIS|DIS|Structs")
 	int32 Country;
 	/** The main category that describes the entity */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (editcondition = bUseSpecific_Category), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (editcondition = bUseSpecific_Category), Category = "GRILL DIS|DIS|Structs")
 	uint8 Category;
 	/** The particular subcategory to which the entity belongs based on the `Category` field */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (editcondition = bUseSpecific_Subcategory), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (editcondition = bUseSpecific_Subcategory), Category = "GRILL DIS|DIS|Structs")
 	uint8 Subcategory;
 	/** Specific information about the entity based on `Subcategory` field */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (editcondition = bUseSpecific_Specific), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (editcondition = bUseSpecific_Specific), Category = "GRILL DIS|DIS|Structs")
 	uint8 Specific;
 	/** Extra information required to describe a particular entity */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (editcondition = bUseSpecific_Extra), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (editcondition = bUseSpecific_Extra), Category = "GRILL DIS|DIS|Structs")
 	uint8 Extra;
 
 	FEntityType()
@@ -1298,23 +1298,23 @@ struct FArticulationParameters
 	GENERATED_BODY()
 
 	/** Identification of the Parameter Type Record shall be designated by this field */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	EVariableParameterRecordType ParameterTypeDesignator;
 	/** Indicates the change of any paramater for any articulated part. Increments by 1 for each change. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	uint8 ChangeIndicator;
 	/** The ID of the part to which this part is attached */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|DIS|Structs")
 	int32 PartAttachedTo;
 	/** The type class (multiples of 32 in the range 1,024 - 4,294,967,264) and type metric (0 - 31) of the articulated part. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	int32 ParameterType;
 	//EVariableRecordTypes ParameterType;
 	/** The parameter value as defined by the ParameterType variable. Will only be utilized if the Parameter Type Designator is an articulated part (0). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float ParameterValue;
 	/** The type of the entity. Will only be utilized if the Parameter Type Designator is an attached part (1). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	FEntityType AttachedPartType;
 
 	FArticulationParameters()
@@ -1373,21 +1373,21 @@ struct FBurstDescriptor
 	GENERATED_BODY()
 
 	/** The type of the entity */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	FEntityType EntityType;
 	/** The type of warhead (0 - 65,535) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|DIS|Structs")
 	int32 Warhead;
 	//EWarheadType Warhead;
 	/** The type of fuse (0 - 65,535) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|DIS|Structs")
 	int32 Fuse;
 	//EFuseType Fuse;
 	/** The number of bursts represented (0 - 65,535) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|DIS|Structs")
 	int32 Quantity;
 	/** The number of rounds per minute for the munition (0 - 65,535) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|DIS|Structs")
 	int32 Rate;
 
 	FBurstDescriptor()
@@ -1431,16 +1431,16 @@ struct FDeadReckoningParameters
 	GENERATED_BODY()
 
 	/** The type of dead reackoning algorithm used by the entity (0 - 9) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "9"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "9"), Category = "GRILL DIS|DIS|Structs")
 	EDeadReckoningAlgorithm DeadReckoningAlgorithm;
 	/** Field used to specify other dead reckoning parameters which are currently undefined */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	TArray<uint8> OtherParameters;
 	/** The entity's linear acceleration in m/s^2 in either the World Coordinate System or the Entity's Coordinate System depending on the `DeadReckoningAlgorithm` field. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	FVector EntityLinearAcceleration;
 	/** The entity's angular acceleration in radians per second about each of the entity's own coordinate axes. Positive acceleration is defined by the right hand rule. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	FVector EntityAngularVelocity;
 
 	FDeadReckoningParameters()
@@ -1488,49 +1488,49 @@ struct FEntityAppearance
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	EPaintScheme PaintScheme;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	bool MobilityKilled;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	bool FirePowerKilled;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	EEntityDamage Damage;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	bool IsSmoking;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	bool IsEngineSmoking;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	int Trailing;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	int HatchState;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	bool LightPrimary;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	bool LightSecondary;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	bool LightCollision;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	bool IsFlaming;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	bool IsFrozen;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	bool IsDeactivated;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	bool IsLandingGearExtended;
 
 	int32 RawVal = 0;
@@ -1614,10 +1614,10 @@ struct FEncodingScheme
 	GENERATED_BODY()
 
 	/** This field shall the following encoding class of the encoding scheme. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	EEncodingClass EncodingClass;
 	/** This field shall represent the encoding type of the encoding scheme. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	EEncodingType EncodingType;
 
 	FEncodingScheme()
@@ -1652,19 +1652,19 @@ struct FBeamData
 	GENERATED_BODY()
 
 	/** Specifies the beam azimuth an elevation centers and corresponding half-angles to describe the scan volume */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float BeamAzimuthCenter;
 	/** Specifies the beam azimuth sweep to determine scan volume */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float BeamAzimuthSweep;
 	/** Specifies the beam elevation center to determine scan volume */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float BeamElevationCenter;
 	/** Specifies the beam elevation sweep to determine scan volume */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float BeamElevationSweep;
 	/**  This field is provided to allow a receiver to synchronize its regenerated scan pattern to that of the emitter. This field when employed shall specify the percentage of time a scan is through its pattern from its origin. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float BeamSweepSync;
 
 	FBeamData()
@@ -1705,34 +1705,34 @@ struct FFundamentalParameterData
 	GENERATED_BODY()
 
 	/** Center frequency of the emission in hertz. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float Frequency;
 	/** Bandwidth of the frequencies corresponding to the fequency field. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float FrequencyRange;
 	/** Effective radiated power for the emission in DdBm. For a radar noise jammer, indicates the peak of the transmitted power. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float EffectiveRadiatedPower;
 	/** Average repetition frequency of the emission in hertz. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float PulseRepetitionFrequency;
 	/** Average pulse width  of the emission in microseconds. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float PulseWidth;
 	/** Specifies the beam azimuth an elevation centers and corresponding half-angles to describe the scan volume */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float BeamAzimuthCenter;
 	/** Specifies the beam azimuth sweep to determine scan volume */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float BeamAzimuthSweep;
 	/** Specifies the beam elevation center to determine scan volume */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float BeamElevationCenter;
 	/** Specifies the beam elevation sweep to determine scan volume */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float BeamElevationSweep;
 	/**  This field is provided to allow a receiver to synchronize its regenerated scan pattern to that of the emitter. This field when employed shall specify the percentage of time a scan is through its pattern from its origin. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	float BeamSweepSync;
 
 	FFundamentalParameterData()
@@ -1788,13 +1788,13 @@ struct FTrackJamTarget
 	GENERATED_BODY()
 
 	/** This field shall identify the targets in an emitter track or emitters a system is attempting to jam. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	FEntityID TrackJam;
 	/** The Emitter Identifier shall be the Emitter ID number of the emitter for which the jamming emission is intended. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	uint8 EmitterID;
 	/** The Beam Identifier shall be Beam ID number of the emitter beam for which the jamming emission is intended. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	uint8 BeamID;
 
 	FTrackJamTarget()
@@ -1828,14 +1828,14 @@ struct FEmitterSystem
 	GENERATED_BODY()
 
 	/** This field shall specify the emitter name for a particular emitter. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|DIS|Structs")
 	int32 EmitterName;
 	//EEmitterName EmitterName;
 	/** This field shall specify the function for a particular emitter.  This field is intended to help receiving entities determine if the Electromagnetic Emission PDU is of interest to the systems simulated by that entity. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	EEmitterSystemFunction Function;
 	/** This field shall specify the emitter identification number for a specific emitter system. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs")
 	uint8 EmitterIDNumber;
 
 	FEmitterSystem()
@@ -1872,31 +1872,31 @@ struct FElectromagneticEmissionBeamData
 	GENERATED_BODY()
 
 	/** This field shall specify the length of this beam's data (including track/jam information) in 32-bit words. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 	uint8 BeamDataLength;
 	/** This field shall specify a unique emitter database number assigned to differentiate between otherwise similar or identical emitter beams within an emitter system. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 	uint8 BeamIDNumber;
 	/** This field shall specify a Beam Parameter Index number that shall be used by receiving entities in conjunction with the Emitter Name field to provide a pointer to the stored database parameters required to regenerate the beam. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "65535"), Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 	int32 BeamParameterIndex;
 	/** This field shall specify dynamic parameters of the emitter. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 	FFundamentalParameterData FundamentalParameterData;
 	/** beam function of a particular beam */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 	EBeamFunction BeamFunction;
 	/** This field shall be used to indicate whether or not the receiving simulation applications can assume that all targets, in the scan pattern which the sending emitter can track or jam, are being tracked or jammed respectively. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 	EHighDensityTrackJam HighDensityTrackJam;
 	/** An 8 bit field of unused padding */
 	UPROPERTY()
 	int32 Pad4;
 	/** This field shall be used to identify one or multiple jamming techniques being applied. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "4294967295"), Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0", ClampMax = "4294967295"), Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 	int64 JammingModeSequence;
 	/** This field shall identify the targets in an emitter track or emitters a system is attempting to jam. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 	TArray<FTrackJamTarget> TrackJamTargets;
 
 	FElectromagneticEmissionBeamData()
@@ -1958,19 +1958,19 @@ struct FElectromagneticEmissionSystemData
 	GENERATED_BODY()
 
 	/**  This field shall specify the length of this emitter system's data. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 	uint8 SystemDataLength;
 	/** A 16 bit field of unused padding */
 	UPROPERTY()
 	int32 EmissionsPadding;
 	/** This field shall specify information about a particular emitter system. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 	FEmitterSystem EmitterSystem;
 	/** This field shall specify the location of the antenna beam source with respect to the emitting entity's coordinate system. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 	FVector Location;
 	/** Variable length list of track/jam targets */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs|ElectromagneticEmissions")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs|ElectromagneticEmissions")
 	TArray<FElectromagneticEmissionBeamData> BeamDataRecords;
 
 	FElectromagneticEmissionSystemData()

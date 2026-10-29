@@ -14,20 +14,20 @@ struct FPDU
 	GENERATED_BODY()
 
 	/** The version of the protocol. 5=DIS-1995, 6=DIS-1998. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs")
 		EProtocolVersion ProtocolVersion;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs")
 		uint8 ExerciseID;
 
 	/** Type of pdu, unique for each PDU struct */
 	EPDUType PduType;
 
 	/** Value that refers to the protocol family, e.g. SimulationManagement, etc. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs")
 		EProtocolFamily ProtocolFamily;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs|DIS|PDUs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|DIS|Structs|PDUs")
 		FTimestamp Timestamp;
 
 	/** Length, in bytes, of the PDU */

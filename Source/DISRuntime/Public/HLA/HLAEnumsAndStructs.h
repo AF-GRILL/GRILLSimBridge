@@ -16,10 +16,10 @@ struct FHLAPropertyData
 	GENERATED_BODY()
 
 	/** The name of the attribute or parameter as it appears in the FOM. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs")
 	FString Name;
 	/** Generic holder for the data contained in the attribute or parameter. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs")
 	UHLAValue* Data;
 
 	FHLAPropertyData()
@@ -44,13 +44,13 @@ struct FHLAPropertyDataWithDataType
 	GENERATED_BODY()
 
 	/** The name of the attribute or parameter as it appears in the FOM. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs")
 	FString Name;
 	/** The data type of the attribute or parameter as it appears in the FOM. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs")
 	FString DataType;
 	/** Generic holder for the data contained in the attribute or parameter. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs")
 	UHLAValue* Data;
 
 	FHLAPropertyDataWithDataType()
@@ -84,16 +84,16 @@ struct FFederationExecution
 	GENERATED_BODY()
 
 	/** The name to give to this Federate. Needs to be a unique identifier. If it is not unique, a GUID will be appended to it on attempting to connect to the RTI. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs")
 	FString FederateName;
 	/** The name for the type of Federate this is. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs")
 	FString FederateType;
 	/** The name of the Federation that this Federate should join. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs")
 	FString FederationName;
 	/** All of the FOMs that this Federate cares about. The RTI reads files these to know what it needs to establish. File paths should be relative to the machine the RTI is running on. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs", meta = (DisplayName = "Additional FOM Modules"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs", meta = (DisplayName = "Additional FOM Modules"))
 	TArray<FString> AdditionalFomModules;
 
 	FFederationExecution()
@@ -122,13 +122,13 @@ struct FRtiConfiguration
 	GENERATED_BODY()
 
 	/** Name of an RTI-defined configuration to use. May be empty to use the RTI's default. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs")
 	FString ConfigurationName;
 	/** RTI address, in whatever format your RTI expects (ex: "host:port") */
-	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|Structs")
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA|Structs")
 	FString RtiAddress;
 	/** RTI-specific additional settings. Format is defined by the RTI implementation */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|Structs")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs")
 	FString AdditionalSettings;
 
 	FRtiConfiguration()

@@ -35,19 +35,24 @@ void FDISPluginSettingsCustomization::CustomizeDetails(IDetailLayoutBuilder& Det
 						[
 							SNew(SButton)
 								.Text(LOCTEXT("GenerateFomDataTypesButton", "Generate FOM Data Types"))
-								.ToolTipText(LOCTEXT("GenerateFomDataTypesButton_Tooltip", "Generates data types for the FOM at the supplied path. Removes all generated FOM code and recreates it at the supplied path."))
+								.ToolTipText(LOCTEXT("GenerateFomDataTypesButton_Tooltip", "Generates data types for the FOM at the supplied paths. Removes all generated FOM code and recreates it."))
 								.IsEnabled_Lambda([disSettings]()
 									{
 										return (disSettings->FilePathUpdated);
 									})
 								.OnClicked_Lambda([this, &fomManager, disSettings]()
 									{
-										FString fomFilePath = disSettings->FOMFilePath.FilePath;
-										if (!HLACodeGenerator::CompareStoredHash(fomFilePath))
+										if (!HLACodeGenerator::CompareStoredHashes(disSettings->FOMFilePaths))
 										{
 											//Refresh the Registry and regenerate the code if the hashed file has changed
-											fomManager.ClearAndLoadNewFomXmlIntoRegistry(fomFilePath);
-											fomManager.GenerateFomCode(fomFilePath);
+											fomManager.ClearAllFomTypesFromRegistry();
+
+											for (FFilePath fomToLoad : disSettings->FOMFilePaths)
+											{
+												fomManager.LoadFomXmlIntoRegistry(fomToLoad.FilePath);
+											}
+
+											fomManager.GenerateFomCode(disSettings->FOMFilePaths);
 										}
 
 										disSettings->SettingsApplied();

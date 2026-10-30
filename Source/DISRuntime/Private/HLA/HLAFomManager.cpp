@@ -167,9 +167,9 @@ void HLAFomManager::InitializeSimpleDataTypes()
 			newType.CreateDataElementFromValue = std::move(createFromValue);
 			newType.ExtractValueFromDataElement = std::move(extractValue);
 
-			if (const auto* basicData = Registry->BasicTypes.Find(representation))
+			if (const auto* basicData = Registry->BasicTypes.Find(representation); basicData && *basicData)
 			{
-				newType.Representation = *basicData->Get();
+				newType.Representation = **basicData;
 				newType.Representation.Semantic = semantic;
 			}
 
@@ -229,9 +229,9 @@ void HLAFomManager::InitializeEnumDataTypes()
 			newType.CreateDataElementFromValue = std::move(createFromValue);
 			newType.ExtractValueFromDataElement = std::move(extractValue);
 
-			if (const auto* basicData = Registry->BasicTypes.Find(representation))
+			if (const auto* basicData = Registry->BasicTypes.Find(representation); basicData && *basicData)
 			{
-				newType.Representation = *basicData->Get();
+				newType.Representation = **basicData;
 			}
 
 			newType.EnumEntries = enumEntries;
@@ -304,7 +304,7 @@ void HLAFomManager::InitializeArrayDataTypes()
 	add("HLAtoken", "HLAbyte", false, {}, {}, {}, 0);
 }
 
-bool HLAFomManager::ClearAndLoadNewFomXmlIntoRegistry(const FString& FomFullFilePath)
+void HLAFomManager::ClearAllFomTypesFromRegistry()
 {
 	Registry->ClearAllTypes();
 
@@ -312,8 +312,6 @@ bool HLAFomManager::ClearAndLoadNewFomXmlIntoRegistry(const FString& FomFullFile
 	InitializeSimpleDataTypes();
 	InitializeEnumDataTypes();
 	InitializeArrayDataTypes();
-
-	return LoadFomXmlIntoRegistry(FomFullFilePath);
 }
 
 bool HLAFomManager::LoadFomXmlIntoRegistry(const FString& FomFullFilePath)
@@ -336,14 +334,17 @@ bool HLAFomManager::LoadFomXmlIntoRegistry(const FString& FomFullFilePath)
 		allDataFullyParsed &= ParseFomObjects(root.select_node("objects/objectClass").node(), TEXT(""));
 		allDataFullyParsed &= ParseFomDataTypes(root.child("dataTypes"));
 		allDataFullyParsed &= ParseFomInteractions(root.select_node("interactions/interactionClass").node(), TEXT(""));
+
+		//Data types can be represented by types that are defined in different FOMs. After FOM is loaded scan through types to backtrack on still unresolved types.
+		ResolvePendingRepresentations();
 	}
 
 	return allDataFullyParsed;
 }
 
-void HLAFomManager::GenerateFomCode(const FString& FomFullFilePath)
+void HLAFomManager::GenerateFomCode(const TArray<FFilePath>& FomFullFilePaths)
 {
-	CodeGenerator->GenerateFOMCode(*Registry, FomFullFilePath);
+	CodeGenerator->GenerateFOMCode(*Registry, FomFullFilePaths);
 
 	//TODO: Check if there is a way we can recompile for the user. 
 	// Currently require the user to recompile themselves, but issues can be encountered if they don't have source code in their project (i.e. no sln file).
@@ -378,12 +379,25 @@ bool HLAFomManager::ParseFomObjects(const pugi::xml_node& StartNode, const FStri
 		updatedFullName = FString::Printf(TEXT("%s.%s"), *RunningFullName, *newObjectName);
 	}
 
-	HLAObject newObject{
-		RunningFullName,
-		updatedFullName,
-		newObjectName,
-		FString(StartNode.child("sharing").text().get()) != "Neither"
-	};
+	//If object already exists in the FOM, keep existing info, but continue to update its attribute list
+	TSharedPtr<HLAObject> newObject;
+	if (TSharedPtr<HLAObject>* existingObject = Registry->Objects.Find(updatedFullName); existingObject && *existingObject)
+	{
+		UE_LOG(LogFomManager, Log, TEXT("Object with name %s already exists in registry. Appending attributes to its list."), *updatedFullName);
+		newObject = *existingObject;
+	}
+	else
+	{
+		newObject = MakeShared<HLAObject>(HLAObject
+			{
+				RunningFullName,
+				updatedFullName,
+				newObjectName,
+				FString(StartNode.child("sharing").text().get()) != "Neither"
+			});
+
+		Registry->Objects.Add(updatedFullName, newObject);
+	}
 
 	bool allDataFullyParsed = true;
 
@@ -391,22 +405,28 @@ bool HLAFomManager::ParseFomObjects(const pugi::xml_node& StartNode, const FStri
 	for (pugi::xml_node attributeNode : StartNode.children("attribute"))
 	{
 		//Perform loose validation to make sure a valid key will be added to the registry
-		if (attributeNode.child("name").empty())
+		FString newAttributeName = attributeNode.child("name").text().get();
+		if (newAttributeName.IsEmpty())
 		{
 			allDataFullyParsed = false;
 			continue;
 		}
 
+		//If attribute already exists, skip updating it
+		if (newObject->DeclaredAttributes.Contains(newAttributeName))
+		{
+			UE_LOG(LogFomManager, Log, TEXT("Object %s already has attribute %s. Skipping duplicate..."), *updatedFullName, *newAttributeName);
+			continue;
+		}
+
 		HLAObjectAttribute newAttribute{
-			attributeNode.child("name").text().get(),
+			newAttributeName,
 			attributeNode.child("dataType").text().get(),
 			FString(attributeNode.child("sharing").text().get()) != "Neither"
 		};
 
-		newObject.DeclaredAttributes.Add(newAttribute.Name, newAttribute);
+		newObject->DeclaredAttributes.Add(newAttributeName, newAttribute);
 	}
-
-	Registry->Objects.Add(updatedFullName, MakeShared<HLAObject>(newObject));
 
 	//Recurse into children
 	for (pugi::xml_node childObjectClass : StartNode.children("objectClass"))
@@ -503,14 +523,22 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 	for (pugi::xml_node basicRecordNode : StartNode.child("basicDataRepresentations").children())
 	{
 		//Perform loose validation to make sure a valid key will be added to the registry
-		if (basicRecordNode.child("name").empty())
+		FString basicTypeName = basicRecordNode.child("name").text().get();
+		if (basicTypeName.IsEmpty())
 		{
 			allDataFullyParsed = false;
 			continue;
 		}
 
+		//If the basic type already exists, skip updating it
+		if (Registry->BasicTypes.Contains(basicTypeName))
+		{
+			UE_LOG(LogFomManager, Log, TEXT("Basic record %s already exists in registry. Skipping duplicate..."), *basicTypeName);
+			continue;
+		}
+
 		HLABasicType newType;
-		newType.Name = basicRecordNode.child("name").text().get();
+		newType.Name = basicTypeName;
 		newType.BitSize = basicRecordNode.child("size").text().as_int();
 		newType.BigEndian = FString(basicRecordNode.child("endian").text().get()) == "Big";
 		ParseBasicDataPrimitiveAndSemanticTypes(newType, newType.PrimitiveType, newType.Semantic);
@@ -522,25 +550,24 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 	for (pugi::xml_node simpleRecordNode : StartNode.child("simpleDataTypes").children())
 	{
 		//Perform loose validation to make sure a valid key will be added to the registry
-		if (simpleRecordNode.child("name").empty())
+		FString simpleTypeName = simpleRecordNode.child("name").text().get();
+		if (simpleTypeName.IsEmpty())
 		{
 			allDataFullyParsed = false;
 			continue;
 		}
 
+		//If the simple type already exists, skip updating it
+		if (Registry->SimpleTypes.Contains(simpleTypeName))
+		{
+			UE_LOG(LogFomManager, Log, TEXT("Simple record %s already exists in registry. Skipping duplicate..."), *simpleTypeName);
+			continue;
+		}
+
 		HLASimpleType newType;
-		newType.Name = simpleRecordNode.child("name").text().get();
-
-		FString representation = simpleRecordNode.child("representation").text().get();
-
-		if (const auto* basicData = Registry->BasicTypes.Find(representation))
-		{
-			newType.Representation = *basicData->Get();
-		}
-		else
-		{
-			UE_LOG(LogFomManager, Error, TEXT("Could not find Basic Type %s for Simple Record %s in given FOM XML."), *representation, *newType.Name);
-		}
+		newType.Name = simpleTypeName;
+		//Representation Basic Type field is not guaranteed to exist in the registry at this point. Store name and resolve after load finished
+		newType.RepresentationName = simpleRecordNode.child("representation").text().get();
 
 		Registry->SimpleTypes.Add(newType.Name, MakeShared<HLASimpleType>(newType));
 	}
@@ -549,25 +576,24 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 	for (pugi::xml_node enumRecordNode : StartNode.child("enumeratedDataTypes").children())
 	{
 		//Perform loose validation to make sure a valid key will be added to the registry
-		if (enumRecordNode.child("name").empty())
+		FString enumTypeName = enumRecordNode.child("name").text().get();
+		if (enumTypeName.IsEmpty())
 		{
 			allDataFullyParsed = false;
 			continue;
 		}
 
+		//If the enum type already exists, skip updating it
+		if (Registry->EnumTypes.Contains(enumTypeName))
+		{
+			UE_LOG(LogFomManager, Log, TEXT("Enum record %s already exists in registry. Skipping duplicate..."), *enumTypeName);
+			continue;
+		}
+
 		HLAEnumType newType;
-		newType.Name = enumRecordNode.child("name").text().get();
-
-		FString representation = enumRecordNode.child("representation").text().get();
-
-		if (const auto* basicData = Registry->BasicTypes.Find(representation))
-		{
-			newType.Representation = *basicData->Get();
-		}
-		else
-		{
-			UE_LOG(LogFomManager, Error, TEXT("Could not find Basic Type %s for Enum Record %s in given FOM XML."), *representation, *newType.Name);
-		}
+		newType.Name = enumTypeName;
+		//Representation Basic Type field is not guaranteed to exist in the registry at this point. Store name and resolve after load finished
+		newType.RepresentationName = enumRecordNode.child("representation").text().get();
 
 		//Parse all enum elements
 		for (pugi::xml_node enumEntryNode : enumRecordNode.children("enumerator"))
@@ -593,20 +619,30 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 	for (pugi::xml_node arrayRecordNode : StartNode.child("arrayDataTypes").children())
 	{
 		//Perform loose validation to make sure a valid key will be added to the registry
-		if (arrayRecordNode.child("name").empty())
+		FString arrayTypeName = arrayRecordNode.child("name").text().get();
+		if (arrayTypeName.IsEmpty())
 		{
 			allDataFullyParsed = false;
 			continue;
 		}
 
-		HLAArrayType newType;
-		newType.Name = arrayRecordNode.child("name").text().get();
-		newType.DataType = arrayRecordNode.child("dataType").text().get();
-		newType.IsVariableArray = FString(arrayRecordNode.child("encoding").text().get()).Contains("variable");
+		//If the array type already exists, skip updating it
+		if (Registry->ArrayTypes.Contains(arrayTypeName))
+		{
+			UE_LOG(LogFomManager, Log, TEXT("Array record %s already exists in registry. Skipping duplicate..."), *arrayTypeName);
+			continue;
+		}
 
+		HLAArrayType newType;
+		newType.Name = arrayTypeName;
+		newType.DataType = arrayRecordNode.child("dataType").text().get();
+
+		FString cardinalityText = arrayRecordNode.child("cardinality").text().get();
+		//If cardinality is a direct integer, treat it as a fixed array. Otherwise variable array
+		newType.IsVariableArray = !(cardinalityText.IsNumeric() && !cardinalityText.Contains(TEXT(".")));
 		if (!newType.IsVariableArray)
 		{
-			newType.FixedArrayCardinality = static_cast<uint32_t>(arrayRecordNode.child("cardinality").text().as_uint());
+			newType.FixedArrayCardinality = static_cast<uint32_t>(FCString::Atoi(*cardinalityText));
 		}
 
 		Registry->ArrayTypes.Add(newType.Name, MakeShared<HLAArrayType>(newType));
@@ -616,14 +652,22 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 	for (pugi::xml_node fixedRecordNode : StartNode.child("fixedRecordDataTypes").children())
 	{
 		//Perform loose validation to make sure a valid key will be added to the registry
-		if (fixedRecordNode.child("name").empty())
+		FString fixedTypeName = fixedRecordNode.child("name").text().get();
+		if (fixedTypeName.IsEmpty())
 		{
 			allDataFullyParsed = false;
 			continue;
 		}
 
+		//If the fixed type already exists, skip updating it
+		if (Registry->FixedTypes.Contains(fixedTypeName))
+		{
+			UE_LOG(LogFomManager, Log, TEXT("Fixed record %s already exists in registry. Skipping duplicate..."), *fixedTypeName);
+			continue;
+		}
+
 		HLAFixedType newType;
-		newType.Name = fixedRecordNode.child("name").text().get();
+		newType.Name = fixedTypeName;
 
 		//Parse all fields
 		for (pugi::xml_node fieldNode : fixedRecordNode.children("field"))
@@ -643,14 +687,22 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 	for (pugi::xml_node variantRecordNode : StartNode.child("variantRecordDataTypes").children())
 	{
 		//Perform loose validation to make sure a valid key will be added to the registry
-		if (variantRecordNode.child("name").empty())
+		FString variantTypeName = variantRecordNode.child("name").text().get();
+		if (variantTypeName.IsEmpty())
 		{
 			allDataFullyParsed = false;
 			continue;
 		}
 
+		//If the variant type already exists, skip updating it
+		if (Registry->VariantTypes.Contains(variantTypeName))
+		{
+			UE_LOG(LogFomManager, Log, TEXT("Variant record %s already exists in registry. Skipping duplicate..."), *variantTypeName);
+			continue;
+		}
+
 		HLAVariantType newType;
-		newType.Name = variantRecordNode.child("name").text().get();
+		newType.Name = variantTypeName;
 		newType.DiscriminantName = variantRecordNode.child("discriminant").text().get();
 		newType.DiscriminantDataType = variantRecordNode.child("dataType").text().get();
 
@@ -658,15 +710,15 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 		for (pugi::xml_node alternativeNode : variantRecordNode.children("alternative"))
 		{
 			//Perform loose validation to make sure a valid key will be added to the registry
-			if (alternativeNode.child("enumerator").empty())
+			FString enumerator = alternativeNode.child("enumerator").text().get();
+			if (enumerator.IsEmpty())
 			{
 				allDataFullyParsed = false;
 				continue;
 			}
 
-			FString enumerator = alternativeNode.child("enumerator").text().get();
 			TArray<FString> allEnumsForAlternative;
-			enumerator.ParseIntoArray(allEnumsForAlternative, TEXT(", "), true);
+			enumerator.ParseIntoArray(allEnumsForAlternative, TEXT(","), true);
 
 			HLAVariantAlternative newAlternative{
 				alternativeNode.child("name").text().get(),
@@ -678,7 +730,7 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 
 			for (FString enumEntry : allEnumsForAlternative)
 			{
-				newType.EnumToAlternatives.Add(enumEntry, newAlternative);
+				newType.EnumToAlternatives.Add(enumEntry.TrimStartAndEnd(), newAlternative);
 			}
 		}
 
@@ -703,27 +755,52 @@ bool HLAFomManager::ParseFomInteractions(const pugi::xml_node& StartNode, const 
 		updatedFullName = FString::Printf(TEXT("%s.%s"), *RunningFullName, *newInteractionName);
 	}
 
-	HLAInteraction newInteraction{
-		RunningFullName,
-		updatedFullName,
-		newInteractionName,
-		FString(StartNode.child("sharing").text().get()) != "Neither"
-	};
+	//If interaction already exists in the FOM, keep existing info, but continue to update its parameter list
+	TSharedPtr<HLAInteraction> newInteraction;
+	if (TSharedPtr<HLAInteraction>* existingInteraction = Registry->Interactions.Find(updatedFullName); existingInteraction && *existingInteraction)
+	{
+		UE_LOG(LogFomManager, Log, TEXT("Interaction with name %s already exists in registry. Appending parameters to its list."), *updatedFullName);
+		newInteraction = *existingInteraction;
+	}
+	else
+	{
+		newInteraction = MakeShared<HLAInteraction>(HLAInteraction{
+		   RunningFullName,
+		   updatedFullName,
+		   newInteractionName,
+		   FString(StartNode.child("sharing").text().get()) != "Neither"
+			});
 
-	//Parse attributes
+		Registry->Interactions.Add(updatedFullName, newInteraction);
+	}
+
+	bool allDataFullyParsed = true;
+
+	//Parse parameters
 	for (pugi::xml_node parameterNode : StartNode.children("parameter"))
 	{
+		//Perform loose validation to make sure a valid key will be added to the registry
+		FString newParameterName = parameterNode.child("name").text().get();
+		if (newParameterName.IsEmpty())
+		{
+			allDataFullyParsed = false;
+			continue;
+		}
+
+		//If parameter already exists, skip updating it
+		if (newInteraction->DeclaredParameters.Contains(newParameterName))
+		{
+			UE_LOG(LogFomManager, Log, TEXT("Interaction %s already has parameter %s. Skipping duplicate..."), *updatedFullName, *newParameterName);
+			continue;
+		}
+
 		HLAInteractionParameter newParameter{
-			parameterNode.child("name").text().get(),
+			newParameterName,
 			parameterNode.child("dataType").text().get()
 		};
 
-		newInteraction.DeclaredParameters.Add(newParameter.Name, newParameter);
+		newInteraction->DeclaredParameters.Add(newParameter.Name, newParameter);
 	}
-
-	Registry->Interactions.Add(updatedFullName, MakeShared<HLAInteraction>(newInteraction));
-
-	bool allDataFullyParsed = true;
 
 	//Recurse into children
 	for (pugi::xml_node childObjectClass : StartNode.children("interactionClass"))
@@ -732,4 +809,27 @@ bool HLAFomManager::ParseFomInteractions(const pugi::xml_node& StartNode, const 
 	}
 
 	return allDataFullyParsed;
+}
+
+void HLAFomManager::ResolvePendingRepresentations()
+{
+	auto Resolve = [this](auto& Types)
+		{
+			for (auto& Pair : Types)
+			{
+				auto& Type = *Pair.Value;
+				//Only resolve if it has not already been set
+				if (!Type.Representation.Name.IsEmpty())
+				{
+					continue;
+				}
+				if (const TSharedPtr<HLABasicType> Basic = Registry->BasicTypes.FindRef(Type.RepresentationName))
+				{
+					Type.Representation = *Basic;
+				}
+			}
+		};
+
+	Resolve(Registry->SimpleTypes);
+	Resolve(Registry->EnumTypes);
 }

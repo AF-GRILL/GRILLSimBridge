@@ -128,6 +128,7 @@ struct HLABasicType : HLABaseType
 
 struct HLASimpleType : HLABaseType
 {
+	FString RepresentationName; //Used for resolving representation type after FOM load
 	HLABasicType Representation;
 
 	HLASimpleType() : HLABaseType(HLATypeKind::SIMPLE) {}
@@ -135,6 +136,7 @@ struct HLASimpleType : HLABaseType
 
 struct HLAEnumType : HLABaseType
 {
+	FString RepresentationName; //Used for resolving representation type after FOM load
 	HLABasicType Representation;
 	TMap<int, FString> EnumEntries;
 	TMap<FString, int> EnumNameToValue;

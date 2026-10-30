@@ -821,7 +821,7 @@ FString HLACodeGenerator::ResolveArrayToRtiTypeEncode(const HLATypeRegistry& Reg
 			rtiEncode += FString::Printf(TEXT("            FHLAEncodedElement entryEnc = %s[i].FormEncodedElement();\n"), *VariableName);
 			rtiEncode += (ArrayType.IsVariableArray)
 				? FString::Printf(TEXT("            %s->addElementPointer(entryEnc.Root);\n"), *EncodedFieldName)
-				: FString::Printf(TEXT("            %s->set(i, entryEnc.Root);\n"), *EncodedFieldName);
+				: FString::Printf(TEXT("            %s->set(i, *entryEnc.Root);\n"), *EncodedFieldName);
 			rtiEncode += TEXT("            Out.Adopt(std::move(entryEnc));\n");
 			rtiEncode += TEXT("        }\n");
 
@@ -1121,7 +1121,7 @@ void HLACodeGenerator::VisitDataType(const FString& Name, TMap<FString, TSet<FSt
 	Sorted.Add(Name);
 }
 
-void HLACodeGenerator::GenerateFOMCode(const HLATypeRegistry& Registry, const FString& FOMFullFilePath)
+void HLACodeGenerator::GenerateFOMCode(const HLATypeRegistry& Registry, const TArray<FFilePath>& FOMFullFilePaths)
 {
 	const UDISPluginSettings* disSettings = GetDefault<UDISPluginSettings>();
 
@@ -1201,7 +1201,7 @@ void HLACodeGenerator::GenerateFOMCode(const HLATypeRegistry& Registry, const FS
 	}
 
 	//Write meta file for stale detection
-	WriteMetaFile(Registry, outputDir, FOMFullFilePath);
+	WriteMetaFile(Registry, outputDir, FOMFullFilePaths);
 }
 
 FString HLACodeGenerator::SanitizeIdentifier(const FString& RawName) const
@@ -1442,7 +1442,7 @@ FString HLACodeGenerator::EmitArray(const HLATypeRegistry& Registry, const HLAAr
 	}
 	catch (const std::runtime_error&)
 	{
-		UE_LOG(LogHLACodeGen, Error, TEXT("Failed to find data type %s for Fixed Type %s in given FOM XML."), *ArrayType.DataType, *ArrayType.Name);
+		UE_LOG(LogHLACodeGen, Error, TEXT("Failed to find data type %s for Array Type %s in given FOM XML."), *ArrayType.DataType, *ArrayType.Name);
 	}
 
 	return out;
@@ -1583,6 +1583,25 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 		TEXT("            return;\n")
 		TEXT("        }\n\n");
 
+	FString formEncodedElement = TEXT("    FHLAEncodedElement FormEncodedElement() const\n")
+		TEXT("    {\n")
+		TEXT("        FHLAEncodedElement Out;\n");
+
+	FString encode = TEXT("    rti1516_2025::VariableLengthData Encode() const\n")
+		TEXT("    {\n")
+		TEXT("        return FormEncodedElement().Encode();\n")
+		TEXT("    }\n\n");
+
+	FString toHlaValue = TEXT("    UHLAValue* ToHLAValue() const\n")
+		TEXT("    {\n")
+		TEXT("        UHLAValue* result = NewObject<UHLAValue>();\n");
+
+	FString makeDefault = TEXT("    static FHLAEncodedElement MakeDefault()\n")
+		TEXT("    {\n");
+	makeDefault += FString::Printf(TEXT("        %s defaultValue;\n"), *cppStructName);
+	makeDefault += TEXT("        return defaultValue.FormEncodedElement();\n")
+		TEXT("    }\n");
+
 	FString sanitizedEnumName = SanitizePascal(Variant.DiscriminantDataType);
 	FString sanitizedIdentifierName = SanitizeIdentifier(Variant.Name);
 	FString cppDiscriminantName = FString::Printf(TEXT("%s_Discriminant"), *sanitizedIdentifierName);
@@ -1602,30 +1621,11 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 			? FString::Printf(TEXT("        %s = InValue->AsEnumValue();\n"), *cppDiscriminantName, *sanitizedEnumName)
 			: FString::Printf(TEXT("        %s = static_cast<EHLA_%s>(InValue->AsEnumValue());\n"), *cppDiscriminantName, *sanitizedEnumName);
 
-		FString formEncodedElement = TEXT("    FHLAEncodedElement FormEncodedElement() const\n")
-			TEXT("    {\n")
-			TEXT("        FHLAEncodedElement Out;\n");
-
 		FString discriminantName;
 		formEncodedElement += ResolveStructFieldToRtiTypeEncode(Registry, derefEnumType, TEXT("discriminantPrototype"), false, discriminantName);
 		formEncodedElement += FString::Printf(TEXT("        auto* encodedStruct = Out.Make<rti1516_2025::HLAvariantRecord>(*%s);\n"), *discriminantName);
 
-		FString encode = TEXT("    rti1516_2025::VariableLengthData Encode() const\n")
-			TEXT("    {\n")
-			TEXT("        return FormEncodedElement().Encode();\n")
-			TEXT("    }\n\n");
-
-		FString toHlaValue = TEXT("    UHLAValue* ToHLAValue() const\n")
-			TEXT("    {\n")
-			TEXT("        UHLAValue* result = NewObject<UHLAValue>();\n");
-
 		toHlaValue += FString::Printf(TEXT("        result->SetFromUInt64(static_cast<uint64>(%s));\n"), *cppDiscriminantName);
-
-		FString makeDefault = TEXT("    static FHLAEncodedElement MakeDefault()\n")
-			TEXT("    {\n");
-		makeDefault += FString::Printf(TEXT("        %s defaultValue;\n"), *cppStructName);
-		makeDefault += TEXT("        return defaultValue.FormEncodedElement();\n")
-			TEXT("    }\n");
 
 		FString enumTypeCpp = HLABasicTypeToCppType(derefEnumType.Representation);
 		FString enumTypeEncoding = ResolveEncodingClassName(derefEnumType);
@@ -1711,33 +1711,33 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 			}
 		}
 
-		operatorOverload += TEXT("    }\n\n");
-
 		FString encodedDiscriminant = FString::Printf(TEXT("%s_Discriminant_Encoded"), *sanitizedIdentifierName);
 		FString varDeclaration = FString::Printf(TEXT("static_cast<%s>(%s)"), *enumTypeCpp, *cppDiscriminantName);
 		formEncodedElement += FString::Printf(TEXT("        auto* %s = Out.Make<%s>(%s);\n"), *encodedDiscriminant, *enumTypeEncoding, *varDeclaration);
 		formEncodedElement += FString::Printf(TEXT("        encodedStruct->setDiscriminant(*%s);\n"), *encodedDiscriminant);
-		formEncodedElement += TEXT("        Out.Root = encodedStruct;\n")
-			TEXT("        return Out;\n")
-			TEXT("    }\n\n");
-
-		toHlaValue += TEXT("        return result;\n")
-			TEXT("    }\n\n");
-
-		out += operatorOverload + formEncodedElement + encode + toHlaValue + makeDefault + TEXT("};\n\n");
-		out += ResolveStructAutoRegister(sanitizedPascalName);
+		formEncodedElement += TEXT("        Out.Root = encodedStruct;\n");
 	}
 	else
 	{
 		UE_LOG(LogHLACodeGen, Error, TEXT("Failed to find enum type %s for variant %s's discriminant type in given FOM XML."), *Variant.DiscriminantDataType, *Variant.Name);
-		out += TEXT("};\n\n");
 	}
+
+	operatorOverload += TEXT("    }\n\n");
+
+	formEncodedElement += TEXT("        return Out;\n")
+		TEXT("    }\n\n");
+
+	toHlaValue += TEXT("        return result;\n")
+		TEXT("    }\n\n");
+
+	out += operatorOverload + formEncodedElement + encode + toHlaValue + makeDefault + TEXT("};\n\n");
+	out += ResolveStructAutoRegister(sanitizedPascalName);
 
 	return out;
 }
 
 template <HLAFieldDeclaration ValueType>
-FString HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FString& FOMFullName, const FString& ParentFOMFullName, const TMap<FString, ValueType>& FieldData, bool IsInteraction, 
+FString HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FString& FOMFullName, const FString& ParentFOMFullName, const TMap<FString, ValueType>& FieldData, bool IsInteraction,
 	FString& OutHeader, FString& OutSource) const
 {
 	FString splitNameResult;
@@ -1840,7 +1840,7 @@ FString HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FStri
 		TEXT("    struct FAutoRegister_%s\n    {\n")
 		TEXT("        FAutoRegister_%s()\n        {\n")
 		TEXT("            U%s::EnqueueRegistration<U%s>(\n")
-		TEXT("                TEXT(\"%s\"));\n") 
+		TEXT("                TEXT(\"%s\"));\n")
 		TEXT("        }\n    };\n")
 		TEXT("    static FAutoRegister_%s GAutoRegister_%s;\n}\n"),
 		*safeClassName, *safeClassName, *factoryClassName, *safeClassName, *FOMFullName, *safeClassName, *safeClassName, *safeClassName);
@@ -1966,73 +1966,121 @@ void HLACodeGenerator::WriteFile(const FString& OutputDir, const FString& FileNa
 	}
 }
 
-void HLACodeGenerator::WriteMetaFile(const HLATypeRegistry& Registry, const FString& OutputDir, const FString& FOMFullFilePath) const
+void HLACodeGenerator::WriteMetaFile(const HLATypeRegistry& Registry, const FString& OutputDir, const TArray<FFilePath>& FOMFilePaths) const
 {
-	FString hash = HashFile(FOMFullFilePath);
+	FString hashedFiles;
+	for (int32 i = 0; i < FOMFilePaths.Num(); ++i)
+	{
+		FString filePath = FOMFilePaths[i].FilePath.Replace(TEXT("\\"), TEXT("/"));
+		FString hash = HashFile(FOMFilePaths[i]);
+
+		hashedFiles += FString::Printf(
+			TEXT("        {\n")
+			TEXT("            \"Path\": \"%s\",\n")
+			TEXT("            \"Hash\": \"%s\"\n")
+			TEXT("        %s"),
+			*filePath,
+			*hash,
+			(i < FOMFilePaths.Num() - 1) ? TEXT("},\n") : TEXT("}\n")
+		);
+	}
+
 	FString meta = FString::Printf(
 		TEXT("{\n")
-		TEXT("    \"FOMHash\": \"%s\",\n")
 		TEXT("    \"GeneratedAt\": \"%s\",\n")
 		TEXT("    \"EnumCount\": %d,\n")
 		TEXT("    \"StructCount\": %d,\n")
 		TEXT("    \"VariantCount\": %d,\n")
 		TEXT("    \"ObjectClassCount\": %d,\n")
 		TEXT("    \"InteractionClassCount\": %d,\n")
-		TEXT("    \"FOMPath\": \"%s\"\n")
+		TEXT("    \"TrackedFiles\":\n")
+		TEXT("    [\n")
+		TEXT("%s")
+		TEXT("    ]\n")
 		TEXT("}\n"),
-		*hash,
 		*FDateTime::UtcNow().ToString(),
 		Registry.EnumTypes.Num(),
 		Registry.FixedTypes.Num(),
 		Registry.VariantTypes.Num(),
 		Registry.Objects.Num(),
 		Registry.Interactions.Num(),
-		*FOMFullFilePath.Replace(TEXT("\\"), TEXT("/")));
+		*hashedFiles);
 
 	WriteFile(OutputDir, TEXT("HLA_Generated.meta"), meta);
 }
 
-FString HLACodeGenerator::HashFile(const FString& FilePath)
+FString HLACodeGenerator::HashFile(const FFilePath& FilePath)
 {
 	FString content;
-	if (!FFileHelper::LoadFileToString(content, *FilePath))
+	if (!FFileHelper::LoadFileToString(content, *FilePath.FilePath))
 	{
 		return TEXT("invalid");
 	}
 	return FMD5::HashAnsiString(*content);
 }
 
-FString HLACodeGenerator::ReadStoredHash()
+TMap<FString, FString> HLACodeGenerator::ReadStoredHashes()
 {
+	TMap<FString, FString> hashMap;
 	//Get the location of the GRILL DIS Plugin folder
 	TSharedPtr<IPlugin> GrillDIS = IPluginManager::Get().FindPlugin("GRILLDISForUnreal");
 
 	if (GrillDIS)
 	{
-		FString OutputDir = FPaths::ConvertRelativePathToFull(GrillDIS->GetBaseDir().Append("\\Source\\DISRuntime\\Generated"));
-		FString metaPath = FPaths::Combine(OutputDir, TEXT("HLA_Generated.meta"));
+		FString outputDir = FPaths::ConvertRelativePathToFull(GrillDIS->GetBaseDir().Append("\\Source\\DISRuntime\\Generated"));
+		FString metaPath = FPaths::Combine(outputDir, TEXT("HLA_Generated.meta"));
 		FString content;
 		if (!FFileHelper::LoadFileToString(content, *metaPath))
 		{
-			return TEXT("");
+			return hashMap;
 		}
 
-		//Simple parse - find "FOMHash": "..."
-		FRegexPattern pattern(TEXT("\"FOMHash\":\\s*\"([^\"]+)\""));
-		FRegexMatcher matcher(pattern, content);
-		if (matcher.FindNext())
+		//Regex pattern to matching individual hashed file entries:
+		FRegexPattern entryPattern(TEXT("\"Path\":\\s*\"([^\"]+)\",[\\s\\S]*?\"Hash\":\\s*\"([^\"]+)\""));
+		FRegexMatcher matcher(entryPattern, content);
+
+		while (matcher.FindNext())
 		{
-			return matcher.GetCaptureGroup(1);
+			FString Path = matcher.GetCaptureGroup(1);
+			FString Hash = matcher.GetCaptureGroup(2);
+			hashMap.Add(Path, Hash);
 		}
 	}
 
-	return TEXT("");
+	return hashMap;
 }
 
-bool HLACodeGenerator::CompareStoredHash(const FString& FilePathToCompareAgainst)
+bool HLACodeGenerator::CompareStoredHashes(const TArray<FFilePath>& FilePathsToCompare)
 {
-	FString newHash = HashFile(FilePathToCompareAgainst);
-	FString currentHash = ReadStoredHash();
+	TMap<FString, FString> storedHashes = ReadStoredHashes();
 
-	return (newHash == currentHash);
+	// If counts don't match, something was added or removed
+	if (storedHashes.Num() != FilePathsToCompare.Num())
+	{
+		return false;
+	}
+
+	// Check each file's hash against the stored version
+	for (const FFilePath& filePath : FilePathsToCompare)
+	{
+		FString normalizedPath = filePath.FilePath;
+		FPaths::NormalizeFilename(normalizedPath); // Ensures slashes match what you saved
+
+		const FString* foundHash = storedHashes.Find(normalizedPath);
+		if (!foundHash)
+		{
+			// File is brand new to the list
+			return false;
+		}
+
+		FString currentHash = HashFile(filePath);
+		if (currentHash != *foundHash)
+		{
+			// File content changed
+			return false;
+		}
+	}
+
+	// All files match their stored hashes
+	return true;
 }

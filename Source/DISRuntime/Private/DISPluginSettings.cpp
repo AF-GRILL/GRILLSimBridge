@@ -26,7 +26,7 @@ void UDISPluginSettings::PostEditChangeProperty(FPropertyChangedEvent& PropertyC
 		? PropertyChangedEvent.MemberProperty->GetFName()
 		: NAME_None;
 
-	if (MemberPropertyName == GET_MEMBER_NAME_CHECKED(UDISPluginSettings, FOMFilePath))
+	if (MemberPropertyName == GET_MEMBER_NAME_CHECKED(UDISPluginSettings, FOMFilePaths))
 	{
 		FilePathUpdated = true;
 	}

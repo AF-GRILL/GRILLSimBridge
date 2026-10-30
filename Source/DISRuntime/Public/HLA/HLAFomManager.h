@@ -22,11 +22,9 @@ public:
 	HLAFomManager();
 
 	/// <summary>
-	/// Clears the current HLARegistry and populates it with all data types, object, and interactions listed in the new FOM.
+	/// Clears the current HLARegistry. Keeps all data types that are predefined by the IEEE 1516-2025 HLA standard.
 	/// </summary>
-	/// <param name="FomFullFilePath">The full file path to the new FOM to load.</param>
-	/// <returns>Whether or not the new FOM XML was parsed successfully. Returns false if the registry was partially populated.</returns>
-	bool ClearAndLoadNewFomXmlIntoRegistry(const FString& FomFullFilePath);
+	void ClearAllFomTypesFromRegistry();
 	/// <summary>
 	/// Loads the provided FOM into the HLA registry. If a FOM was already loaded, any duplicate values are overridden with the new FOM's values.
 	/// </summary>
@@ -36,8 +34,8 @@ public:
 	/// <summary>
 	/// Tells the CodeGenerator to generate all HLA classes, structs, and enums using the values currently stored in the Registry.
 	/// </summary>
-	/// <param name="FomFullFilePath">The full file path to the new FOM to load.</param>
-	void GenerateFomCode(const FString& FomFullFilePath);
+	/// <param name="FomFullFilePaths">The full file paths to all of the FOMs to generate code for.</param>
+	void GenerateFomCode(const TArray<FFilePath>& FomFullFilePaths);
 
 	/// <summary>
 	/// Gets a reference to the HLA Registry.
@@ -93,6 +91,11 @@ private:
 	/// <param name="PrimitiveType">The primitive type of the given basic data. Ex: uint8, int32, float, double, etc</param>
 	/// <param name="SemanticType">The semantic type of the given basic data. Ex: bool, wchar, char, octet, etc</param>
 	void ParseBasicDataPrimitiveAndSemanticTypes(const HLABasicType& BasicDataNode, HLAPrimitiveType& PrimitiveType, HLASemantic& SemanticType);
+
+	/// <summary>
+	/// Scans through data types that rely on other data types (Ex: Enum and Simple Type Representation field) and resolves their representation type.
+	/// </summary>
+	void ResolvePendingRepresentations();
 
 	std::unique_ptr<HLACodeGenerator> CodeGenerator;
 	std::unique_ptr<HLATypeRegistry> Registry;

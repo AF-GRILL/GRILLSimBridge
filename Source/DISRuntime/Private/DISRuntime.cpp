@@ -27,7 +27,7 @@ void FDISRuntimeModule::StartupModule()
 		FString hlaBinariesDir = grillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\hla");
 		FPlatformProcess::PushDllDirectory(*hlaBinariesDir);
 
-		//Load FedProClient DLLs
+		//Load HLA DLLs
 		HlaRtiDllHandle = FPlatformProcess::GetDllHandle(TEXT("librti1516_2025vc143.dll"));
 		HlaFedDllHandle = FPlatformProcess::GetDllHandle(TEXT("libfedtime1516_2025vc143.dll"));
 		HlaShimHandle = FPlatformProcess::GetDllHandle(TEXT("HLAShim.dll"));
@@ -44,14 +44,18 @@ void FDISRuntimeModule::StartupModule()
 		StructFactory->AddToRoot();
 		StructFactory->FlushPendingRegistrations();
 
-		//TODO: Allow for multiple FOMs
-		FString fomFilePath = disSettings->FOMFilePath.FilePath;
-		if (!fomFilePath.IsEmpty())
+		if (!disSettings->FOMFilePaths.IsEmpty())
 		{
-			FomManager->ClearAndLoadNewFomXmlIntoRegistry(fomFilePath);
-			if (!HLACodeGenerator::CompareStoredHash(fomFilePath))
+			FomManager->ClearAllFomTypesFromRegistry();
+
+			for (FFilePath fomToLoad : disSettings->FOMFilePaths)
 			{
-				FomManager->GenerateFomCode(fomFilePath);
+				FomManager->LoadFomXmlIntoRegistry(fomToLoad.FilePath);
+			}
+
+			if (!HLACodeGenerator::CompareStoredHashes(disSettings->FOMFilePaths))
+			{
+				FomManager->GenerateFomCode(disSettings->FOMFilePaths);
 			}
 		}
 	}
@@ -82,7 +86,7 @@ void FDISRuntimeModule::ShutdownModule()
 
 	//Free the loaded OpenDIS6 DLL
 	FPlatformProcess::FreeDllHandle(DisDllHandle);
-	//Free the loaded HLA FedProClient DLLs
+	//Free the loaded HLA DLLs
 	FPlatformProcess::FreeDllHandle(HlaRtiDllHandle);
 	FPlatformProcess::FreeDllHandle(HlaFedDllHandle);
 	FPlatformProcess::FreeDllHandle(HlaShimHandle);

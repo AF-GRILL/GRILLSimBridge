@@ -258,6 +258,13 @@ rti1516_2025::DataElement* HLATypeEncoder::BuildEncodeElement(const HLATypeRegis
 			structInst->AssignFromValue(Result.GetMutableMemory(), &Data);
 
 			FHLAEncodedElement elem = structInst->FormEncodedElement(Result.GetMemory());
+
+			if (!elem.Root)
+			{
+				UE_LOG(LogHLATypeEncoder, Error, TEXT("Struct of name %s within the struct factory failed to build a valid FHLAEncodedElement in its FormEncodedElement function."), *Type.Name);
+				return nullptr;
+			}
+
 			rti1516_2025::DataElement* elemRootPtr = elem.Root;
 			Out.Adopt(std::move(elem));
 			return elemRootPtr;

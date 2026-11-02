@@ -320,7 +320,7 @@ bool HLAFomManager::LoadFomXmlIntoRegistry(const FString& FomFullFilePath)
 
 	bool allDataFullyParsed = false;
 
-	if (doc.load_file(*FomFullFilePath))
+	if (doc.load_file(*FomFullFilePath, pugi::parse_trim_pcdata))
 	{
 		pugi::xml_node root = doc.child("objectModel");
 
@@ -520,8 +520,9 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 	bool allDataFullyParsed = true;
 
 	//basicDataRepresentations
-	for (pugi::xml_node basicRecordNode : StartNode.child("basicDataRepresentations").children())
+	for (pugi::xml_node basicRecordNode : StartNode.child("basicDataRepresentations").children("basicData"))
 	{
+		//TODO: What about custom basic data encoding type?
 		//Perform loose validation to make sure a valid key will be added to the registry
 		FString basicTypeName = basicRecordNode.child("name").text().get();
 		if (basicTypeName.IsEmpty())
@@ -547,7 +548,7 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 	}
 
 	//simpleDataTypes
-	for (pugi::xml_node simpleRecordNode : StartNode.child("simpleDataTypes").children())
+	for (pugi::xml_node simpleRecordNode : StartNode.child("simpleDataTypes").children("simpleData"))
 	{
 		//Perform loose validation to make sure a valid key will be added to the registry
 		FString simpleTypeName = simpleRecordNode.child("name").text().get();
@@ -573,7 +574,7 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 	}
 
 	//enumeratedDataTypes
-	for (pugi::xml_node enumRecordNode : StartNode.child("enumeratedDataTypes").children())
+	for (pugi::xml_node enumRecordNode : StartNode.child("enumeratedDataTypes").children("enumeratedData"))
 	{
 		//Perform loose validation to make sure a valid key will be added to the registry
 		FString enumTypeName = enumRecordNode.child("name").text().get();
@@ -616,8 +617,10 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 	}
 
 	//arrayDataTypes
-	for (pugi::xml_node arrayRecordNode : StartNode.child("arrayDataTypes").children())
+	for (pugi::xml_node arrayRecordNode : StartNode.child("arrayDataTypes").children("arrayData"))
 	{
+		//TODO: What about custom array data encoding type?
+		//TODO: What about multidimensional arrays? Ex: [3,4] height of 3 and length of 4
 		//Perform loose validation to make sure a valid key will be added to the registry
 		FString arrayTypeName = arrayRecordNode.child("name").text().get();
 		if (arrayTypeName.IsEmpty())
@@ -637,20 +640,24 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 		newType.Name = arrayTypeName;
 		newType.DataType = arrayRecordNode.child("dataType").text().get();
 
+		//If cardinality is a positive, whole integer, treat it as a fixed array. Otherwise variable array
 		FString cardinalityText = arrayRecordNode.child("cardinality").text().get();
-		//If cardinality is a direct integer, treat it as a fixed array. Otherwise variable array
-		newType.IsVariableArray = !(cardinalityText.IsNumeric() && !cardinalityText.Contains(TEXT(".")));
+		const FRegexPattern Pattern(TEXT("^[0-9]+$"));
+		FRegexMatcher Matcher(Pattern, cardinalityText);
+		newType.IsVariableArray = Matcher.FindNext();
+		
 		if (!newType.IsVariableArray)
 		{
-			newType.FixedArrayCardinality = static_cast<uint32_t>(FCString::Atoi(*cardinalityText));
+			LexTryParseString(newType.FixedArrayCardinality, *cardinalityText);
 		}
 
 		Registry->ArrayTypes.Add(newType.Name, MakeShared<HLAArrayType>(newType));
 	}
 
 	//fixedRecordDataTypes
-	for (pugi::xml_node fixedRecordNode : StartNode.child("fixedRecordDataTypes").children())
+	for (pugi::xml_node fixedRecordNode : StartNode.child("fixedRecordDataTypes").children("fixedRecordData"))
 	{
+		//TODO: What about custom fixed data encoding type?
 		//Perform loose validation to make sure a valid key will be added to the registry
 		FString fixedTypeName = fixedRecordNode.child("name").text().get();
 		if (fixedTypeName.IsEmpty())
@@ -684,8 +691,10 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 	}
 
 	//variantRecordDataTypes
-	for (pugi::xml_node variantRecordNode : StartNode.child("variantRecordDataTypes").children())
+	for (pugi::xml_node variantRecordNode : StartNode.child("variantRecordDataTypes").children("variantRecordData"))
 	{
+		//TODO: What about custom variant data encoding type?
+		//TODO: HLAextendableVariantRecord
 		//Perform loose validation to make sure a valid key will be added to the registry
 		FString variantTypeName = variantRecordNode.child("name").text().get();
 		if (variantTypeName.IsEmpty())

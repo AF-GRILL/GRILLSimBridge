@@ -25,61 +25,57 @@ void UDISEntityManager::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 
-	UPDUProcessor* pduProcessor = InWorld.GetGameInstance()->GetSubsystem<UPDUProcessor>();
-
-	pduProcessor->OnEntityStatePDUProcessed.AddDynamic(this, &UDISEntityManager::HandleEntityStatePDU);
-	pduProcessor->OnEntityStateUpdatePDUProcessed.AddDynamic(this, &UDISEntityManager::HandleEntityStateUpdatePDU);
-	pduProcessor->OnFirePDUProcessed.AddDynamic(this, &UDISEntityManager::HandleFirePDU);
-	pduProcessor->OnDetonationPDUProcessed.AddDynamic(this, &UDISEntityManager::HandleDetonationPDU);
-	pduProcessor->OnRemoveEntityPDUProcessed.AddDynamic(this, &UDISEntityManager::HandleRemoveEntityPDU);
-	pduProcessor->OnStopFreezePDUProcessed.AddDynamic(this, &UDISEntityManager::HandleStopFreezePDU);
-	pduProcessor->OnStartResumePDUProcessed.AddDynamic(this, &UDISEntityManager::HandleStartResumePDU);
-	pduProcessor->OnElectromagneticEmissionsPDUProcessed.AddDynamic(this, &UDISEntityManager::HandleElectromagneticEmissionsPDU);
-	pduProcessor->OnDesignatorPDUProcessed.AddDynamic(this, &UDISEntityManager::HandleDesignatorPDU);
-	pduProcessor->OnSignalPDUProcessed.AddDynamic(this, &UDISEntityManager::HandleSignalPDU);
-
 	GeoReferencingSystem = AGeoReferencingSystem::GetGeoReferencingSystem(Cast<UObject>(&InWorld));
-
-	ADistributedGameManager* DistributedGameManager = ADistributedGameManager::GetDistributedGameManager(Cast<UObject>(&InWorld));
-	if (DistributedGameManager)
-	{
-		DistributedGameManager->OnDISSettingsUpdated.AddDynamic(this, &UDISEntityManager::HandleDISSettingsUpdated);
-
-		ExerciseID = DistributedGameManager->GetExerciseID();
-		SiteID = DistributedGameManager->GetSiteID();
-		ApplicationID = DistributedGameManager->GetApplicationID();
-
-		if (DistributedGameManager->DISClassEnum)
-		{
-			Setup(DistributedGameManager->DISClassEnum->DISClassEnumArray);
-		}
-		else
-		{
-			UE_LOG(LogDISEntityManager, Error, TEXT("No DIS Class Enum Mapping has been set within the Distributed Game Manager actor!"));
-		}
-	}
-	else
-	{
-		UE_LOG(LogDISEntityManager, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
-	}
 }
 
 void UDISEntityManager::OnWorldEndPlay(UWorld& InWorld)
 {
 	Super::OnWorldEndPlay(InWorld);
 
-	UPDUProcessor* pduProcessor = InWorld.GetGameInstance()->GetSubsystem<UPDUProcessor>();
+	UnbindAllPduProcessorEvents();
+}
 
-	pduProcessor->OnEntityStatePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleEntityStatePDU);
-	pduProcessor->OnEntityStateUpdatePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleEntityStateUpdatePDU);
-	pduProcessor->OnFirePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleFirePDU);
-	pduProcessor->OnDetonationPDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleDetonationPDU);
-	pduProcessor->OnRemoveEntityPDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleRemoveEntityPDU);
-	pduProcessor->OnStopFreezePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleStopFreezePDU);
-	pduProcessor->OnStartResumePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleStartResumePDU);
-	pduProcessor->OnElectromagneticEmissionsPDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleElectromagneticEmissionsPDU);
-	pduProcessor->OnDesignatorPDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleDesignatorPDU);
-	pduProcessor->OnSignalPDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleSignalPDU);
+void UDISEntityManager::HandleDISEnabledUpdate(ADistributedGameManager* DistributedGameManager)
+{
+	if (DistributedGameManager)
+	{
+		if (DistributedGameManager->DISEnabled)
+		{
+			BindAllPduProcessorEvents();
+
+			DistributedGameManager->OnDISSettingsUpdated.AddDynamic(this, &UDISEntityManager::HandleDISSettingsUpdated);
+
+			ExerciseID = DistributedGameManager->GetExerciseID();
+			SiteID = DistributedGameManager->GetSiteID();
+			ApplicationID = DistributedGameManager->GetApplicationID();
+
+			if (DistributedGameManager->DISEnumerationMappings)
+			{
+				Setup(DistributedGameManager->DISEnumerationMappings->DISClassEnumArray);
+			}
+			else
+			{
+				UE_LOG(LogDISEntityManager, Error, TEXT("No DIS Enumeration Mapping has been set within the Distributed Game Manager actor!"));
+			}
+		}
+		else
+		{
+			UnbindAllPduProcessorEvents();
+
+			DistributedGameManager->OnDISSettingsUpdated.RemoveDynamic(this, &UDISEntityManager::HandleDISSettingsUpdated);
+
+			WildcardMappings.Empty();
+			DISClassMappings.Empty();
+
+			TArray<AActor*> actorsToRemove;
+			DISActorMappings.GenerateValueArray(actorsToRemove);
+			for (auto* entry : actorsToRemove)
+			{
+				entry->Destroy();
+			}
+			DISActorMappings.Empty();
+		}
+	}
 }
 
 void UDISEntityManager::Setup(TArray<FDISClassEnumStruct> DISClassEnumArray)
@@ -125,6 +121,38 @@ void UDISEntityManager::HandleDISSettingsUpdated(int32 NewExerciseID, int32 NewS
 	ExerciseID = NewExerciseID;
 	SiteID = NewSiteID;
 	ApplicationID = NewApplicationID;
+}
+
+void UDISEntityManager::BindAllPduProcessorEvents()
+{
+	UPDUProcessor* pduProcessor = GetWorld()->GetGameInstance()->GetSubsystem<UPDUProcessor>();
+
+	pduProcessor->OnEntityStatePDUProcessed.AddDynamic(this, &UDISEntityManager::HandleEntityStatePDU);
+	pduProcessor->OnEntityStateUpdatePDUProcessed.AddDynamic(this, &UDISEntityManager::HandleEntityStateUpdatePDU);
+	pduProcessor->OnFirePDUProcessed.AddDynamic(this, &UDISEntityManager::HandleFirePDU);
+	pduProcessor->OnDetonationPDUProcessed.AddDynamic(this, &UDISEntityManager::HandleDetonationPDU);
+	pduProcessor->OnRemoveEntityPDUProcessed.AddDynamic(this, &UDISEntityManager::HandleRemoveEntityPDU);
+	pduProcessor->OnStopFreezePDUProcessed.AddDynamic(this, &UDISEntityManager::HandleStopFreezePDU);
+	pduProcessor->OnStartResumePDUProcessed.AddDynamic(this, &UDISEntityManager::HandleStartResumePDU);
+	pduProcessor->OnElectromagneticEmissionsPDUProcessed.AddDynamic(this, &UDISEntityManager::HandleElectromagneticEmissionsPDU);
+	pduProcessor->OnDesignatorPDUProcessed.AddDynamic(this, &UDISEntityManager::HandleDesignatorPDU);
+	pduProcessor->OnSignalPDUProcessed.AddDynamic(this, &UDISEntityManager::HandleSignalPDU);
+}
+
+void UDISEntityManager::UnbindAllPduProcessorEvents()
+{
+	UPDUProcessor* pduProcessor = GetWorld()->GetGameInstance()->GetSubsystem<UPDUProcessor>();
+
+	pduProcessor->OnEntityStatePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleEntityStatePDU);
+	pduProcessor->OnEntityStateUpdatePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleEntityStateUpdatePDU);
+	pduProcessor->OnFirePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleFirePDU);
+	pduProcessor->OnDetonationPDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleDetonationPDU);
+	pduProcessor->OnRemoveEntityPDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleRemoveEntityPDU);
+	pduProcessor->OnStopFreezePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleStopFreezePDU);
+	pduProcessor->OnStartResumePDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleStartResumePDU);
+	pduProcessor->OnElectromagneticEmissionsPDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleElectromagneticEmissionsPDU);
+	pduProcessor->OnDesignatorPDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleDesignatorPDU);
+	pduProcessor->OnSignalPDUProcessed.RemoveDynamic(this, &UDISEntityManager::HandleSignalPDU);
 }
 
 void UDISEntityManager::Tick(float DeltaTime)

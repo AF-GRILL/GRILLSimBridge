@@ -10,7 +10,7 @@
 
 DEFINE_LOG_CATEGORY(LogDistributedGameManager);
 
-ADistributedGameManager::ADistributedGameManager() 
+ADistributedGameManager::ADistributedGameManager()
 {
 	PrimaryActorTick.bCanEverTick = true;
 }
@@ -46,43 +46,24 @@ void ADistributedGameManager::BeginPlay()
 {
 	Super::BeginPlay();
 
-	UUDPSubsystem* udpProcessor = GetGameInstance()->GetSubsystem<UUDPSubsystem>();
-
-	//Auto connect sockets if needed
-	if (AutoConnectReceiveAddresses) 
-	{
-		for (const FReceiveSocketInfo& socket : ReceiveSocketsToSetup)
-		{
-			int SocketID;
-			udpProcessor->OpenReceiveSocket(socket.SocketSettings, SocketID, socket.IpAddress, socket.Port);
-		}
-	}
-	if (AutoConnectSendAddresses)
-	{
-		for (const FSendSocketInfo& socket : SendSocketsToSetup)
-		{
-			int SocketID;
-			udpProcessor->OpenSendSocket(socket.SocketSettings, SocketID, socket.IpAddress, socket.Port);
-		}
-	}
-
 	DisEntityManager = GetWorld()->GetSubsystem<UDISEntityManager>();
 	HlaRtiSubsystem = GetGameInstance()->GetSubsystem<UHLARTISubsystem>();
 	HlaFederateSubsystem = GetWorld()->GetSubsystem<UHLAFederateSubsystem>();
-
-	if (AutoConnectRTI)
-	{
-		HlaRtiSubsystem->OnFederationExecutionUpdated.AddDynamic(this, &ADistributedGameManager::HandleFederationExecutionUpdated);
-		HlaRtiSubsystem->ConnectRtiAndJoinFederationExecution(RtiConfiguration, FederationExecution);
-	}
 }
 
 void ADistributedGameManager::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	DisEntityManager->Tick(DeltaTime);
-	HlaFederateSubsystem->Tick(DeltaTime);
+	if (DISEnabled)
+	{
+		DisEntityManager->Tick(DeltaTime);
+	}
+
+	if (HLAEnabled)
+	{
+		HlaFederateSubsystem->Tick(DeltaTime);
+	}
 }
 
 void ADistributedGameManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -134,4 +115,63 @@ void ADistributedGameManager::SetApplicationID(int32 NewApplicationID)
 {
 	ApplicationID = NewApplicationID;
 	OnDISSettingsUpdated.Broadcast(ExerciseID, SiteID, ApplicationID);
+}
+
+void ADistributedGameManager::UpdateDISEnabled(bool IsEnabled)
+{
+	UUDPSubsystem* udpProcessor = GetGameInstance()->GetSubsystem<UUDPSubsystem>();
+
+	if (!DISEnabled && IsEnabled)
+	{
+		//Auto connect sockets if needed
+		if (AutoConnectReceiveAddresses)
+		{
+			for (const FReceiveSocketInfo& socket : ReceiveSocketsToSetup)
+			{
+				if (!udpProcessor->CheckReceiveSocketConnected(socket.IpAddress, socket.Port))
+				{
+					int SocketID;
+					udpProcessor->OpenReceiveSocket(socket.SocketSettings, SocketID, socket.IpAddress, socket.Port);
+				}
+			}
+		}
+		if (AutoConnectSendAddresses)
+		{
+			for (const FSendSocketInfo& socket : SendSocketsToSetup)
+			{
+				if (!udpProcessor->CheckSendSocketConnected(socket.IpAddress, socket.Port))
+				{
+					int SocketID;
+					udpProcessor->OpenSendSocket(socket.SocketSettings, SocketID, socket.IpAddress, socket.Port);
+				}
+			}
+		}
+
+		DISEnabled = true;
+		DisEntityManager->HandleDISEnabledUpdate(this);
+	}
+	else if (DISEnabled && !IsEnabled)
+	{
+		DISEnabled = false;
+		DisEntityManager->HandleDISEnabledUpdate(this);
+	}
+
+}
+
+void ADistributedGameManager::UpdateHLAEnabled(bool IsEnabled)
+{
+	if (!HLAEnabled && IsEnabled)
+	{
+		if (AutoConnectRTI)
+		{
+			HlaRtiSubsystem->OnFederationExecutionUpdated.AddDynamic(this, &ADistributedGameManager::HandleFederationExecutionUpdated);
+			HlaRtiSubsystem->ConnectRtiAndJoinFederationExecution(RtiConfiguration, FederationExecution);
+		}
+	}
+	else if (HLAEnabled)
+	{
+		HlaRtiSubsystem->DisconnectRTI();
+	}
+
+	HLAEnabled = IsEnabled;
 }

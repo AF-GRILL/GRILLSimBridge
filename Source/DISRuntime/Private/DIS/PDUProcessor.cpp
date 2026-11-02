@@ -58,7 +58,7 @@ void UPDUProcessor::ProcessDISPacket(const TArray<uint8>& InData)
 
 			return;
 		}
-		catch ([[maybe_unused]] const std::out_of_range& ex)
+		catch (const std::out_of_range&)
 		{
 			UE_LOG(LogPDUProcessor, Error, TEXT("Received Entity State PDU packet with an invalid length! Ignoring the PDU."));
 			return;
@@ -78,7 +78,7 @@ void UPDUProcessor::ProcessDISPacket(const TArray<uint8>& InData)
 
 			return;
 		}
-		catch ([[maybe_unused]] const std::out_of_range& ex)
+		catch (const std::out_of_range&)
 		{
 			UE_LOG(LogPDUProcessor, Error, TEXT("Received Fire PDU packet with an invalid length! Ignoring the PDU."));
 			return;
@@ -98,7 +98,7 @@ void UPDUProcessor::ProcessDISPacket(const TArray<uint8>& InData)
 
 			return;
 		}
-		catch ([[maybe_unused]] const std::out_of_range& ex)
+		catch (const std::out_of_range&)
 		{
 			UE_LOG(LogPDUProcessor, Error, TEXT("Received Detonation PDU packet with an invalid length! Ignoring the PDU."));
 			return;
@@ -118,7 +118,7 @@ void UPDUProcessor::ProcessDISPacket(const TArray<uint8>& InData)
 
 			return;
 		}
-		catch ([[maybe_unused]] const std::out_of_range& ex)
+		catch (const std::out_of_range&)
 		{
 			UE_LOG(LogPDUProcessor, Error, TEXT("Received Remove Entity PDU packet with an invalid length! Ignoring the PDU."));
 			return;
@@ -138,7 +138,7 @@ void UPDUProcessor::ProcessDISPacket(const TArray<uint8>& InData)
 
 			return;
 		}
-		catch ([[maybe_unused]] const std::out_of_range& ex)
+		catch (const std::out_of_range&)
 		{
 			UE_LOG(LogPDUProcessor, Error, TEXT("Received Start Resume PDU packet with an invalid length! Ignoring the PDU."));
 			return;
@@ -158,7 +158,7 @@ void UPDUProcessor::ProcessDISPacket(const TArray<uint8>& InData)
 
 			return;
 		}
-		catch ([[maybe_unused]] const std::out_of_range& ex)
+		catch (const std::out_of_range&)
 		{
 			UE_LOG(LogPDUProcessor, Error, TEXT("Received Stop Freeze PDU packet with an invalid length! Ignoring the PDU."));
 			return;
@@ -178,7 +178,7 @@ void UPDUProcessor::ProcessDISPacket(const TArray<uint8>& InData)
 
 			return;
 		}
-		catch ([[maybe_unused]] const std::out_of_range& ex)
+		catch (const std::out_of_range&)
 		{
 			UE_LOG(LogPDUProcessor, Error, TEXT("Received Entity State Update PDU packet with an invalid length! Ignoring the PDU."));
 			return;
@@ -198,7 +198,7 @@ void UPDUProcessor::ProcessDISPacket(const TArray<uint8>& InData)
 
 			return;
 		}
-		catch ([[maybe_unused]] const std::out_of_range& ex)
+		catch (const std::out_of_range&)
 		{
 			UE_LOG(LogPDUProcessor, Error, TEXT("Received Electromagnetic Emission PDU packet with an invalid length! Ignoring the PDU."));
 			return;
@@ -218,7 +218,7 @@ void UPDUProcessor::ProcessDISPacket(const TArray<uint8>& InData)
 
 			return;
 		}
-		catch ([[maybe_unused]] const std::out_of_range& ex)
+		catch (const std::out_of_range&)
 		{
 			UE_LOG(LogPDUProcessor, Error, TEXT("Received Designator PDU packet with an invalid length! Ignoring the PDU."));
 			return;
@@ -238,7 +238,7 @@ void UPDUProcessor::ProcessDISPacket(const TArray<uint8>& InData)
 
 			return;
 		}
-		catch ([[maybe_unused]] const std::out_of_range& ex)
+		catch (const std::out_of_range&)
 		{
 			UE_LOG(LogPDUProcessor, Error, TEXT("Received Signal PDU packet with an invalid length! Ignoring the PDU."));
 			return;

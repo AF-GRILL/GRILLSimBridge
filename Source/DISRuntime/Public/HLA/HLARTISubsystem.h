@@ -67,23 +67,62 @@ public:
 	void HandleRtiConnectionLostCallback();
 	void HandleFederateResignedCallback();
 
+	/// <summary>
+	/// Attempts to disconnect from the RTI if one is connected to.
+	/// </summary>
+	/// <returns>Whether or not the RTI was successfully disconnected from.</returns>
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
-	void DisconnectRTI();
+	bool DisconnectRTI();
 
+	/// <summary>
+	/// Creates a federation execution with the given configuration info.
+	/// </summary>
+	/// <param name="FederationName">The name of the federation execution.</param>
+	/// <param name="FomModules">The file paths to the FOMs that the federation execution will use. File paths should be relative to the machine the RTI is running on.</param>
+	/// <param name="LogicalTimeImplementationName">The name of the logical time implementation.</param>
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
 	void CreateFederationExecution(FString FederationName, TArray<FString> FomModules, FString LogicalTimeImplementationName);
+	/// <summary>
+	/// Creates a federation execution with the given configuration info. Attempts to join it after creating it. Only one federation execution may be joined at a time.
+	/// </summary>
+	/// <param name="FedExecution">The configuration info for the federation execution to create and join.</param>
+	/// <param name="LogicalTimeImplementationName">The name of the logical time implementation.</param>
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
 	void CreateAndJoinFederationExecution(FFederationExecution FedExecution, FString LogicalTimeImplementationName = "");
+	/// <summary>
+	/// Creates a federation execution with the given configuration info.
+	/// </summary>
+	/// <param name="FederationName">The name of the federation execution.</param>
+	/// <param name="FomModules">The file paths to the FOMs that the federation execution will use. File paths should be relative to the machine the RTI is running on.</param>
+	/// <param name="MimModule">Path to custom MOM Initialization Module XML.</param>
+	/// <param name="LogicalTimeImplementationName">The name of the logical time implementation.</param>
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
 	void CreateFederationExecutionWithMIM(FString FederationName, TArray<FString> FomModules, FString MimModule, FString LogicalTimeImplementationName = "");
+	/// <summary>
+	/// Creates a federation execution with the given configuration info. Attempts to join it after creating it. Only one federation execution may be joined at a time.
+	/// </summary>
+	/// <param name="FedExecution">The configuration info for the federation execution to create and join.</param>
+	/// <param name="MimModule">Path to custom MOM Initialization Module XML.</param>
+	/// <param name="LogicalTimeImplementationName">The name of the logical time implementation.</param>
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
 	void CreateAndJoinFederationExecutionWithMIM(FFederationExecution FedExecution, FString MimModule, FString LogicalTimeImplementationName = "");
+	/// <summary>
+	/// Destroys the federation execution with the given name.
+	/// </summary>
+	/// <param name="FederationName">The name of the federation execution to destroy.</param>
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
 	void DestroyFederationExecution(FString FederationName);
 	void ListFederationExecutions();
 	void ListFederationExecutionMembers(FString FederationName);
+	/// <summary>
+	/// Attempts to join a federation execution with the given configuration info. Only one federation execution may be joined at a time.
+	/// </summary>
+	/// <param name="FedExecution">The configuration info for the federation execution to create and join.</param>
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
 	void JoinFederationExecution(FFederationExecution FedExecution);
+	/// <summary>
+	/// Resigns from the currently joined federation execution.
+	/// </summary>
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
 	void ResignFederationExecution();
 	void ResignFederationExecution(rti1516_2025::ResignAction EResignAction);

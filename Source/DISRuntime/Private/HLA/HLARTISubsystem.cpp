@@ -223,7 +223,7 @@ void UHLARTISubsystem::ClearAllMaps()
 	PublishedDirectedInteractionsSet.Empty();
 }
 
-void UHLARTISubsystem::DisconnectRTI()
+bool UHLARTISubsystem::DisconnectRTI()
 {
 	if (IsRTIValidAndConnected())
 	{
@@ -237,16 +237,16 @@ void UHLARTISubsystem::DisconnectRTI()
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Failed to disconnect from RTI due to %s!"), result.errorMessage);
-			return;
+			return false;
 		}
 
 		RtiConnected = false;
 		OnRtiConnectionUpdated.Broadcast(RtiConnected);
+
+		return true;
 	}
-	else
-	{
-		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created or RTI was not connected to anything. Disconnect RTI failed!"));
-	}
+
+	return false;
 }
 
 void UHLARTISubsystem::CreateFederationExecution(FString FederationName, TArray<FString> FomModules, FString LogicalTimeImplementationName)

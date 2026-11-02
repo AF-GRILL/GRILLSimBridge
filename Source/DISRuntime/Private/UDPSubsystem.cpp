@@ -345,3 +345,43 @@ bool UUDPSubsystem::AnyConnectedSockets()
 
 	return (anyReceiveSocketsOpened || anySendSocketsOpened);
 }
+
+bool UUDPSubsystem::CheckSendSocketConnected(const FString& IpToCheck, const int32 PortToCheck)
+{
+	FIPv4Address addr;
+	FIPv4Address::Parse(IpToCheck, addr);
+	FIPv4Endpoint compareEndpoint(addr, PortToCheck);
+
+	for (auto socket : AllSendSockets)
+	{
+		TSharedRef<FInternetAddr> sendAddress = SocketSubsystem->CreateInternetAddr();
+		socket.Value->GetPeerAddress(*sendAddress);
+
+		if (FIPv4Endpoint(sendAddress) == compareEndpoint)
+		{
+			return true;
+		}
+	}
+	
+	return false;
+}
+
+bool UUDPSubsystem::CheckReceiveSocketConnected(const FString& IpToCheck, const int32 PortToCheck)
+{
+	FIPv4Address addr;
+	FIPv4Address::Parse(IpToCheck, addr);
+	FIPv4Endpoint compareEndpoint(addr, PortToCheck);
+
+	for (auto socket : AllReceiveSockets)
+	{
+		TSharedRef<FInternetAddr> receiveAddress = SocketSubsystem->CreateInternetAddr();
+		socket.Value.ReceiveSocket->GetAddress(*receiveAddress);
+
+		if (FIPv4Endpoint(receiveAddress) == compareEndpoint)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}

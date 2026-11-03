@@ -522,7 +522,6 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 	//basicDataRepresentations
 	for (pugi::xml_node basicRecordNode : StartNode.child("basicDataRepresentations").children("basicData"))
 	{
-		//TODO: What about custom basic data encoding type?
 		//Perform loose validation to make sure a valid key will be added to the registry
 		FString basicTypeName = basicRecordNode.child("name").text().get();
 		if (basicTypeName.IsEmpty())
@@ -542,6 +541,7 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 		newType.Name = basicTypeName;
 		newType.BitSize = basicRecordNode.child("size").text().as_int();
 		newType.BigEndian = FString(basicRecordNode.child("endian").text().get()) == "Big";
+		newType.Encoding = basicRecordNode.child("encoding").text().get();
 		ParseBasicDataPrimitiveAndSemanticTypes(newType, newType.PrimitiveType, newType.Semantic);
 
 		Registry->BasicTypes.Add(newType.Name, MakeShared<HLABasicType>(newType));
@@ -619,8 +619,6 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 	//arrayDataTypes
 	for (pugi::xml_node arrayRecordNode : StartNode.child("arrayDataTypes").children("arrayData"))
 	{
-		//TODO: What about custom array data encoding type?
-		//TODO: What about multidimensional arrays? Ex: [3,4] height of 3 and length of 4
 		//Perform loose validation to make sure a valid key will be added to the registry
 		FString arrayTypeName = arrayRecordNode.child("name").text().get();
 		if (arrayTypeName.IsEmpty())
@@ -639,12 +637,14 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 		HLAArrayType newType;
 		newType.Name = arrayTypeName;
 		newType.DataType = arrayRecordNode.child("dataType").text().get();
+		//Store encoding class. CodeGenerator will still default to HLAfixedArray or HLAvariableArray as the class.
+		newType.Encoding = arrayRecordNode.child("encoding").text().get();
 
 		//If cardinality is a positive, whole integer, treat it as a fixed array. Otherwise variable array
 		FString cardinalityText = arrayRecordNode.child("cardinality").text().get();
 		const FRegexPattern Pattern(TEXT("^[0-9]+$"));
 		FRegexMatcher Matcher(Pattern, cardinalityText);
-		newType.IsVariableArray = Matcher.FindNext();
+		newType.IsVariableArray = !Matcher.FindNext();
 		
 		if (!newType.IsVariableArray)
 		{
@@ -657,7 +657,6 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 	//fixedRecordDataTypes
 	for (pugi::xml_node fixedRecordNode : StartNode.child("fixedRecordDataTypes").children("fixedRecordData"))
 	{
-		//TODO: What about custom fixed data encoding type?
 		//Perform loose validation to make sure a valid key will be added to the registry
 		FString fixedTypeName = fixedRecordNode.child("name").text().get();
 		if (fixedTypeName.IsEmpty())
@@ -675,6 +674,8 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 
 		HLAFixedType newType;
 		newType.Name = fixedTypeName;
+		//Store encoding class. CodeGenerator will still default to HLAfixedRecord as the class.
+		newType.Encoding = fixedRecordNode.child("encoding").text().get();
 
 		//Parse all fields
 		for (pugi::xml_node fieldNode : fixedRecordNode.children("field"))
@@ -693,8 +694,6 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 	//variantRecordDataTypes
 	for (pugi::xml_node variantRecordNode : StartNode.child("variantRecordDataTypes").children("variantRecordData"))
 	{
-		//TODO: What about custom variant data encoding type?
-		//TODO: HLAextendableVariantRecord
 		//Perform loose validation to make sure a valid key will be added to the registry
 		FString variantTypeName = variantRecordNode.child("name").text().get();
 		if (variantTypeName.IsEmpty())
@@ -714,6 +713,9 @@ bool HLAFomManager::ParseFomDataTypes(const pugi::xml_node& StartNode)
 		newType.Name = variantTypeName;
 		newType.DiscriminantName = variantRecordNode.child("discriminant").text().get();
 		newType.DiscriminantDataType = variantRecordNode.child("dataType").text().get();
+		//Store encoding class. CodeGenerator will still default to HLAvariantRecord or HLAextendableVariantRecord as the class.
+		newType.Encoding = variantRecordNode.child("encoding").text().get();
+		newType.IsExtendable = newType.Encoding.Contains("extendable");
 
 		//Parse all alternatives
 		for (pugi::xml_node alternativeNode : variantRecordNode.children("alternative"))

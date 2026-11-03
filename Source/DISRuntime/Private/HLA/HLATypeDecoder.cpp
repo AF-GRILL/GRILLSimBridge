@@ -10,6 +10,7 @@
 #include <RTI/encoding/HLAvariableArray.h>
 #include <RTI/encoding/HLAfixedRecord.h>
 #include <RTI/encoding/HLAvariantRecord.h>
+#include <RTI/encoding/HLAextendableVariantRecord.h>
 #include <stdexcept>
 
 DEFINE_LOG_CATEGORY(LogHLATypeDecoder);
@@ -115,7 +116,10 @@ rti1516_2025::DataElement* HLATypeDecoder::BuildDecodeElement(const HLATypeRegis
 			const HLAEnumType& derefDiscrimEnum = **discrimEnum;
 			if (rti1516_2025::DataElement* discrimPrototype = BuildDecodeElement(Registry, derefDiscrimEnum, Out))
 			{
-				auto* variantRecord = Out.Make<rti1516_2025::HLAvariantRecord>(*discrimPrototype);
+				//std::variant record to handle HLAvariantRecord and HLAextendableVariantRecord as both have the same function names
+				std::variant<rti1516_2025::HLAvariantRecord*, rti1516_2025::HLAextendableVariantRecord*> variantRecord = (variantType.IsExtendable)
+					? std::variant<rti1516_2025::HLAvariantRecord*, rti1516_2025::HLAextendableVariantRecord*>(Out.Make<rti1516_2025::HLAextendableVariantRecord>(*discrimPrototype))
+					: std::variant<rti1516_2025::HLAvariantRecord*, rti1516_2025::HLAextendableVariantRecord*>(Out.Make<rti1516_2025::HLAvariantRecord>(*discrimPrototype));
 
 				//Iterate over all alternatives, get their data type and append to fixed type
 				for (auto& altEntry : variantType.EnumToAlternatives)
@@ -126,7 +130,7 @@ rti1516_2025::DataElement* HLATypeDecoder::BuildDecodeElement(const HLATypeRegis
 					{
 						if (const int* enumValue = derefDiscrimEnum.EnumNameToValue.Find(altEntry.Key))
 						{
-							//If discriminat enum type was predefined, use its CreateDataElementFromValue
+							//If discriminant enum type was predefined, use its CreateDataElementFromValue
 							std::unique_ptr<rti1516_2025::DataElement> elem;
 							if (derefDiscrimEnum.CreateDataElementFromValue)
 							{
@@ -144,7 +148,10 @@ rti1516_2025::DataElement* HLATypeDecoder::BuildDecodeElement(const HLATypeRegis
 							}
 
 							rti1516_2025::DataElement* elemPtr = Out.Adopt(std::move(elem));
-							variantRecord->setVariantPointer(*elemPtr, altElem);
+							std::visit([elemPtr, altElem](auto* ptr)
+								{
+									ptr->setVariantPointer(*elemPtr, altElem);
+								}, variantRecord);
 						}
 						else
 						{
@@ -158,7 +165,10 @@ rti1516_2025::DataElement* HLATypeDecoder::BuildDecodeElement(const HLATypeRegis
 						return nullptr;
 					}
 				}
-				return variantRecord;
+				return std::visit([](auto* ptr) -> rti1516_2025::DataElement*
+					{
+						return ptr;
+					}, variantRecord);
 			}
 			else
 			{
@@ -352,46 +362,55 @@ UHLAValue* HLATypeDecoder::ExtractUHLAValue(const HLATypeRegistry& Registry, con
 	{
 		UHLAValue* result = NewObject<UHLAValue>();
 		const HLAVariantType& variantType = static_cast<const HLAVariantType&>(Type);
-		const auto& variantRecord = static_cast<const rti1516_2025::HLAvariantRecord&>(Element);
 
-		//Only decode the assigned discriminant alternative
-		if (const auto* discrimEnum = Registry.EnumTypes.Find(variantType.DiscriminantDataType); discrimEnum && *discrimEnum)
-		{
-			const HLAEnumType& derefDiscrimEnum = **discrimEnum;
+		//std::variant record to handle HLAvariantRecord and HLAextendableVariantRecord as both have the same function names
+		std::variant<const rti1516_2025::HLAvariantRecord*, const rti1516_2025::HLAextendableVariantRecord*> variantRecordPtr = (variantType.IsExtendable)
+			? std::variant<const rti1516_2025::HLAvariantRecord*, const rti1516_2025::HLAextendableVariantRecord*>(&static_cast<const rti1516_2025::HLAextendableVariantRecord&>(Element))
+			: std::variant<const rti1516_2025::HLAvariantRecord*, const rti1516_2025::HLAextendableVariantRecord*>(&static_cast<const rti1516_2025::HLAvariantRecord&>(Element));
 
-			//If the disriminant enum type was predefined, use its ExtractValueFromDataElement
-			if (derefDiscrimEnum.ExtractValueFromDataElement)
+		std::visit([&](const auto* recordPtr)
 			{
-				result->SetFromDataElementValue(derefDiscrimEnum.ExtractValueFromDataElement(variantRecord.getDiscriminant()));
-			}
-			//Check if its representation was predefined and use its ExtractValueFromDataElement
-			else if (derefDiscrimEnum.Representation.ExtractValueFromDataElement)
-			{
-				result->SetFromDataElementValue(derefDiscrimEnum.Representation.ExtractValueFromDataElement(variantRecord.getDiscriminant()));
-			}
-			else
-			{
-				//Otherwise it's a custom data type
-				const auto* customData = static_cast<const CustomDataElementExtension*>(&variantRecord.getDiscriminant());
+				const auto& variantRecord = *recordPtr;
 
-				HLADataElementValue dataElementValue = (derefDiscrimEnum.Representation.IsSigned()) ? customData->getAsInt64() : customData->getAsUInt64();
-				result->SetFromDataElementValue(dataElementValue);
-			}
-
-			if (const FString* enumName = derefDiscrimEnum.EnumEntries.Find(result->AsInt64()))
-			{
-				if (const HLAVariantAlternative* alt = variantType.EnumToAlternatives.Find(*enumName))
+				//Only decode the assigned discriminant alternative
+				if (const auto* discrimEnum = Registry.EnumTypes.Find(variantType.DiscriminantDataType); discrimEnum && *discrimEnum)
 				{
-					//Add the variant alternative to the UHLAValue's struct map
-					const HLABaseType& altType = Registry.FindDataType(alt->DataType);
-					result->StructFields.Add(alt->Name, ExtractUHLAValue(Registry, altType, variantRecord.getVariant()));
+					const HLAEnumType& derefDiscrimEnum = **discrimEnum;
+
+					//If the discriminant enum type was predefined, use its ExtractValueFromDataElement
+					if (derefDiscrimEnum.ExtractValueFromDataElement)
+					{
+						result->SetFromDataElementValue(derefDiscrimEnum.ExtractValueFromDataElement(variantRecord.getDiscriminant()));
+					}
+					//Check if its representation was predefined and use its ExtractValueFromDataElement
+					else if (derefDiscrimEnum.Representation.ExtractValueFromDataElement)
+					{
+						result->SetFromDataElementValue(derefDiscrimEnum.Representation.ExtractValueFromDataElement(variantRecord.getDiscriminant()));
+					}
+					else
+					{
+						//Otherwise it's a custom data type
+						const auto* customData = static_cast<const CustomDataElementExtension*>(&variantRecord.getDiscriminant());
+
+						HLADataElementValue dataElementValue = (derefDiscrimEnum.Representation.IsSigned()) ? customData->getAsInt64() : customData->getAsUInt64();
+						result->SetFromDataElementValue(dataElementValue);
+					}
+
+					if (const FString* enumName = derefDiscrimEnum.EnumEntries.Find(result->AsInt64()))
+					{
+						if (const HLAVariantAlternative* alt = variantType.EnumToAlternatives.Find(*enumName))
+						{
+							//Add the variant alternative to the UHLAValue's struct map
+							const HLABaseType& altType = Registry.FindDataType(alt->DataType);
+							result->StructFields.Add(alt->Name, ExtractUHLAValue(Registry, altType, variantRecord.getVariant()));
+						}
+					}
 				}
-			}
-		}
-		else
-		{
-			UE_LOG(LogHLATypeDecoder, Error, TEXT("Failed to find enum type %s for variant %s's discriminant type enum."), *variantType.DiscriminantDataType, *variantType.Name);
-		}
+				else
+				{
+					UE_LOG(LogHLATypeDecoder, Error, TEXT("Failed to find enum type %s for variant %s's discriminant type enum."), *variantType.DiscriminantDataType, *variantType.Name);
+				}
+			}, variantRecordPtr);
 
 		return result;
 	}

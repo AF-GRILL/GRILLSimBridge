@@ -112,6 +112,7 @@ struct HLABasicType : HLABaseType
 	bool BigEndian;
 	HLAPrimitiveType PrimitiveType;
 	HLASemantic Semantic;
+	FString Encoding;
 
 	HLABasicType() : HLABaseType(HLATypeKind::BASIC) {}
 
@@ -149,6 +150,7 @@ struct HLAArrayType : HLABaseType
 	FString DataType; //Name of another HLA Data Type
 	bool IsVariableArray;
 	uint32_t FixedArrayCardinality;
+	FString Encoding;
 
 	HLAArrayType() : HLABaseType(HLATypeKind::ARRAY) {}
 };
@@ -156,6 +158,7 @@ struct HLAArrayType : HLABaseType
 struct HLAFixedType : HLABaseType
 {
 	TArray<HLAFixedField> Fields;
+	FString Encoding;
 
 	HLAFixedType() : HLABaseType(HLATypeKind::FIXED_RECORD) {}
 };
@@ -166,6 +169,8 @@ struct HLAVariantType : HLABaseType
 	FString DiscriminantDataType; //Name of another HLA Data Type
 	TArray<HLAVariantAlternative> Alternatives;
 	TMap<FString, HLAVariantAlternative> EnumToAlternatives;
+	bool IsExtendable;
+	FString Encoding;
 
 	HLAVariantType() : HLABaseType(HLATypeKind::VARIANT_RECORD) {}
 };

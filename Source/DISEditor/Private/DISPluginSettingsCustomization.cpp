@@ -54,6 +54,14 @@ void FDISPluginSettingsCustomization::CustomizeDetails(IDetailLayoutBuilder& Det
 
 											fomManager.GenerateFomCode(disSettings->FOMFilePaths);
 										}
+										else
+										{
+											FMessageDialog::Open(
+												EAppMsgType::Ok,
+												FText::FromString(TEXT("Nothing generated. Given FOM(s) match those used in already generated code.")),
+												FText::FromString(TEXT("GRILL DIS - HLA Code Generation"))
+											);
+										}
 
 										disSettings->SettingsApplied();
 										return FReply::Handled();

@@ -1175,7 +1175,7 @@ void HLACodeGenerator::GenerateFOMCode(const HLATypeRegistry& Registry, const TA
 
 	WriteFile(outputDir, TEXT("HLAGen_Structs.h"), EmitFileHeader({ TEXT("CoreMinimal.h"), TEXT("HLAGen_BasicData.h"), TEXT("HLAGen_Enums.h"), TEXT("HLA/HLAValue.h"),
 		TEXT("HLA/HLAEncodedElement.h"), TEXT("HLA/HLAStructFactory.h"), TEXT("RTI/encoding/BasicDataElements.h"), TEXT("RTI/encoding/HLAfixedArray.h"), TEXT("RTI/encoding/HLAfixedRecord.h"),
-		TEXT("RTI/encoding/HLAvariableArray.h"), TEXT("RTI/encoding/HLAvariantRecord.h"), TEXT("RTI/time/HLAinteger64Time.h"), TEXT("RTI/time/HLAfloat64Time.h"),
+		TEXT("RTI/encoding/HLAvariableArray.h"), TEXT("RTI/encoding/HLAvariantRecord.h"), TEXT("RTI/encoding/HLAextendableVariantRecord.h"), TEXT("RTI/time/HLAinteger64Time.h"), TEXT("RTI/time/HLAfloat64Time.h"),
 		TEXT("RTI/encoding/HLAopaqueData.h"), TEXT("RTI/VariableLengthData.h"), TEXT("HLAGen_Structs.generated.h") }) + structBody);
 
 	//Object classes
@@ -1623,7 +1623,8 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 
 		FString discriminantName;
 		formEncodedElement += ResolveStructFieldToRtiTypeEncode(Registry, derefEnumType, TEXT("discriminantPrototype"), false, discriminantName);
-		formEncodedElement += FString::Printf(TEXT("        auto* encodedStruct = Out.Make<rti1516_2025::HLAvariantRecord>(*%s);\n"), *discriminantName);
+		FString variantClass = (Variant.IsExtendable) ? TEXT("HLAextendableVariantRecord") : TEXT("HLAvariantRecord");
+		formEncodedElement += FString::Printf(TEXT("        auto* encodedStruct = Out.Make<rti1516_2025::%s>(*%s);\n"), *variantClass, *discriminantName);
 
 		toHlaValue += FString::Printf(TEXT("        result->SetFromUInt64(static_cast<uint64>(%s));\n"), *cppDiscriminantName);
 

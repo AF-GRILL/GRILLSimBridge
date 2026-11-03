@@ -71,7 +71,10 @@ void ADistributedGameManager::Tick(float DeltaTime)
 		DisEntityManager->Tick(DeltaTime);
 	}
 
-	HlaFederateSubsystem->Tick(DeltaTime);
+	if (HlaRtiSubsystem && HlaRtiSubsystem->IsFederationExecutionValid())
+	{
+		HlaFederateSubsystem->Tick(DeltaTime);
+	}
 }
 
 void ADistributedGameManager::EndPlay(const EEndPlayReason::Type EndPlayReason)

@@ -143,6 +143,8 @@ void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationEx
 		InteractionHandleUClassMap.Empty();
 		//Clear the whole map. Send actors get readded when a federation execution is rejoined.
 		ClearObjectClassDataMap();
+
+		WorkQueue->Empty();
 	}
 
 	FederateReady = InFederationExecution;
@@ -152,8 +154,8 @@ void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationEx
 void UHLAFederateSubsystem::ClearObjectClassDataMap()
 {
 	TArray<TObjectPtr<UHLAObjectData>> Instances = ObjectInstanceClassDataSet.Array();
-	ObjectInstanceClassDataMap.Empty();
 	ObjectInstanceClassDataSet.Empty();
+	ObjectInstanceClassDataMap.Empty();
 	for (UHLAObjectData* Data : Instances)
 	{
 		if (Data)
@@ -307,6 +309,13 @@ void UHLAFederateSubsystem::AddAndSubscribeToInteractionClass(FHLAInteractionSub
 
 void UHLAFederateSubsystem::HandleAttributeUpdates(const ObjectInstanceHandle& ObjectToUpdate, const AttributeHandleValueMap& attributeValues)
 {
+	//If not in a Federation execution, don't emit old or erroneous data
+	if (!RtiSubsystem->JoinedExecution)
+	{
+		UE_LOG(LogFederateSubsystem, Warning, TEXT("Federate is not currently in a Federate Execution. Could not handle attribute updates."));
+		return;
+	}
+
 	if (!FomManager)
 	{
 		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM Manager was not properly initialized. Could not handle attribute updates."));
@@ -352,6 +361,13 @@ void UHLAFederateSubsystem::HandleAttributeUpdates(const ObjectInstanceHandle& O
 
 void UHLAFederateSubsystem::ProvideAttributeValueUpdate(const ObjectInstanceHandle& ObjectInstance, const AttributeHandleSet& Attributes)
 {
+	//If not in a Federation execution, don't emit old or erroneous data
+	if (!RtiSubsystem->JoinedExecution)
+	{
+		UE_LOG(LogFederateSubsystem, Warning, TEXT("Federate is not currently in a Federate Execution. Could not provide attribute value updates."));
+		return;
+	}
+
 	if (const auto* associatedDataClass = ObjectInstanceClassDataMap.Find(ObjectInstance); associatedDataClass && *associatedDataClass)
 	{
 		(*associatedDataClass)->ProvideAttributeValueUpdates(Attributes);
@@ -491,6 +507,13 @@ void UHLAFederateSubsystem::ReleaseOwnedObject(UHLAObjectData* ObjectToRelease)
 
 UHLAInteractionData* UHLAFederateSubsystem::CreateInteraction(TSubclassOf<UHLAInteractionData> InteractionClass)
 {
+	//If not in a Federation execution, don't emit old or erroneous data
+	if (!RtiSubsystem->JoinedExecution)
+	{
+		UE_LOG(LogFederateSubsystem, Warning, TEXT("Federate is not currently in a Federate Execution. Could not create an interaction."));
+		return nullptr;
+	}
+
 	if (!InteractionClass)
 	{
 		UE_LOG(LogFederateSubsystem, Error, TEXT("Interaction Class was not set. Could not create an interaction."));
@@ -509,11 +532,17 @@ UHLAInteractionData* UHLAFederateSubsystem::CreateInteraction(TSubclassOf<UHLAIn
 	UHLAInteractionData* interactionData = CreateInteractionClassData(InteractionClass, interactionHandle, ParameterHandleValueMap());
 
 	return interactionData;
-
 }
 
 void UHLAFederateSubsystem::ReceiveInteraction(const InteractionClassHandle& ClassHandle, const ParameterHandleValueMap& ParameterValues)
 {
+	//If not in a Federation execution, don't emit old or erroneous data
+	if (!RtiSubsystem->JoinedExecution)
+	{
+		UE_LOG(LogFederateSubsystem, Warning, TEXT("Federate is not currently in a Federate Execution. Skipping a received interaction."));
+		return;
+	}
+
 	if (const auto* classData = InteractionHandleUClassMap.Find(ClassHandle); classData && *classData)
 	{
 		if (UHLAInteractionData* interactionData = CreateInteractionClassData(*classData, ClassHandle, ParameterValues))
@@ -529,6 +558,13 @@ void UHLAFederateSubsystem::ReceiveInteraction(const InteractionClassHandle& Cla
 
 void UHLAFederateSubsystem::ReceiveDirectedInteraction(const InteractionClassHandle& ClassHandle, const ObjectInstanceHandle& ObjectInstance, const ParameterHandleValueMap& ParameterValues)
 {
+	//If not in a Federation execution, don't emit old or erroneous data
+	if (!RtiSubsystem->JoinedExecution)
+	{
+		UE_LOG(LogFederateSubsystem, Warning, TEXT("Federate is not currently in a Federate Execution. Skipping a received directed interaction."));
+		return;
+	}
+
 	if (const auto* associatedDataClass = ObjectInstanceClassDataMap.Find(ObjectInstance); associatedDataClass && *associatedDataClass)
 	{
 		if (const auto* classData = InteractionHandleUClassMap.Find(ClassHandle); classData && *classData)
@@ -551,9 +587,10 @@ void UHLAFederateSubsystem::ReceiveDirectedInteraction(const InteractionClassHan
 
 void UHLAFederateSubsystem::HandleNewHLAEntity(const ObjectInstanceHandle& NewObjectInstance, const ObjectClassHandle& ObjectClass, FString ObjectInstanceName)
 {
+	//If not in a Federation execution, don't emit old or erroneous data
 	if (!RtiSubsystem->JoinedExecution)
 	{
-		UE_LOG(LogFederateSubsystem, Warning, TEXT("Federate is not currently in a Federate Execution. Please join one before trying to spawn an entity."));
+		UE_LOG(LogFederateSubsystem, Warning, TEXT("Federate is not currently in a Federate Execution. Could not spawn an HLA entity."));
 		return;
 	}
 

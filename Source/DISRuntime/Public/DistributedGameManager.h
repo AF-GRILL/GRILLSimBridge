@@ -82,11 +82,8 @@ public:
 		Meta = (DisplayName = "DIS Enumeration Mapping", Tooltip = "The DIS Enumeration Mapping to use for this manager. This dictates the entity enumerations that will be recognized and managed by this DIS Game Manager.",
 			EditCondition = "DISEnabled"))
 	UDISClassEnumMappings* DISEnumerationMappings;
-	UPROPERTY(BlueprintReadOnly, EditAnywhere, Category = "GRILL DIS|HLA")
-	bool HLAEnabled;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA",
-		Meta = (DisplayName = "HLA Subscription Mapping", Tooltip = "The HLA Object Handle Mapping to use for this manager. This dictates the RTI object handles that will be recognized and managed by this DIS Game Manager.",
-			EditCondition = "HLAEnabled"))
+		Meta = (DisplayName = "HLA Subscription Mapping", Tooltip = "The HLA Object Handle Mapping to use for this manager. This dictates the RTI object handles that will be recognized and managed by this DIS Game Manager."))
 	UHLASubscriptionMappings* HLASubscriptionMappings;
 
 	UFUNCTION(BlueprintPure, Category = "GRILL DIS|DIS")
@@ -107,14 +104,6 @@ public:
 	*/
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|Distributed Game Manager")
 	void UpdateDISEnabled(bool IsEnabled);
-	/**
-	 * Updates whether or not HLA is enabled.
-	 * If HLA is being disabled, the connected RTI will be disconnected from.
-	 * If HLA is being enabled, all tracking maps will be setup and any auto connect settings will be followed.
-	 * @param IsEnabled Whether or not HLA should be enabled.
-	*/
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|Distributed Game Manager")
-	void UpdateHLAEnabled(bool IsEnabled);
 
 protected:
 	virtual void BeginPlay() override;
@@ -137,15 +126,15 @@ protected:
 	TArray<FSendSocketInfo> SendSocketsToSetup;
 
 	//Whether or not to auto connect to an RTI
-	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA|Networking", meta = (EditCondition = "HLAEnabled"))
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA|Networking")
 	bool AutoConnectRTI;
 	//Federation Execution to auto join
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA|Networking",
-		meta = (EditCondition = "AutoConnectRTI && HLAEnabled"))
+		meta = (EditCondition = "AutoConnectRTI"))
 	FFederationExecution FederationExecution;
 	//RTI to auto connect to
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA|Networking",
-		meta = (DisplayName = "RTI Configuration", EditCondition = "AutoConnectRTI && HLAEnabled"))
+		meta = (DisplayName = "RTI Configuration", EditCondition = "AutoConnectRTI"))
 	FRtiConfiguration RtiConfiguration;
 
 private:

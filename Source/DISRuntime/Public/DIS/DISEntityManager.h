@@ -13,6 +13,7 @@
 class ADistributedGameManager;
 class UDISReceiveComponent;
 class AGeoReferencingSystem;
+class UPDUProcessor;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogDISEntityManager, Log, All);
 
@@ -178,6 +179,7 @@ private:
 	UDISReceiveComponent* GetAssociatedDISComponent(FEntityID EntityIDIn);
 	UPROPERTY()
 	TObjectPtr<AGeoReferencingSystem> GeoReferencingSystem;
+	TObjectPtr<UPDUProcessor> PduProcessor;
 
 	int32 ExerciseID = 0;
 	int32 SiteID = 0;

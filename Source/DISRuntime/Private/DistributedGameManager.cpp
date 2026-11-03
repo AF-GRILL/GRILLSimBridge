@@ -49,6 +49,17 @@ void ADistributedGameManager::BeginPlay()
 	DisEntityManager = GetWorld()->GetSubsystem<UDISEntityManager>();
 	HlaRtiSubsystem = GetGameInstance()->GetSubsystem<UHLARTISubsystem>();
 	HlaFederateSubsystem = GetWorld()->GetSubsystem<UHLAFederateSubsystem>();
+
+	if (DISEnabled)
+	{
+		UpdateDISEnabled(DISEnabled);
+	}
+
+	if (AutoConnectRTI)
+	{
+		HlaRtiSubsystem->OnFederationExecutionUpdated.AddDynamic(this, &ADistributedGameManager::HandleFederationExecutionUpdated);
+		HlaRtiSubsystem->ConnectRtiAndJoinFederationExecution(RtiConfiguration, FederationExecution);
+	}
 }
 
 void ADistributedGameManager::Tick(float DeltaTime)
@@ -60,10 +71,7 @@ void ADistributedGameManager::Tick(float DeltaTime)
 		DisEntityManager->Tick(DeltaTime);
 	}
 
-	if (HLAEnabled)
-	{
-		HlaFederateSubsystem->Tick(DeltaTime);
-	}
+	HlaFederateSubsystem->Tick(DeltaTime);
 }
 
 void ADistributedGameManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -155,23 +163,4 @@ void ADistributedGameManager::UpdateDISEnabled(bool IsEnabled)
 		DISEnabled = false;
 		DisEntityManager->HandleDISEnabledUpdate(this);
 	}
-
-}
-
-void ADistributedGameManager::UpdateHLAEnabled(bool IsEnabled)
-{
-	if (!HLAEnabled && IsEnabled)
-	{
-		if (AutoConnectRTI)
-		{
-			HlaRtiSubsystem->OnFederationExecutionUpdated.AddDynamic(this, &ADistributedGameManager::HandleFederationExecutionUpdated);
-			HlaRtiSubsystem->ConnectRtiAndJoinFederationExecution(RtiConfiguration, FederationExecution);
-		}
-	}
-	else if (HLAEnabled)
-	{
-		HlaRtiSubsystem->DisconnectRTI();
-	}
-
-	HLAEnabled = IsEnabled;
 }

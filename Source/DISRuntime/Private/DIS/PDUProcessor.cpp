@@ -13,13 +13,23 @@ void UPDUProcessor::Initialize(FSubsystemCollectionBase& Collection)
 	Collection.InitializeDependency(UUDPSubsystem::StaticClass());
 	Super::Initialize(Collection);
 
-	//Get the UDP Subsystem and bind to receiving UDP Bytes
-	GetGameInstance()->GetSubsystem<UUDPSubsystem>()->OnReceivedBytes.AddDynamic(this, &UPDUProcessor::HandleOnReceivedUDPBytes);
 }
 
 void UPDUProcessor::Deinitialize()
 {
 	Super::Deinitialize();
+}
+
+void UPDUProcessor::BindAllUdpSubsystemEvents()
+{
+	//Get the UDP Subsystem and bind to receiving UDP Bytes
+	GetGameInstance()->GetSubsystem<UUDPSubsystem>()->OnReceivedBytes.AddDynamic(this, &UPDUProcessor::HandleOnReceivedUDPBytes);
+}
+
+void UPDUProcessor::UnbindAllUdpSubsystemEvents()
+{
+	//Get the UDP Subsystem and unbind from receiving UDP Bytes
+	GetGameInstance()->GetSubsystem<UUDPSubsystem>()->OnReceivedBytes.RemoveDynamic(this, &UPDUProcessor::HandleOnReceivedUDPBytes);
 }
 
 void UPDUProcessor::HandleOnReceivedUDPBytes(const TArray<uint8>& Bytes, const FString& IPAddress)
@@ -32,7 +42,7 @@ void UPDUProcessor::ProcessDISPacket(const TArray<uint8>& InData)
 	SCOPE_CYCLE_COUNTER(STAT_ProcessDISPacket);
 	int bytesArrayLength = InData.Num();
 
-	if (bytesArrayLength < 1)
+	if (bytesArrayLength <= 1)
 	{
 		return;
 	}

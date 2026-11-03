@@ -103,6 +103,9 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|DIS|PDU Processor|Events")
 		FSignalPDUProcessed OnSignalPDUProcessed;
 
+	void BindAllUdpSubsystemEvents();
+	void UnbindAllUdpSubsystemEvents();
+
 protected:
 	UFUNCTION()
 		void HandleOnReceivedUDPBytes(const TArray<uint8>& Bytes, const FString& IPAddress);

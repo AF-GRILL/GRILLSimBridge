@@ -28,7 +28,7 @@ public:
 	 * Duplicate data type entries are ignored. 
 	 * Duplicate Objects and Interactions have their attributes and parameters unioned. 
 	 */
-	UPROPERTY(Config, EditAnywhere, Category = "HLA", meta = (FilePathFilter = "xml"))
+	UPROPERTY(Config, EditAnywhere, Category = "HLA", meta = (FilePathFilter = "xml", DisplayName = "FOM File Paths"))
 	TArray<FFilePath> FOMFilePaths;
 
 	bool FilePathUpdated = false;

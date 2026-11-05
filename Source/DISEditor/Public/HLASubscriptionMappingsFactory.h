@@ -25,9 +25,9 @@ public:
 
 class UHLASubscriptionMappingsDatabase : public FAssetTypeActions_Base {
 public:
-	virtual FText GetName() const override { return FText::FromString("HLA Object Handle Mappings"); }
+	virtual FText GetName() const override { return FText::FromString("HLA Handle Mappings"); }
 	virtual uint32 GetCategories() override { return EAssetTypeCategories::Blueprint;; }
 	virtual FColor GetTypeColor() const override { return FColor(127, 255, 255); }
-	virtual FText GetAssetDescription(const FAssetData& AssetData) const override { return FText::FromString("Mappings between HLA Object Handles and Unreal Engine actors."); }
+	virtual FText GetAssetDescription(const FAssetData& AssetData) const override { return FText::FromString("Settings for HLA Objects and Interactions that a Federate should handle."); }
 	virtual UClass* GetSupportedClass() const override { return UHLASubscriptionMappings::StaticClass(); }
 };

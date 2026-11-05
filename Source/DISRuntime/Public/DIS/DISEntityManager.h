@@ -63,13 +63,8 @@ public:
 	 * Called after a Detonation PDU is received that is not owned by a specific entity.
 	 * Passes the Detonation PDU that was received as a parameter.
 	 */
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|DIS|DIS Entity Manager|Events")
 	FNoSpecificEntityDetonationPDUReceived OnNoSpecificEntityDetonationPDUReceived;
-
-	/**
-	 * Handles setting up or tearing down the handling of DIS.
-	 * @param DistributedGameManager Reference to the Distributed Game Manager that is present in the current world.
-	 */
-	void HandleDISEnabledUpdate(ADistributedGameManager* DistributedGameManager);
 
 	/**
 	 * Delegates the given Entity State PDU to the appropriate DIS Entity actor.
@@ -174,7 +169,7 @@ private:
 
 	void BindAllPduProcessorEvents();
 	void UnbindAllPduProcessorEvents();
-	void Setup(TArray<FDISClassEnumStruct> DISClassEnumArray);
+	void SetupDISClassMappings(TArray<FDISClassEnumStruct> DISClassEnumArray);
 	void SpawnNewEntityFromEntityState(FEntityStatePDU EntityStatePDUIn);
 	UDISReceiveComponent* GetAssociatedDISComponent(FEntityID EntityIDIn);
 	UPROPERTY()

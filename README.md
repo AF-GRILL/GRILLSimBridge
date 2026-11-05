@@ -20,11 +20,11 @@
         - The website http://epsg.io/ can be used for getting Projected CRS locations.
         - More information on the actor itself can be retrieved at [Unreal Engine's Georeferencing Documentation](https://docs.unrealengine.com/4.27/en-US/BuildingWorlds/Georeferencing/)
 
-![DISGameManagerActor](Resources/ReadMeImages/DISGameManagerActor.png)
+![DistributedGameManagerActor](Resources/ReadMeImages/DistributedGameManagerActor.png)
 
-- The DIS Game Manager actor is also required in the level and is built into the GRILL DIS for Unreal plugin.
-	- This actor stores the DIS Enumeration to class mappings and other various DIS information.
-	- More information on the actor itself can be found in the [**DIS Game Manager section**](#dis-game-manager) below
+- The Distributed Game Manager actor is also required in the level and is built into the GRILL DIS for Unreal plugin.
+	- This actor stores the DIS Enumeration to class mappings, the HLA object subscription mappings, and other various DIS and HLA information.
+	- More information on the actor itself can be found in the [**Distributed Game Manager section**](#dis-game-manager) below
 
 # Implemented DIS PDUs
 
@@ -44,19 +44,20 @@ If additional PDU support is desired a few steps need to be taken:
 1. Make a new Unreal Engine C++ class to contain the PDU information
 	- This class will act as a container for the OpenDIS library version of the PDU. It will allow for interoperability between the PDUs and Unreal Engine.
 2. In the PDU Processor class, add in a new case into the "ProcessDISPacket" function for processing the new PDU type.
-3. In the DIS Game Manager class, add in a new function for handling logic the received PDU needs to perform.
+3. In the Distributed Game Manager class, add in a new function for handling logic the received PDU needs to perform.
 
 # Setting Up an Empty Project
 
-If creating a new project using the GRILL DIS for Unreal plugin, the following steps can be performed to set it up with DIS capabilities.
+If creating a new project using the GRILL DIS for Unreal plugin, the following steps can be performed to set it up with DIS and HLA capabilities.
 _**Additional info for all of these topics can be found in their respective sections below.**_
 
 **Receiving DIS**
-1. Place a single DIS Game Manager actor into the level
+1. Place a single Distributed Game Manager actor into the level
 	- This actor can be searched for via the "Place Actors" window in Unreal Engine.
-2. On the DIS Game Manager, alter the network parameters according to the needs for the project.
-	- The network parameters are located on the DIS Game Manager inside of the Networking header under the GRILL DIS tab.
+2. Select the Distributed Game Manager and go to the GRILL DIS -> DIS section in the Details panel
+	- Alter the network parameters according to the needs for the project.
 	- The receive sockets are utilized to handle incoming DIS network packets.
+		- **NOTE:** These receive sockets can be opened through the Distributed Game Manager or manually via the UDP Subsystem.
 3. Place a single Geo Referencing System actor into the level
 	- This actor can be searched for via the "Place Actors" window in Unreal Engine.
 4. On the Geo Referencing System, set the "Origin Location" variable to the geospatial location that the Unreal Engine origin is desired to be at.
@@ -64,29 +65,63 @@ _**Additional info for all of these topics can be found in their respective sect
 	- Attach a DIS Receive Component to all of the actors that are going to be DIS entities and set the parameters on the component accordingly.
 		- This component contains events for handling incoming DIS information.
 6. Create a custom DIS Enumeration Mapping asset that maps DIS entity types to the custom Unreal Engine actors made in step 5.
-7. On the DIS Game Manager, set the "DIS Enumeration Mapping" variable on it to the DIS Enumeration Mapping asset made in step 6.
+7. On the Distributed Game Manager, set the "DIS Enumeration Mapping" variable on it to the DIS Enumeration Mapping asset made in step 6.
 
 **Sending DIS**
-1. Place a single DIS Game Manager actor into the level
-2. On the DIS Game Manager, alter the network parameters according to the needs for the project.
-	- The network parameters are located on the DIS Game Manager inside of the Networking header under the GRILL DIS tab.
+1. Place a single Distributed Game Manager actor into the level
+2. Select the Distributed Game Manager and go to the GRILL DIS -> DIS section in the Details panel
+    - Alter the network parameters according to the needs for the project.
 	- The send sockets are utilized to emit DIS network packets.
+		- **NOTE:** These send sockets can be opened through the Distributed Game Manager or manually via the UDP Subsystem.
 3. Place a single Geo Referencing System actor into the level
 4. On the Geo Referencing System, set the "Origin Location" variable to the geospatial location that the Unreal Engine origin is desired to be at.
 5. Make custom Unreal Engine actors for all DIS entities the project is expected to receive and handle.
 	- Attach a DIS Send Component to all of the actors that are going to be DIS entities and set the parameters on the component accordingly.
 		- This component will emit DIS PDUs using opened send sockets.
-		- **NOTE:** These send sockets can be opened through the DIS Game Manager or manually via the UDP Subsystem.
+
+**HLA**
+1. Go to Edit -> Project Settings and then scroll down to the Plugins section and select 'GRILL DIS Settings'
+2. Add all FOMs that are going to be used into the FOM File Paths array.
+3. Click the 'Generate FOM Data Types' button to generate structs, enums, and classes for all of the objects, interactions, and data types listed in the FOMs.
+4. Close the project and recompile the plugin.
+    - **NOTE:** This can be done manually through the project's Visual Studio solution or forced to be done on next project open through deleting the Binaries and Intermediate folder within the GRILL DIS for Unreal plugin folder.
+5. Place a single Distributed Game Manager actor into the level
+6. Select the Distributed Game Manager and go to the GRILL DIS -> HLA section in the Details panel
+    - Alter the network parameters according to the needs for the project.
+7. Make custom Unreal Engine actors for all HLA objects the project is expected to receive and handle.
+	- Attach an HLA Receive Component to all of the actors that are going to be HLA objects.
+		- This component contains events for handling incoming HLA information.
+8. Create a custom HLA Object Handle Mapping asset that maps HLA objects to the custom Unreal Engine actors made in step 7.
+9. On the Distributed Game Manager, set the "HLA Subscription Mapping" variable on it to the HLA Object Handle Mapping asset made in step 8.
 
 **General Flow**
-- The DIS plugin maintains a mapping within the DIS Game Manager that maps DIS Entity IDs to Unreal actors that exist in the current level.
+- The DIS plugin maintains a mapping within the DIS Entity Manager Subsystem (see the [**DIS Entity Manager Subsystem section**](#dis-entity-manager-subsystem) below) that maps DIS Entity IDs to Unreal actors that exist in the current level.
 - When an EntityStatePDU is received, it gets parsed and info it contains is utilized to check the mapping.
 	- If a match is found:
 		- An actor for the EntityStatePDU already exists in the level and is notified about the new information.
 	- If a match is not found:
-		- The DIS Game Manager looks in the DIS Enumeration Mapping asset attached to it for what actor should represent this new entity.
+		- The Distributed Game Manager looks in the DIS Enumeration Mapping asset attached to it for what actor should represent this new entity.
 			- If an entity type is found in the DIS Enumeration Mapping asset that matches the entity type contained in the EntityStatePDU, the corresponding actor is spawned.
 			- Otherwise nothing is done.
+
+# GRILL DIS Project Settings
+
+- The GRILL DIS for Unreal plugin has project settings that are used when setting up HLA.
+- Open Unreal Engine's Project Settings and go to Plugins -> GRILL DIS Settings to access them. 
+- The current HLA settings are:
+    - FOM File Paths
+        - The file paths for the FOMs that this HLA Federate should know about. 
+        - FOMs are loaded in array order. Duplicate data type entries are ignored. Duplicate Objects and Interactions have their attributes and parameters unioned.
+    - Generate FOM Data Types
+        - Button that informs the plugin that all FOMs are set and code associated for them is good to be generated.
+        - Classes will be generated for each HLA object and interaction.
+        - Structs will be generated for Fixed and Variant Records. Also generates structs for Array Types that store arrays, Fixed Records, or Variant Records.
+        - Enums will be generated for each list Enum data type.
+        - All classes, structs, and enums are Unreal Engine blueprint friendly.
+        - The generated files get placed in the GRILL DIS plugin folder under ./Source/DISRuntime/Generated.
+        - **NOTE:** After generating the code for the FOM, the code will need to be built. This can be done manually through the project's Visual Studio solution or forced to be done on next project open through deleting the Binaries and Intermediate folder within the GRILL DIS for Unreal plugin folder.
+        
+![ProjectSettings](Resources/ReadMeImages/ProjectSettings.png)
 
 # UDP Subsystem
 
@@ -121,19 +156,76 @@ _**Additional info for all of these topics can be found in their respective sect
 - Notable functions:
     - Process DIS Packet
 
-![PDUFunctions](Resources/ReadMeImages/PDUFunctions.png)
+![PDUFunctions](Resources/ReadMeImages/DIS/PDUFunctions.png)
 
 - Contains event bindings for notifying when a specific PDU type has been processed for all different PDU types currently implemented.
 
-![PDUEvents](Resources/ReadMeImages/PDUEvents.png)
+![PDUEvents](Resources/ReadMeImages/DIS/PDUEvents.png)
 
-# DIS Game Manager
+# DIS Entity Manager Subsystem
 
-- The DIS Game Manager is responsible for creating/removing DIS entities as packets are processed by the PDU Processor Subsystem. It also informs the appropriate DIS Entities when DIS packets are received that impact them. This is done through notifying their associated DIS Component.
+- The DIS Entity Manager Subsystem is what is used to keep track of DIS entities in the sim and to delegate received PDUs to the associated entity.
+- It can be accessed via blueprints through getting the 'DISEntityManager'
+- Notable functions:
+    - Events for handling every PDU type currently implemented.
+    - Add DIS Entity to Map
+    - Remove DIS Entity from Map
+	- Event for managing dead reckoning on all entities in the level.
+
+![DISManagerFunctions](Resources/ReadMeImages/DIS/DISManagerFunctions.png)
+
+- Contains event bindings for received PDUs that are not associated with a specific entity.
+
+![DISManagerEvents](Resources/ReadMeImages/DIS/DISManagerEvents.png)
+
+# HLA Federate Subsystem
+
+- The HLA Federate Subsystem is responsible for tying HLA Federate Ambassador callbacks into Unreal Engine.
+- It can be accessed via blueprints through getting the 'HLAFederateSubsystem'
+- Notable functions:
+    - Register Owned Object
+    - Create Interaction
+    
+![FederateSubsystemFunctions](Resources/ReadMeImages/HLA/FederateSubsystemFunctions.png)
+
+- Contains event bindings for:
+    - Receiving interactions
+    - Discovering objects
+    - Federate subsystem ready
+
+![FederateSubsystemEvents](Resources/ReadMeImages/HLA/FederateSubsystemEvents.png)
+
+# HLA RTI Subsystem
+
+- The HLA RTI Subsystem is responsible for tying HLA RTI Ambassador callbacks into Unreal Engine.
+- It can be accessed via blueprints through getting the 'HLARTISubsystem'
+- Notable functions:
+    - Connect RTI
+    - Connect RTI and Join Federation Execution
+    - Disconnect RTI
+    - Create Federation Execution
+    - Create And Join Federation Execution
+    - Create Federation Execution With MIM
+    - Create And Join Federation Execution With MIM
+    - Destroy Federation Execution
+    - Join Federation Execution
+    - Resign Federation Execution
+    
+![RTISubsystemFunctions](Resources/ReadMeImages/HLA/RTISubsystemFunctions.png)
+
+- Contains event bindings for:
+    - RTI Connection Updated
+    - Federation Execution Updated
+    
+![RTISubsystemEvents](Resources/ReadMeImages/HLA/RTISubsystemEvents.png)
+
+# Distributed Game Manager
+
+- The Distributed Game Manager is responsible for creating/removing DIS entities as packets are processed by the PDU Processor Subsystem. It also informs the appropriate DIS Entities when DIS packets are received that impact them. This is done through notifying their associated DIS Component.
     - It also handles broadcasting events for received PDUs that are not associated with a specific entity (Ex: Detonation PDUs with NO_SPECIFIC_ENTITY set as the Munition ID).
-- The DIS Game Manager has the following settings:
+- The Distributed Game Manager has the following settings:
     - **DIS Enumeration Mappings**: Contains desired actor to DIS Enumeration mappings.
-        - _**NOTE:**_ The actors tied to DIS Enumerations have to implement the DIS Interface supplied by the GRILL DIS for Unreal plugin and also should have a DIS Component attached to them. Implement the DIS Interface functions to return the associated DIS component of the actor. Refer to the [_**DIS Interface**_](#dis-interface) section below.
+        - _**NOTE:**_ The actors tied to DIS Enumerations have to implement the DIS Interface supplied by the GRILL DIS for Unreal plugin and also should have a DIS Receive Component attached to them. Implement the DIS Interface functions to return the associated DIS component of the actor. Refer to the [_**DIS Interface**_](#dis-interface) section below.
     - **Exercise ID**: The exercise ID of the DIS sim this project will be associated with.
     - **Site ID**: The site ID of this DIS sim.
     - **Application ID**: The application ID of this DIS sim. 
@@ -169,27 +261,36 @@ _**Additional info for all of these topics can be found in their respective sect
         - Receive Data on Game Thread
             - Whether or not this socket should receive data on the game thread. Will receive on its own thread if set to false.
 
-![DISGameManagerSettings](Resources/ReadMeImages/DISGameManagerSettings.png)
+    - **HLA Handle Mappings**: Contains settings for HLA objects and interactions that will be handled by this Federate.
+        - _**NOTE:**_ The actors tied to HLA objects have to implement the HLA Interface supplied by the GRILL DIS for Unreal plugin and also should have an HLA Receive Component attached to them. Implement the HLA Interface functions to return the associated HLA component of the actor. Refer to the [_**HLA Interface**_](#hla-interface) section below.
+    - **Auto Connect RTI**: Whether or not the RTI should be auto connected to.
+    - **Federate Name**: The unique identifier name to give to this Unreal Engine Federate. Non-unique names will be attempted to make unique on connecting to the RTI.
+    - **Federate Type**: The name for the type of Federate this is.
+    - **Federation Name**: The name of the Federation that this Federate should join.
+    - **Additional FOM Modules**: All of the FOMs that this Federate cares about. The RTI reads these files to know what it needs to establish. File paths should be relative to the machine the RTI is running on.
+    - **Configuration Name**: Name of an RTI-defined configuration to use. May be empty to use the RTI's default.
+    - **RTI Address**: RTI address, in whatever format the RTI expects (ex: "host:port").
+    - **Additional Settings**: RTI-specific additional settings. Format is defined by the RTI implementation.
 
-- The DIS Game Manager can be accessed via a static function called 'GetDISGameManager'.
+![DistributedGameManagerSettings](Resources/ReadMeImages/DistributedGameManagerSettings.png)
+
+- The Distributed Game Manager can be accessed via a static function called 'GetDistributedGameManager'.
     - _**NOTE**_: This function performs a 'Get All Actors of Class' behind the scenes. Perform this function as little as possible.
-    - This function returns the DIS Game Manager in the current level if one is found. If none or multiple are found, null is returned and an appropriate message is logged.
-- The DIS Game Manager contains:
-    - Listing of DIS Entities and their associated enumeration. This is loaded from the DIS Class Enum Mappings that needs to be set on the DIS Game Manager once it is placed in the level.
+    - This function returns the Distributed Game Manager in the current level if one is found. If none or multiple are found, null is returned and an appropriate message is logged.
+- The Distributed Game Manager contains:
+    - Listing of DIS Entities and their associated enumeration. This is loaded from the DIS Class Enum Mappings that needs to be set on the Distributed Game Manager once it is placed in the level.
     - Listing of Entity IDs and their active DIS Entities in the world. This is a living list that is added to/removed from as new packets are received.
     - The DIS exercise, site, and application IDs.
 - Notable functions:
-    - Events for handling every PDU type currently implemented.
-    - Add DIS Entity to Map
-    - Remove DIS Entity from Map
-	- Event for managing dead reckoning on all entities in the level.
-- Contains event bindings for received PDUs that are not associated with a specific entity.
+    - Get Exercise ID
+    - Get Application ID
+    - Get Site ID
 
-![DISGameManagerFunctions](Resources/ReadMeImages/DISGameManagerFunctions.png)
+![DistributedGameManagerFunctions](Resources/ReadMeImages/DistributedGameManagerFunctions.png)
 
 # DIS Receive Actor Component
 
-![DISReceiveComponent](Resources/ReadMeImages/DISReceiveComponent.png)
+![DISReceiveComponent](Resources/ReadMeImages/DIS/DISReceiveComponent.png)
 
 - The DIS Receive Component is responsible for handling all receive DIS functionality and DIS PDU updates for its associated DIS Entity.
 - Handles dead reckoning and ground clamping updates.
@@ -205,7 +306,7 @@ _**Additional info for all of these topics can be found in their respective sect
     - Dead reckoning update
     - Ground clamping update
 	
-![DISReceiveComponentEvents](Resources/ReadMeImages/DISReceiveComponentEvents.png)
+![DISReceiveComponentEvents](Resources/ReadMeImages/DIS/DISReceiveComponentEvents.png)
 	
 - Has variables for:
     - Most Recent Entity State PDU
@@ -255,13 +356,24 @@ _**Additional info for all of these topics can be found in their respective sect
     - Ground Clamping Collision Channel
         - The collision channel that should be used for ground clamping.
 
-![DISReceiveComponentSettings](Resources/ReadMeImages/DISReceiveComponentSettings.png)
+![DISReceiveComponentSettings](Resources/ReadMeImages/DIS/DISReceiveComponentSettings.png)
+
+# HLA Receive Actor Component
+
+![HLAReceiveComponent](Resources/ReadMeImages/HLA/HLAReceiveComponent.png)
+
+- The HLA Receive Component is responsible for handling all receive HLA functionality and HLA attribute updates for its associated HLA object.
+- Contains event bindings for:
+    - Receiving attribute updates
+    - Receiving directed interactions
+	
+![HLAReceiveComponentEvents](Resources/ReadMeImages/HLA/HLAReceiveComponentEvents.png)
 
 # DIS Send Actor Component
 
-![DISSendComponent](Resources/ReadMeImages/DISSendComponent.png)
+![DISSendComponent](Resources/ReadMeImages/DIS/DISSendComponent.png)
 
-- The DIS Send Component handles basic sending DIS functionality its associated DIS Entity.
+- The DIS Send Component handles basic sending DIS functionality for its associated DIS Entity.
 - Contains various DIS related variables.
 - Notable functions:
 	- Form Entity State PDU
@@ -282,7 +394,7 @@ _**Additional info for all of these topics can be found in their respective sect
 	- CalculateAngularVelocity
 		- Calculates the angular velocity for the entity that the component is attached to. Angular velocity is in terms of radians per second.
 	
-![DISSendComponentFunctions](Resources/ReadMeImages/DISSendComponentFunctions.png)
+![DISSendComponentFunctions](Resources/ReadMeImages/DIS/DISSendComponentFunctions.png)
 
 - Has variables for:
     - Most Recent Entity State PDU
@@ -293,7 +405,7 @@ _**Additional info for all of these topics can be found in their respective sect
         - This value should be set on the component and will be used when sending automatic PDU updates.
         - _**NOTE**_: The checkbox to the left of the Entity Type fields has no functionality in the DIS Send component outside of being able to edit the variable. This checkbox is used for Entity Type wildcards and only has functionality when receiving Entity Type info.
     - Entity ID
-		- This record specifies the ID of the associated entity fields. When sending, this can be combined with the Site ID and Application ID stored in the DIS Game Manager to form the unique identifier of the entity in the exercise.
+		- This record specifies the ID of the associated entity fields. When sending, this can be combined with the Site ID and Application ID stored in the Distributed Game Manager to form the unique identifier of the entity in the exercise.
         - This value should be set on the component and will be used when sending automatic PDU updates.
     - Entity Force ID
 		- This field distinguishes the different teams or sides in a DIS exercise.
@@ -330,7 +442,32 @@ _**Additional info for all of these topics can be found in their respective sect
     - Dead Reckoning Orientation Threshold Degrees
         - The orientation threshold in degrees to use for dead reckoning. If the dead reckoning orientation deviates more than this value away from the actual orientation, a new Entity State PDU will be sent.
 
-![DISSendComponentSettings](Resources/ReadMeImages/DISSendComponentSettings.png)
+![DISSendComponentSettings](Resources/ReadMeImages/DIS/DISSendComponentSettings.png)
+
+# HLA Send Actor Component
+
+![HLASendComponent](Resources/ReadMeImages/HLA/HLASendComponent.png)
+
+- The HLA Send Component handles basic sending HLA functionality for its associated HLA object.
+- Contains various HLA related variables.
+- Notable functions:
+	- Update Attribute Values
+        - Sends new attribute values to the connected RTI.
+
+![HLASendComponentFunctions](Resources/ReadMeImages/HLA/HLASendComponentFunctions.png)
+
+- Contains event bindings for:
+    - Federation Joined
+	
+![HLASendComponentEvents](Resources/ReadMeImages/HLA/HLASendComponentEvents.png)
+
+- Has variables for:
+    - Object Class
+        - The HLA object class that will be represented by this Unreal Engine actor.
+    - Attributes to publish
+        - The list of attributes that can be published by this component.
+        
+![HLASendComponentSettings](Resources/ReadMeImages/HLA/HLASendComponentSettings.png)
 
 # DIS Interface
 
@@ -340,11 +477,21 @@ _**Additional info for all of these topics can be found in their respective sect
 	- Its 'GetActorDISReceiveComponent' function and pass the DIS Receive Component of the actor as the return value.
 	- Its 'GetActorDISSendComponent' function and pass the DIS Send Component of the actor as the return value
 
-![DISInterface](Resources/ReadMeImages/DISInterface.png)
+![DISInterface](Resources/ReadMeImages/DIS/DISInterface.png)
+
+# HLA Interface
+
+- The HLA Interface is required to implement for any actor that is desired to be an HLA object.
+- The HLA Interface allows for actors to appear in the HLA Object section of the HLA Object Handle Mappings UAsset described below.
+- After adding the HLA Interface, make sure to implement the below functions as needed:
+	- Its 'GetActorHLAReceiveComponent' function and pass the HLA Receive Component of the actor as the return value.
+	- Its 'GetActorHLASendComponent' function and pass the HLA Send Component of the actor as the return value
+
+![HLAInterface](Resources/ReadMeImages/HLA/HLAInterface.png)
 
 # DIS Enumeration Mappings
 
-![DISEnumMappingsUAsset](Resources/ReadMeImages/DISEnumMappingsUAsset.png)
+![DISEnumMappingsUAsset](Resources/ReadMeImages/DIS/DISEnumMappingsUAsset.png)
 
 - The DIS Enumeration Mappings UAsset allows for mappings between DIS Enumerations and Unreal Engine actors to be made.
 - To create a new DIS Enumeration Mapping UAsset:
@@ -370,24 +517,63 @@ _**Additional info for all of these topics can be found in their respective sect
         - _**NOTE**_: If a DIS Enumeration is received on the network and no mapping exists for it, an appropriate message is logged and the packet is ignored.
         - For a breakdown of the individual elements of a DIS Enumeration, refer to the [Naval Postgraduate School's Documentation](http://faculty.nps.edu/brutzman/vrtp/mil/navy/nps/disenumerations/jdbehtmlfiles/pdu/28.htm#:~:text=Description%3A%20The%20type%20of%20entity,necessary%20for%20describing%20the%20entity.).
 
-![DISEnumMappingsSettings](Resources/ReadMeImages/DISEnumMappingsSettings.png)
+![DISEnumMappingsSettings](Resources/ReadMeImages/DIS/DISEnumMappingsSettings.png)
+
+# HLA Handle Mappings
+
+![HLAHandleMappingsUAsset](Resources/ReadMeImages/HLA/HLAHandleMappingsUAsset.png)
+
+- The HLA Handle Mappings UAsset contains settings for HLA Objects and Interactions that will be handled by this Federate.
+- To create a new HLA Subscription Mapping UAsset:
+    - Right click in the 'Content Browser' of Unreal Engine.
+    - Hover over 'Blueprints' of the menu that appears.
+    - Select the 'HLA Handle Mappings' option.
+- Once created, mappings can be created by opening up the UAsset.
+- The settings it contains are:
+    - HLA Object Handle Mappings
+        - Friendly Name
+            - Friendly name of this mapping for easy user lookup
+        - HLA Object
+            - The Unreal Engine actor that this handle should point to.
+            - _**NOTE:**_ In order for actors to appear in this section, they need to implement the HLA Interface. See the [_**HLA Interface**_](#hla-interface) section above.
+        - Object Class
+            - The object class that represents this HLA object.
+            - _**NOTE**_: These classes get generated from the objects listed in the FOM provided in the GRILL DIS Settings Project Settings.
+        - Attributes to Subscribe to
+            - The attributes of the given object that should be handled. The name of the attribute should be listed as it appears in the FOM (Ex: Health, Spatial, etc.)
+    - HLA Interaction Handle Mappings
+        - Friendly Name
+            - Friendly name of this mapping for easy user lookup
+        - Interaction Class
+            - The interaction class that represents this HLA interaction.
+            - _**NOTE**_: These classes get generated from the interactions listed in the FOM provided in the GRILL DIS Settings Project Settings.
+        - Parameters to Handle
+            - The parameters of the given interaction that should be handled. The name of the parameters should be listed as it appears in the FOM (Ex: EventIdentifier, ExplosiveForce, etc.)
+
+![HLAHandleMappingsSettings](Resources/ReadMeImages/HLA/HLAHandleMappingsSettings.png)
 
 # DIS Blueprint Function Library
 
 - Contains functions for converting between geospatial coordinates and Unreal Engine coordinates.
 - Utilizes the GeoReferencing plugin made by Epic Games for conversions to and from Unreal Engine coordinates.
 
-![BPFLFunctions](Resources/ReadMeImages/BPFLFunctions.png)
+![DISBPFLFunctions](Resources/ReadMeImages/DIS/DISBPFLFunctions.png)
+
+# HLA Blueprint Function Library
+
+- Contains functions for converting between the generic HLAValue UObject and various Unreal Engine data types.
+
+![HLABPFLFunctions](Resources/ReadMeImages/HLA/HLABPFLFunctions.png)
 
 # PDU Conversion Blueprint Function Library
 
 - Contains functions for converting PDU types to bytes.
 	- This allows for sending of the PDUs for example.
 
-![PDUConversions](Resources/ReadMeImages/PDUConversions.png)
+![PDUConversions](Resources/ReadMeImages/DIS/PDUConversions.png)
 
 # Dead Reckoning Blueprint Function Library
 
 - Contains functions for performing Dead Reckoning
 
-![DeadReckoningBPFL](Resources/ReadMeImages/DeadReckoningBPFL.png)
+![DeadReckoningBPFL](Resources/ReadMeImages/DIS/DeadReckoningBPFL.png)

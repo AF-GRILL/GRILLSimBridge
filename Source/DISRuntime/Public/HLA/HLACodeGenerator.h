@@ -22,7 +22,7 @@ concept HLAFieldDeclaration = requires(const T & V)
 
 /// <summary>
 /// Class that is used to generate HLA classes, structs, and enums for types listed in the provided HLATypeRegistry.
-/// The generated classes get placed in the GRILL DIS plugin folder under ./Source/DISRuntime/Generated.
+/// The generated files get placed in the GRILL DIS plugin folder under ./Source/DISRuntime/Generated.
 /// 
 /// Generates separate header and source files for all HLA Interactions and Objects.
 /// Generates a single file containing struct declarations for Fixed and Variant Records. Also generates structs for Array Types that store arrays, Fixed Records, or Variant Records.

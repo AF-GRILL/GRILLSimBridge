@@ -92,7 +92,7 @@ struct FFederationExecution
 	/** The name of the Federation that this Federate should join. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs")
 	FString FederationName;
-	/** All of the FOMs that this Federate cares about. The RTI reads files these to know what it needs to establish. File paths should be relative to the machine the RTI is running on. */
+	/** All of the FOMs that this Federate cares about. The RTI reads these files to know what it needs to establish. File paths should be relative to the machine the RTI is running on. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs", meta = (DisplayName = "Additional FOM Modules"))
 	TArray<FString> AdditionalFomModules;
 
@@ -124,10 +124,10 @@ struct FRtiConfiguration
 	/** Name of an RTI-defined configuration to use. May be empty to use the RTI's default. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs")
 	FString ConfigurationName;
-	/** RTI address, in whatever format your RTI expects (ex: "host:port") */
-	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA|Structs")
+	/** RTI address, in whatever format the RTI expects (ex: "host:port"). */
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA|Structs", meta = (DisplayName = "RTI Address"))
 	FString RtiAddress;
-	/** RTI-specific additional settings. Format is defined by the RTI implementation */
+	/** RTI-specific additional settings. Format is defined by the RTI implementation. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs")
 	FString AdditionalSettings;
 

@@ -50,10 +50,7 @@ void ADistributedGameManager::BeginPlay()
 	HlaRtiSubsystem = GetGameInstance()->GetSubsystem<UHLARTISubsystem>();
 	HlaFederateSubsystem = GetWorld()->GetSubsystem<UHLAFederateSubsystem>();
 
-	if (DISEnabled)
-	{
-		UpdateDISEnabled(DISEnabled);
-	}
+	SetupDIS();
 
 	if (AutoConnectRTI)
 	{
@@ -66,7 +63,7 @@ void ADistributedGameManager::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if (DISEnabled)
+	if (DisEntityManager)
 	{
 		DisEntityManager->Tick(DeltaTime);
 	}
@@ -92,6 +89,35 @@ void ADistributedGameManager::HandleFederationExecutionUpdated(bool InFederation
 	if (InFederationExecution)
 	{
 		FederationExecution.FederateName = FederateNameUsed;
+	}
+}
+
+void ADistributedGameManager::SetupDIS()
+{
+	UUDPSubsystem* udpProcessor = GetGameInstance()->GetSubsystem<UUDPSubsystem>();
+
+	//Auto connect sockets if needed
+	if (AutoConnectReceiveAddresses)
+	{
+		for (const FReceiveSocketInfo& socket : ReceiveSocketsToSetup)
+		{
+			if (!udpProcessor->CheckReceiveSocketConnected(socket.IpAddress, socket.Port))
+			{
+				int SocketID;
+				udpProcessor->OpenReceiveSocket(socket.SocketSettings, SocketID, socket.IpAddress, socket.Port);
+			}
+		}
+	}
+	if (AutoConnectSendAddresses)
+	{
+		for (const FSendSocketInfo& socket : SendSocketsToSetup)
+		{
+			if (!udpProcessor->CheckSendSocketConnected(socket.IpAddress, socket.Port))
+			{
+				int SocketID;
+				udpProcessor->OpenSendSocket(socket.SocketSettings, SocketID, socket.IpAddress, socket.Port);
+			}
+		}
 	}
 }
 
@@ -126,44 +152,4 @@ void ADistributedGameManager::SetApplicationID(int32 NewApplicationID)
 {
 	ApplicationID = NewApplicationID;
 	OnDISSettingsUpdated.Broadcast(ExerciseID, SiteID, ApplicationID);
-}
-
-void ADistributedGameManager::UpdateDISEnabled(bool IsEnabled)
-{
-	UUDPSubsystem* udpProcessor = GetGameInstance()->GetSubsystem<UUDPSubsystem>();
-
-	if (!DISEnabled && IsEnabled)
-	{
-		//Auto connect sockets if needed
-		if (AutoConnectReceiveAddresses)
-		{
-			for (const FReceiveSocketInfo& socket : ReceiveSocketsToSetup)
-			{
-				if (!udpProcessor->CheckReceiveSocketConnected(socket.IpAddress, socket.Port))
-				{
-					int SocketID;
-					udpProcessor->OpenReceiveSocket(socket.SocketSettings, SocketID, socket.IpAddress, socket.Port);
-				}
-			}
-		}
-		if (AutoConnectSendAddresses)
-		{
-			for (const FSendSocketInfo& socket : SendSocketsToSetup)
-			{
-				if (!udpProcessor->CheckSendSocketConnected(socket.IpAddress, socket.Port))
-				{
-					int SocketID;
-					udpProcessor->OpenSendSocket(socket.SocketSettings, SocketID, socket.IpAddress, socket.Port);
-				}
-			}
-		}
-
-		DISEnabled = true;
-		DisEntityManager->HandleDISEnabledUpdate(this);
-	}
-	else if (DISEnabled && !IsEnabled)
-	{
-		DISEnabled = false;
-		DisEntityManager->HandleDISEnabledUpdate(this);
-	}
 }

@@ -95,19 +95,19 @@ public:
 	 * Called after an interaction is received that is not targeted toward an HLA object.
 	 * Passes a struct containing the interaction class name and interaction parameter data that was received as parameters.
 	 */
-	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Federate Subsystem")
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Federate Subsystem|Events")
 	FReceivedInteraction OnReceivedInteraction;
 	/**
 	 * Called after a new object is discovered and created by the Federate Subsystem.
 	 * Passes the HLAObjectData UObject that handles all info pertaining to the new object.
 	 */
-	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Federate Subsystem")
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Federate Subsystem|Events")
 	FObjectDiscovered OnObjectDiscovered;
 	/**
 	 * Called after the Federate Subsystem joins or leaves a Federate Execution. If joining a Federate Execution, all subsystem maps and parameters have been set up at this point.
 	 * Passes a boolean containing whether or not the subsystem is ready.
 	 */
-	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Federate Subsystem")
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Federate Subsystem|Events")
 	FHLAFederateReadyChanged OnFederateReadyChanged;
 
 	/// <summary>

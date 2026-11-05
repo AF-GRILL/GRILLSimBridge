@@ -76,34 +76,22 @@ public:
 	UFUNCTION(BlueprintPure, Category = "GRILL DIS", meta = (WorldContext = "WorldContextObject"))
 	static ADistributedGameManager* GetDistributedGameManager(UObject* WorldContextObject);
 
-	UPROPERTY(BlueprintReadOnly, EditAnywhere, Category = "GRILL DIS|DIS")
-	bool DISEnabled;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|DIS",
-		Meta = (DisplayName = "DIS Enumeration Mapping", Tooltip = "The DIS Enumeration Mapping to use for this manager. This dictates the entity enumerations that will be recognized and managed by this DIS Game Manager.",
-			EditCondition = "DISEnabled"))
+		Meta = (DisplayName = "DIS Enumeration Mapping", Tooltip = "The DIS Enumeration Mapping to use for this manager. This dictates the entity enumerations that will be recognized and managed by this DIS Game Manager."))
 	UDISClassEnumMappings* DISEnumerationMappings;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|HLA",
 		Meta = (DisplayName = "HLA Subscription Mapping", Tooltip = "The HLA Object Handle Mapping to use for this manager. This dictates the RTI object handles that will be recognized and managed by this DIS Game Manager."))
 	UHLASubscriptionMappings* HLASubscriptionMappings;
 
-	UFUNCTION(BlueprintPure, Category = "GRILL DIS|DIS")
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|DIS|Distributed Game Manager")
 	int32 GetExerciseID();
-	UFUNCTION(BlueprintPure, Category = "GRILL DIS|DIS")
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|DIS|Distributed Game Manager")
 	int32 GetSiteID();
-	UFUNCTION(BlueprintPure, Category = "GRILL DIS|DIS")
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|DIS|Distributed Game Manager")
 	int32 GetApplicationID();
 	void SetExerciseID(int32 NewExerciseID);
 	void SetSiteID(int32 NewSiteID);
 	void SetApplicationID(int32 NewApplicationID);
-
-	/**
-	 * Updates whether or not DIS is enabled and if DIS packets should be handled.
-	 * If DIS is being disabled, all tracking maps will be cleared.
-	 * If DIS is being enabled, all tracking maps will be setup and any auto connected settings will be followed.
-	 * @param IsEnabled Whether or not DIS should be enabled.
-	*/
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|Distributed Game Manager")
-	void UpdateDISEnabled(bool IsEnabled);
 
 protected:
 	virtual void BeginPlay() override;
@@ -111,18 +99,18 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	//Whether or not to auto connect receive sockets
-	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|DIS|Networking", meta = (EditCondition = "DISEnabled"))
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|DIS|Networking")
 	bool AutoConnectReceiveAddresses;
 	//Receive sockets to auto setup
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|DIS|Networking",
-		meta = (DisplayName = "Auto Connect Receive Sockets", EditCondition = "AutoConnectReceiveAddresses && DISEnabled"))
+		meta = (DisplayName = "Auto Connect Receive Sockets", EditCondition = "AutoConnectReceiveAddresses"))
 	TArray<FReceiveSocketInfo> ReceiveSocketsToSetup;
 	//Whether or not to auto connect send sockets
-	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|DIS|Networking", meta = (EditCondition = "DISEnabled"))
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|DIS|Networking")
 	bool AutoConnectSendAddresses;
 	//Send sockets to auto setup
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "GRILL DIS|DIS|Networking",
-		meta = (DisplayName = "Auto Connect Send Sockets", EditCondition = "AutoConnectSendAddresses && DISEnabled"))
+		meta = (DisplayName = "Auto Connect Send Sockets", EditCondition = "AutoConnectSendAddresses"))
 	TArray<FSendSocketInfo> SendSocketsToSetup;
 
 	//Whether or not to auto connect to an RTI
@@ -141,6 +129,8 @@ private:
 	UFUNCTION()
 	void HandleFederationExecutionUpdated(bool InFederationExecution, FString FederateNameUsed);
 
+	void SetupDIS();
+
 	UPROPERTY()
 	TObjectPtr<UDISEntityManager> DisEntityManager;
 	UPROPERTY()
@@ -149,15 +139,15 @@ private:
 	TObjectPtr<UHLAFederateSubsystem> HlaFederateSubsystem;
 
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|DIS",
-		Meta = (DisplayName = "Exercise ID", Tooltip = "The Exercise ID of the DIS sim. Valid Exercise IDs range from 0 to 255.", EditCondition = "DISEnabled",
+		Meta = (DisplayName = "Exercise ID", Tooltip = "The Exercise ID of the DIS sim. Valid Exercise IDs range from 0 to 255.",
 			UIMin = 0, UIMax = 255, ClampMin = 0, ClampMax = 255))
 	int32 ExerciseID = 0;
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|DIS",
-		Meta = (DisplayName = "Site ID", Tooltip = "The Site ID of this application instance. Valid Site IDs range from 0 to 65535.", EditCondition = "DISEnabled",
+		Meta = (DisplayName = "Site ID", Tooltip = "The Site ID of this application instance. Valid Site IDs range from 0 to 65535.",
 			UIMin = 0, UIMax = 65535, ClampMin = 0, ClampMax = 65535))
 	int32 SiteID = 0;
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|DIS",
-		Meta = (DisplayName = "Application ID", Tooltip = "The Application ID of this application instance. Valid Application IDs range from 0 to 65535.", EditCondition = "DISEnabled",
+		Meta = (DisplayName = "Application ID", Tooltip = "The Application ID of this application instance. Valid Application IDs range from 0 to 65535.",
 			UIMin = 0, UIMax = 65535, ClampMin = 0, ClampMax = 65535))
 	int32 ApplicationID = 0;
 };

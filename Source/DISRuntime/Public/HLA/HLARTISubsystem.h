@@ -40,13 +40,13 @@ public:
 	 * Called when the connection to the RTI is updated.
 	 * Passes a boolean containing whether or not the RTI is currently connected.
 	 */
-	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|RTI Subsystem|Event")
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|RTI Subsystem|Events")
 	FRtiConnectionStateUpdated OnRtiConnectionUpdated;
 	/**
 	 * Called when the federate joins or resigns from a federation execution.
 	 * Passes a boolean containing whether or not a federation execution is currently joined.
 	 */
-	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|RTI Subsystem|Event")
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|RTI Subsystem|Events")
 	FFederationExecutionStateUpdated OnFederationExecutionUpdated;
 
 	bool IsRTIValidAndConnected();

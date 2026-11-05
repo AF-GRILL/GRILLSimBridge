@@ -27,6 +27,30 @@ void UDISEntityManager::OnWorldBeginPlay(UWorld& InWorld)
 
 	GeoReferencingSystem = AGeoReferencingSystem::GetGeoReferencingSystem(Cast<UObject>(&InWorld));
 	PduProcessor = GetWorld()->GetGameInstance()->GetSubsystem<UPDUProcessor>();
+	BindAllPduProcessorEvents();
+	PduProcessor->BindAllUdpSubsystemEvents();
+
+	if (ADistributedGameManager* DistributedGameManager = ADistributedGameManager::GetDistributedGameManager(Cast<UObject>(&InWorld)))
+	{
+		DistributedGameManager->OnDISSettingsUpdated.AddDynamic(this, &UDISEntityManager::HandleDISSettingsUpdated);
+
+		ExerciseID = DistributedGameManager->GetExerciseID();
+		SiteID = DistributedGameManager->GetSiteID();
+		ApplicationID = DistributedGameManager->GetApplicationID();
+
+		if (DistributedGameManager->DISEnumerationMappings)
+		{
+			SetupDISClassMappings(DistributedGameManager->DISEnumerationMappings->DISClassEnumArray);
+		}
+		else
+		{
+			UE_LOG(LogDISEntityManager, Error, TEXT("No DIS Enumeration Mapping has been set within the Distributed Game Manager actor!"));
+		}
+	}
+	else
+	{
+		UE_LOG(LogDISEntityManager, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
+	}
 }
 
 void UDISEntityManager::OnWorldEndPlay(UWorld& InWorld)
@@ -36,52 +60,7 @@ void UDISEntityManager::OnWorldEndPlay(UWorld& InWorld)
 	UnbindAllPduProcessorEvents();
 }
 
-void UDISEntityManager::HandleDISEnabledUpdate(ADistributedGameManager* DistributedGameManager)
-{
-	if (DistributedGameManager)
-	{
-		if (DistributedGameManager->DISEnabled)
-		{
-			BindAllPduProcessorEvents();
-			PduProcessor->BindAllUdpSubsystemEvents();
-
-			DistributedGameManager->OnDISSettingsUpdated.AddDynamic(this, &UDISEntityManager::HandleDISSettingsUpdated);
-
-			ExerciseID = DistributedGameManager->GetExerciseID();
-			SiteID = DistributedGameManager->GetSiteID();
-			ApplicationID = DistributedGameManager->GetApplicationID();
-
-			if (DistributedGameManager->DISEnumerationMappings)
-			{
-				Setup(DistributedGameManager->DISEnumerationMappings->DISClassEnumArray);
-			}
-			else
-			{
-				UE_LOG(LogDISEntityManager, Error, TEXT("No DIS Enumeration Mapping has been set within the Distributed Game Manager actor!"));
-			}
-		}
-		else
-		{
-			UnbindAllPduProcessorEvents();
-			PduProcessor->UnbindAllUdpSubsystemEvents();
-
-			DistributedGameManager->OnDISSettingsUpdated.RemoveDynamic(this, &UDISEntityManager::HandleDISSettingsUpdated);
-
-			WildcardMappings.Empty();
-			DISClassMappings.Empty();
-
-			TArray<AActor*> actorsToRemove;
-			DISActorMappings.GenerateValueArray(actorsToRemove);
-			for (auto* entry : actorsToRemove)
-			{
-				entry->Destroy();
-			}
-			DISActorMappings.Empty();
-		}
-	}
-}
-
-void UDISEntityManager::Setup(TArray<FDISClassEnumStruct> DISClassEnumArray)
+void UDISEntityManager::SetupDISClassMappings(TArray<FDISClassEnumStruct> DISClassEnumArray)
 {
 	//Initialize DISClassMappings from the loaded settings
 	for (const FDISClassEnumStruct& DISMapping : DISClassEnumArray)

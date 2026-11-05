@@ -2,10 +2,15 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
-#include "Components/ActorComponent.h"
+//Project headers
 #include "EnumsAndStructs/DISEnumsAndStructs.h"
 #include "PDUMasterInclude.h"
+
+//Unreal Engine headers
+#include "Components/ActorComponent.h"
+#include "CoreMinimal.h"
+
+//Generated header
 #include "DISReceiveComponent.generated.h"
 
 //Forward declarations

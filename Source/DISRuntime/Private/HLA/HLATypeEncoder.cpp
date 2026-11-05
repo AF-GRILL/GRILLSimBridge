@@ -1,17 +1,24 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "HLA/HLATypeEncoder.h"
+
+//Project headers
+#include "HLA/HLABridge.h"
+#include "HLA/HLACustomBasicData.h"
+#include "HLA/HLAEncodedElement.h"
 #include "HLA/HLAStructFactory.h"
 #include "HLA/HLATypeRegistry.h"
-#include "HLA/HLAEncodedElement.h"
-#include "HLA/HLACustomBasicData.h"
 #include "HLA/HLATypeDecoder.h"
-#include "HLA/HLABridge.h"
 
+//Unreal Engine headers
 #include "StructUtils/InstancedStruct.h"
 
+//Third party headers
 #include <RTI/encoding/HLAfixedArray.h>
 #include <RTI/encoding/HLAvariableArray.h>
+
+//Standard library headers
 #include <stdexcept>
 
 DEFINE_LOG_CATEGORY(LogHLATypeEncoder);

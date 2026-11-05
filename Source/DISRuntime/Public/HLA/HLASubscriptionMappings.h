@@ -2,10 +2,16 @@
 
 #pragma once
 
+//Unreal Engine includes
 #include "CoreMinimal.h"
-#include "HLAObjectData.h"
-#include "HLAInteractionData.h"
+#include "Templates/SubclassOf.h"
+
+//Generated header
 #include "HLASubscriptionMappings.generated.h"
+
+//Forward declarations
+class UHLAObjectData;
+class UHLAInteractionData;
 
 USTRUCT()
 struct FHLAObjectSubscription

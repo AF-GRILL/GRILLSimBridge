@@ -1,9 +1,12 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "DISEditorStyle.h"
+
+//Unreal Engine headers
 #include "Framework/Application/SlateApplication.h"
-#include "Styling/SlateStyleRegistry.h"
 #include "Interfaces/IPluginManager.h"
+#include "Styling/SlateStyleRegistry.h"
 
 TSharedPtr< FSlateStyleSet > FDISEditorStyle::StyleInstance = NULL;
 

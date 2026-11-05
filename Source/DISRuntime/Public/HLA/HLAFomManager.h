@@ -2,10 +2,18 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
-#include "HLATypeRegistry.h"
+//Project headers
 #include "HLACodeGenerator.h"
-#include "pugixml/pugixml.hpp"
+#include "HLATypeRegistry.h"
+
+//Unreal Engine headers
+#include "CoreMinimal.h"
+#include "UObject/SoftObjectPath.h"
+
+//Third party headers
+#include <pugixml/pugixml.hpp>
+
+//Standard library headers
 #include <memory>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogFomManager, Log, All);

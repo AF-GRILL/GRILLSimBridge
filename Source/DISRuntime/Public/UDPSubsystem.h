@@ -2,10 +2,12 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+//Unreal Engine headers
 #include "Common/UdpSocketReceiver.h"
-
+#include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+
+//Generated header
 #include "UDPSubsystem.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogUDPSubsystem, Log, All);

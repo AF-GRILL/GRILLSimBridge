@@ -1,6 +1,9 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "HLA/HLAMapHandleHashing.h"
+
+//Third party headers
 #include <RTI/TypeDefs.h>
 
 namespace rti1516_2025

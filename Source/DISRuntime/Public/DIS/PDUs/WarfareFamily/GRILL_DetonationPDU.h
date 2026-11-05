@@ -2,10 +2,17 @@
 
 #pragma once
 
+//Project headers
+#include "DIS/PDUs/WarfareFamily/GRILL_WarfareFamilyPDU.h"
+
+//Unreal Engine headers
 #include "CoreMinimal.h"
 #include "UObject/NoExportTypes.h"
+
+//Third party headers
 #include <dis6/DetonationPdu.h>
-#include "DIS/PDUs/WarfareFamily/GRILL_WarfareFamilyPDU.h"
+
+//Generated header
 #include "GRILL_DetonationPDU.generated.h"
 
 USTRUCT(BlueprintType)

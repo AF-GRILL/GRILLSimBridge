@@ -1,9 +1,12 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "UDPSubsystem.h"
-#include "IPAddress.h"
-#include "Common/UdpSocketBuilder.h"
+
+//Unreal Engine headers
 #include "Async/Async.h"
+#include "Common/UdpSocketBuilder.h"
+#include "IPAddress.h"
 
 DEFINE_LOG_CATEGORY(LogUDPSubsystem);
 

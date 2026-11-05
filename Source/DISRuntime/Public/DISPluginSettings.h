@@ -2,8 +2,12 @@
 
 #pragma once
 
+//Unreal Engine includes
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
+#include "UObject/SoftObjectPath.h"
+
+//Generated header
 #include "DISPluginSettings.generated.h"
 
 UCLASS(Config = Game, DefaultConfig)

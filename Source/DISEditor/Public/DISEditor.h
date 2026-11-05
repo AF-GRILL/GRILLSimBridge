@@ -2,9 +2,6 @@
 
 #pragma once
 
-class FToolBarBuilder;
-class FMenuBuilder;
-
 class FDISEditorModule : public IModuleInterface
 {
 public:

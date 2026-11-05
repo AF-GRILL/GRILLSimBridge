@@ -1,7 +1,11 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 #pragma once
+
+//Unreal Engine headers
 #include "CoreMinimal.h"
+
+//Generated header
 #include "WarheadType.generated.h"
 
 //Blueprints don't currently support non-uint8 enums.

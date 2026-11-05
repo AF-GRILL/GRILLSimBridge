@@ -2,10 +2,17 @@
 
 #pragma once
 
+//Project headers
+#include "DIS/PDUs/DistributedEmissionsFamily/GRILL_DistributedEmissionsFamilyPDU.h"
+
+//Unreal Engine headers
 #include "CoreMinimal.h"
 #include "UObject/NoExportTypes.h"
+
+//Third party headers
 #include <dis6/ElectromagneticEmissionsPdu.h> 
-#include "DIS/PDUs/DistributedEmissionsFamily/GRILL_DistributedEmissionsFamilyPDU.h"
+
+//Generated header
 #include "GRILL_ElectromagneticEmissionsPDU.generated.h"
 
 USTRUCT(BlueprintType)

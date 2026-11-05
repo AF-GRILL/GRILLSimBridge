@@ -2,10 +2,15 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+//Project headers
 #include "EnumsAndStructs/DISEnumsAndStructs.h"
 #include "PDUMasterInclude.h"
+
+//Unreal Engine headers
+#include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+
+//Generated header
 #include "PDUProcessor.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogPDUProcessor, Log, All);

@@ -2,11 +2,20 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
-#include <RTI/TypeDefs.h>
-#include "HLATypeRegistryDefs.h"
+//Project headers
 #include "HLAMapHandleHashing.h"
+#include "HLATypeRegistryDefs.h"
 #include "HLA/HLASubscriptionMappings.h"
+
+//Unreal Engine headers
+#include "Containers/Queue.h"
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+
+//Third party headers
+#include <RTI/TypeDefs.h>
+
+//Generated header
 #include "HLAFederateSubsystem.generated.h"
 
 //Forward declarations

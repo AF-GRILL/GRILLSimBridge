@@ -2,12 +2,13 @@
 
 #pragma once
 
+//Project headers
 //All low level custom PDUs
-#include "PDUs/GRILL_PDU.h"
 #include "PDUs/DistributedEmissionsFamily/GRILL_DesignatorPDU.h"
 #include "PDUs/DistributedEmissionsFamily/GRILL_ElectromagneticEmissionsPDU.h"
 #include "PDUs/EntityInfoFamily/GRILL_EntityStatePDU.h"
 #include "PDUs/EntityInfoFamily/GRILL_EntityStateUpdatePDU.h"
+#include "PDUs/GRILL_PDU.h"
 #include "PDUs/RadioCommunicationsFamily/GRILL_SignalPDU.h"
 #include "PDUs/SimManagementFamily/GRILL_RemoveEntityPDU.h"
 #include "PDUs/SimManagementFamily/GRILL_StartResumePDU.h"

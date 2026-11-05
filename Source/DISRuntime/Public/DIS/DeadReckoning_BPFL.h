@@ -2,10 +2,17 @@
 
 #pragma once
 
+//Project headers
+#include "EnumsAndStructs/DISEnumsAndStructs.h"
+
+//Unreal Engine headers
 #include "CoreMinimal.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
-#include "EnumsAndStructs/DISEnumsAndStructs.h"
-#include "glm/gtx/quaternion.hpp"
+
+//Third party headers
+#include <glm/gtx/quaternion.hpp>
+
+//Generated header
 #include "DeadReckoning_BPFL.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogDeadReckoning_BPFL, Log, All);

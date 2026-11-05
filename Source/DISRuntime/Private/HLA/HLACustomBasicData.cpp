@@ -1,6 +1,12 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "HLA/HLACustomBasicData.h"
+
+//Unreal Engine headers
+#include "Misc/AssertionMacros.h"
+
+//Standard library headers
 #include <array>
 #include <utility>
 

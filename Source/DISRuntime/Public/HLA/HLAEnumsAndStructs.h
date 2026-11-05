@@ -2,9 +2,16 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+//Project headers
 #include "HLAValue.h"
+
+//Unreal Engine headers
+#include "CoreMinimal.h"
+
+//Third party headers
 #include <RTI/RtiConfiguration.h>
+
+//Generated header
 #include "HLAEnumsAndStructs.generated.h"
 
 /// <summary>

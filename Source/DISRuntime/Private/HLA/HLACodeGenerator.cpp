@@ -1,10 +1,21 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "HLA/HLACodeGenerator.h"
+
+//Project headers
 #include "HLA/HLATypeRegistry.h"
 #include "DISPluginSettings.h"
-#include "Interfaces/IPluginManager.h"
 
+//Unreal Engine headers
+#include "GenericPlatform/GenericPlatformFile.h"
+#include "HAL/PlatformFileManager.h"
+#include "Interfaces/IPluginManager.h"
+#include "Internationalization/Regex.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+
+//Standard library headers
 #include <stdexcept>
 
 DEFINE_LOG_CATEGORY(LogHLACodeGen);
@@ -1618,7 +1629,7 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 			: FString::Printf(TEXT("    EHLA_%s %s{};\n\n"), *sanitizedEnumName, *cppDiscriminantName);
 
 		operatorOverload += (derefEnumType.Representation.BitSize > 8)
-			? FString::Printf(TEXT("        %s = InValue->AsEnumValue();\n"), *cppDiscriminantName, *sanitizedEnumName)
+			? FString::Printf(TEXT("        %s = InValue->AsEnumValue();\n"), *cppDiscriminantName)
 			: FString::Printf(TEXT("        %s = static_cast<EHLA_%s>(InValue->AsEnumValue());\n"), *cppDiscriminantName, *sanitizedEnumName);
 
 		FString discriminantName;
@@ -1844,7 +1855,7 @@ FString HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FStri
 		TEXT("                TEXT(\"%s\"));\n")
 		TEXT("        }\n    };\n")
 		TEXT("    static FAutoRegister_%s GAutoRegister_%s;\n}\n"),
-		*safeClassName, *safeClassName, *factoryClassName, *safeClassName, *FOMFullName, *safeClassName, *safeClassName, *safeClassName);
+		*safeClassName, *safeClassName, *factoryClassName, *safeClassName, *FOMFullName, *safeClassName, *safeClassName);
 
 	return safeClassName;
 }
@@ -1914,7 +1925,7 @@ FString HLACodeGenerator::EmitEncodeParameterField(const HLATypeRegistry& Regist
 					{
 					case HLATypeKind::BASIC:
 						encodeParameterField += TEXT("        UHLAValue* arrayValueEntry = NewObject<UHLAValue>();\n");
-						encodeParameterField += FString::Printf(TEXT("        arrayValueEntry%s(arrayEntry);\n"), *safeField, *HLABasicTypeToSetter(static_cast<const HLABasicType&>(FieldBaseType)));
+						encodeParameterField += FString::Printf(TEXT("        arrayValueEntry%s(arrayEntry);\n"), *HLABasicTypeToSetter(static_cast<const HLABasicType&>(FieldBaseType)));
 						break;
 					case HLATypeKind::SIMPLE:
 						encodeParameterField += TEXT("        UHLAValue* arrayValueEntry = NewObject<UHLAValue>();\n");
@@ -1922,7 +1933,7 @@ FString HLACodeGenerator::EmitEncodeParameterField(const HLATypeRegistry& Regist
 						break;
 					case HLATypeKind::ENUM:
 						encodeParameterField += TEXT("        UHLAValue* arrayValueEntry = NewObject<UHLAValue>();\n");
-						encodeParameterField += FString::Printf(TEXT("        arrayValueEntry->SetFromUInt64(static_cast<uint64>(arrayEntry));\n"), *safeField);
+						encodeParameterField += FString::Printf(TEXT("        arrayValueEntry->SetFromUInt64(static_cast<uint64>(arrayEntry));\n"));
 						break;
 					case HLATypeKind::ARRAY:
 					case HLATypeKind::FIXED_RECORD:

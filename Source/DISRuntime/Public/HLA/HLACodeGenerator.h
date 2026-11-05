@@ -2,14 +2,18 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+//Project headers
 #include "HLATypeRegistryDefs.h"
 
-DECLARE_LOG_CATEGORY_EXTERN(LogHLACodeGen, Log, All);
+//Unreal Engine headers
+#include "CoreMinimal.h"
+#include "UObject/SoftObjectPath.h"
 
 //Forward declarations
 class HLATypeRegistry;
 class UDISPluginSettings;
+
+DECLARE_LOG_CATEGORY_EXTERN(LogHLACodeGen, Log, All);
 
 /// <summary>
 /// Template for verifying that the provided value has an FString field called DataType

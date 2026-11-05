@@ -2,9 +2,14 @@
 
 #pragma once
 
+//Unreal Engine includes
 #include "CoreMinimal.h"
+#include "Templates/SubclassOf.h"
+
+//Generated header
 #include "HLAObjectFactory.generated.h"
 
+//Forward declarations
 class UHLAObjectData;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAObjectFactory, Log, All);

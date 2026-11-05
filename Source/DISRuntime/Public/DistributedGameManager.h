@@ -2,10 +2,15 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+//Project headers
 #include "HLA/HLAEnumsAndStructs.h"
-#include "GameFramework/Info.h"
 #include "UDPSubsystem.h"
+
+//Unreal Engine headers
+#include "CoreMinimal.h"
+#include "GameFramework/Info.h"
+
+//Generated header
 #include "DistributedGameManager.generated.h"
 
 //Forward declarations

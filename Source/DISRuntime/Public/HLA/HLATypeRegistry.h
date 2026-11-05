@@ -2,8 +2,11 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+//Project includes
 #include "HLATypeRegistryDefs.h"
+
+//Unreal Engine includes
+#include "CoreMinimal.h"
 
 /// <summary>
 /// Registry for all objects, interactions, and data types that are stored in the known HLA FOMs.

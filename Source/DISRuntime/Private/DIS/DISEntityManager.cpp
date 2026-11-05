@@ -1,13 +1,20 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "DIS/DISEntityManager.h"
-#include "DIS/DIS_BPFL.h"
-#include "DIS/PDUProcessor.h"
-#include "DIS/DISReceiveComponent.h"
-#include "DIS/DISInterface.h"
-#include "Kismet/GameplayStatics.h"
+
+//Project headers
 #include "DistributedGameManager.h"
+#include "DIS/DIS_BPFL.h"
+#include "DIS/DISInterface.h"
+#include "DIS/DISReceiveComponent.h"
+#include "DIS/PDUProcessor.h"
+
+//Unreal Engine headers
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
 #include "GeoReferencingSystem.h"
+#include "Kismet/GameplayStatics.h"
 
 DEFINE_LOG_CATEGORY(LogDISEntityManager);
 

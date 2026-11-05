@@ -2,10 +2,17 @@
 
 #pragma once
 
+//Project headers
+#include "DIS/PDUs/EntityInfoFamily/GRILL_EntityStateUpdatePDU.h"
+
+//Unreal Engine headers
 #include "CoreMinimal.h"
 #include "UObject/NoExportTypes.h"
+
+//Third party headers
 #include <dis6/EntityStatePdu.h> 
-#include "DIS/PDUs/EntityInfoFamily/GRILL_EntityStateUpdatePDU.h"
+
+//Generated header
 #include "GRILL_EntityStatePDU.generated.h"
 
 USTRUCT(BlueprintType)

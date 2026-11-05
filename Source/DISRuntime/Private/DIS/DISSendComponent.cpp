@@ -1,16 +1,19 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
-
+//Header file
 #include "DIS/DISSendComponent.h"
 
+//Project headers
 #include "DistributedGameManager.h"
 #include "DIS/DeadReckoning_BPFL.h"
-#include "DIS/PDUConversions_BPFL.h"
 #include "DIS/DIS_BPFL.h"
+#include "DIS/PDUConversions_BPFL.h"
 #include "UDPSubsystem.h"
-#include "GeoReferencingSystem.h"
+
+//Unreal Engine headers
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "GeoReferencingSystem.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMathLibrary.h"
 

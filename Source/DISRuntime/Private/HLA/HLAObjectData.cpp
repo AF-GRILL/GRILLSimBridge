@@ -1,9 +1,12 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "HLA/HLAObjectData.h"
+
+//Project headers
 #include "DISRuntime.h"
-#include "HLA/HLATypeEncoder.h"
 #include "HLA/HLARTISubsystem.h"
+#include "HLA/HLATypeEncoder.h"
 
 DEFINE_LOG_CATEGORY(LogHLAObjectData);
 

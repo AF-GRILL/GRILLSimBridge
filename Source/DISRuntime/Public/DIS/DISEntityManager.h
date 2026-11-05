@@ -2,11 +2,16 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
-#include "Subsystems/WorldSubsystem.h"
+//Project headers
+#include "DISClassEnumMappings.h"
 #include "EnumsAndStructs/DISEnumsAndStructs.h"
 #include "PDUMasterInclude.h"
-#include "DISClassEnumMappings.h"
+
+//Unreal Engine headers
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+
+//Generated header
 #include "DISEntityManager.generated.h"
 
 //Forward declarations

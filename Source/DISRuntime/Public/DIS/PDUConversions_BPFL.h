@@ -2,9 +2,14 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+//Project headers
 #include "PDUMasterInclude.h"
+
+//Unreal Engine headers
+#include "CoreMinimal.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
+
+//Generated header
 #include "PDUConversions_BPFL.generated.h"
 
 /**

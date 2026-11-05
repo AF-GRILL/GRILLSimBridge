@@ -1,16 +1,23 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "HLA/HLAFederateSubsystem.h"
+
+//Project headers
+#include "DistributedGameManager.h"
 #include "DISRuntime.h"
-#include "HLA/HLAReceiveComponent.h"
-#include "HLA/HLAInterface.h"
-#include "HLA/HLARTISubsystem.h"
 #include "HLA/HLAFomManager.h"
+#include "HLA/HLAInterface.h"
+#include "HLA/HLAInteractionData.h"
+#include "HLA/HLAObjectData.h"
+#include "HLA/HLAReceiveComponent.h"
+#include "HLA/HLARTISubsystem.h"
 #include "HLA/HLATypeDecoder.h"
 #include "HLA/HLAValue.h"
-#include "HLA/HLAObjectData.h"
-#include "HLA/HLAInteractionData.h"
-#include "DistributedGameManager.h"
+
+//Unreal Engine headers
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 
 DEFINE_LOG_CATEGORY(LogFederateSubsystem);

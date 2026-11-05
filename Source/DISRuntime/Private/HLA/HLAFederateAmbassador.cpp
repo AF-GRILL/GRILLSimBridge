@@ -1,5 +1,6 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "HLA/HLAFederateAmbassador.h"
 
 DEFINE_LOG_CATEGORY(LogFederateAmbassador);

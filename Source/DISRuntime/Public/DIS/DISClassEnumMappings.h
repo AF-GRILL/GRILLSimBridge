@@ -2,8 +2,13 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+//Project headers
 #include "EnumsAndStructs/DISEnumsAndStructs.h"
+
+//Unreal Engine headers
+#include "CoreMinimal.h"
+
+//Generated header
 #include "DISClassEnumMappings.generated.h"
 
 USTRUCT()

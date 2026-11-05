@@ -1,16 +1,22 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "HLA/HLATypeDecoder.h"
-#include "HLA/HLATypeRegistry.h"
-#include "HLA/HLAEncodedElement.h"
-#include "HLA/HLACustomBasicData.h"
-#include "HLA/HLABridge.h"
 
-#include <RTI/encoding/HLAfixedArray.h>
-#include <RTI/encoding/HLAvariableArray.h>
-#include <RTI/encoding/HLAfixedRecord.h>
-#include <RTI/encoding/HLAvariantRecord.h>
+//Project headers
+#include "HLA/HLABridge.h"
+#include "HLA/HLACustomBasicData.h"
+#include "HLA/HLAEncodedElement.h"
+#include "HLA/HLATypeRegistry.h"
+
+//Third party headers
 #include <RTI/encoding/HLAextendableVariantRecord.h>
+#include <RTI/encoding/HLAfixedArray.h>
+#include <RTI/encoding/HLAfixedRecord.h>
+#include <RTI/encoding/HLAvariableArray.h>
+#include <RTI/encoding/HLAvariantRecord.h>
+
+//Standard library headers
 #include <stdexcept>
 
 DEFINE_LOG_CATEGORY(LogHLATypeDecoder);

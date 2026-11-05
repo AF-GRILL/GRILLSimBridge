@@ -2,8 +2,9 @@
 
 #pragma once
 
-#include "RTI/encoding/DataElement.h"
-#include "RTI/VariableLengthData.h"
+//Third party headers
+#include <RTI/encoding/DataElement.h>
+#include <RTI/VariableLengthData.h>
 
 /// <summary>
 /// Owns a tree of rti1516_2025::DataElements and exposes its root for encoding or decoding.

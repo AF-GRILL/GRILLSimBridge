@@ -1,9 +1,12 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
+
 #pragma once
 
+//Unreal Engine headers
 #include "CoreMinimal.h"
-#include "HLAShim/HLAResult.h"
 
+//Third party headers
+#include <HLAShim/HLAResult.h>
 #include <RTI/TypeDefs.h>
 
 extern "C"

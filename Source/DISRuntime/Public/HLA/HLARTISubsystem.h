@@ -2,15 +2,23 @@
 
 #pragma once
 
+//Project headers
+#include "HLAEnumsAndStructs.h"
+#include "HLAMapHandleHashing.h"
+
+//Unreal Engine headers
+#include "Async/Future.h"
 #include "CoreMinimal.h"
+#include "Subsystems/GameInstanceSubsystem.h"
+#include "Templates/SubclassOf.h"
+
+//Third party headers
 #include <RTI/RTIambassador.h>
 #include <RTI/RangeBounds.h>
 #include <RTI/time/LogicalTimeFactory.h>
 #include <RTI/RtiConfiguration.h>
-#include "Async/Future.h"
-#include "Subsystems/GameInstanceSubsystem.h"
-#include "HLAEnumsAndStructs.h"
-#include "HLAMapHandleHashing.h"
+
+//Generated header
 #include "HLARTISubsystem.generated.h"
 
 //Forward declarations

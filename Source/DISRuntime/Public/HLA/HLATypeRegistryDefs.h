@@ -2,10 +2,17 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
-#include <functional>
+//Project headers
 #include "HLADataElementValue.h"
-#include "RTI/encoding/DataElement.h"
+
+//Unreal Engine headers
+#include "CoreMinimal.h"
+
+//Third party headers
+#include <RTI/encoding/DataElement.h>
+
+//Standard library headers
+#include <functional>
 
 enum class HLASemantic
 {

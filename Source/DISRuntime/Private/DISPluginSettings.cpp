@@ -1,5 +1,6 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "DISPluginSettings.h"
 
 #define LOCTEXT_NAMESPACE "DISPluginSettings"
@@ -13,6 +14,7 @@ FName UDISPluginSettings::GetCategoryName() const
 	return TEXT("Plugins");
 }
 
+#if WITH_EDITOR
 FText UDISPluginSettings::GetSectionText() const
 {
 	return NSLOCTEXT("DISPlugin", "DISSettingsSection", "GRILL DIS Settings");
@@ -31,6 +33,7 @@ void UDISPluginSettings::PostEditChangeProperty(FPropertyChangedEvent& PropertyC
 		FilePathUpdated = true;
 	}
 }
+#endif
 
 void UDISPluginSettings::SettingsApplied()
 {

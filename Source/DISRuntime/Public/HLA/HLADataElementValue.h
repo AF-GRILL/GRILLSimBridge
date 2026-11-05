@@ -2,7 +2,10 @@
 
 #pragma once
 
+//Unreal Engine headers
 #include "CoreMinimal.h"
+
+//Standard library headers
 #include <variant>
 
 using HLADataElementValue = std::variant<uint64_t, int64_t, double, bool, FString, TArray<uint8>>;

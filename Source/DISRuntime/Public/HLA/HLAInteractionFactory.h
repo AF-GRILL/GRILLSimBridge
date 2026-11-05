@@ -2,9 +2,14 @@
 
 #pragma once
 
+//Unreal Engine headers
 #include "CoreMinimal.h"
+#include "Templates/SubclassOf.h"
+
+//Generated header
 #include "HLAInteractionFactory.generated.h"
 
+//Forward declarations
 class UHLAInteractionData;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAInteractionClassFactory, Log, All);

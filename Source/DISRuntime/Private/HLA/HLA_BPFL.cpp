@@ -1,8 +1,11 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "HLA/HLA_BPFL.h"
-#include "HLA/HLAValue.h"
+
+//Project headers
 #include "HLA/HLAStructFactory.h"
+#include "HLA/HLAValue.h"
 
 DEFINE_LOG_CATEGORY(LogHLA_BPFL);
 

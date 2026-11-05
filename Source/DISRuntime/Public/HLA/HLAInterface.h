@@ -2,7 +2,11 @@
 
 #pragma once
 
+//Unreal Engine headers
 #include "CoreMinimal.h"
+#include "UObject/Interface.h"
+
+//Generated header
 #include "HLAInterface.generated.h"
 
 //Forward declarations

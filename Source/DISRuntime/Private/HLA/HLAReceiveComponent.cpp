@@ -1,10 +1,16 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "HLA/HLAReceiveComponent.h"
-#include "HLA/HLAValue.h"
+
+//Project headers
 #include "HLA/HLAObjectData.h"
 #include "HLA/HLAInteractionData.h"
 #include "HLA/HLAFederateSubsystem.h"
+
+//Unreal Engine headers
+#include "Engine/World.h"
+#include "GameFramework/Actor.h"
 
 DEFINE_LOG_CATEGORY(LogHLAReceiveComponent);
 

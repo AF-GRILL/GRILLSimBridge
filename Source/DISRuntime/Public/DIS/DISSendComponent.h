@@ -2,10 +2,15 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+//Project headers
 #include "EnumsAndStructs/DISEnumsAndStructs.h"
 #include "PDUs/EntityInfoFamily/GRILL_EntityStatePDU.h"
+
+//Unreal Engine headers
 #include "Components/ActorComponent.h"
+#include "CoreMinimal.h"
+
+//Generated header
 #include "DISSendComponent.generated.h"
 
 //Forward declarations

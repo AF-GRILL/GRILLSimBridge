@@ -2,9 +2,14 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
-#include <RTI/NullFederateAmbassador.h>
+//Project headers
 #include "HLA/HLAFederateSubsystem.h"
+
+//Unreal Engine headers
+#include "CoreMinimal.h"
+
+//Third party headers
+#include <RTI/NullFederateAmbassador.h>
 
 //Forward declarations
 class UHLAFederateSubsystem;

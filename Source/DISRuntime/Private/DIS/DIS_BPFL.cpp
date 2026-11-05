@@ -1,9 +1,10 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
-
+//Header file
 #include "DIS/DIS_BPFL.h"
+
+//Unreal Engine headers
 #include "GeoReferencingSystem.h"
-#include "DistributedGameManager.h"
 
 DEFINE_LOG_CATEGORY(LogDIS_BPFL);
 

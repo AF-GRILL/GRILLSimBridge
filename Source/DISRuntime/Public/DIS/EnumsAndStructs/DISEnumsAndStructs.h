@@ -2,8 +2,17 @@
 
 #pragma once
 
+//Project headers
+//All of these enum classes are too large of enum classes to be supported in blueprints currently. Their instances are commented out in the code below
+#include "DIS/EnumsAndStructs/Enums/EmitterName.h"
+#include "DIS/EnumsAndStructs/Enums/FuseType.h"
+#include "DIS/EnumsAndStructs/Enums/VariableRecordTypes.h"
+#include "DIS/EnumsAndStructs/Enums/WarheadType.h"
+
+//Unreal Engine headers
 #include "CoreMinimal.h"
 
+//Third party headers
 //dis headers
 #include <dis6/ArticulationParameter.h>
 #include <dis6/BeamData.h>
@@ -18,12 +27,7 @@
 #include <dis6/FundamentalParameterData.h>
 #include <dis6/TrackJamTarget.h>
 
-//All of these enum classes are too large of enum classes to be supported in blueprints currently. Their instances are commented out in the code below
-#include "DIS/EnumsAndStructs/Enums/EmitterName.h"
-#include "DIS/EnumsAndStructs/Enums/FuseType.h"
-#include "DIS/EnumsAndStructs/Enums/VariableRecordTypes.h"
-#include "DIS/EnumsAndStructs/Enums/WarheadType.h"
-
+//Generated header
 #include "DISEnumsAndStructs.generated.h"
 
 UENUM(BlueprintType)

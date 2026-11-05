@@ -1,12 +1,16 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "HLA/HLASendComponent.h"
-#include "DISRuntime.h"
+
+//Project headers
 #include "HLA/HLAFederateSubsystem.h"
 #include "HLA/HLAObjectData.h"
 
-#include "Kismet/GameplayStatics.h"
+//Unreal Engine headers
+#include "Engine/World.h"
 
+//Third party headers
 #include <RTI/Typedefs.h>
 
 DEFINE_LOG_CATEGORY(LogHLASendComponent);
@@ -23,7 +27,6 @@ UHLASendComponent::UHLASendComponent()
 void UHLASendComponent::BeginPlay()
 {
 	Super::BeginPlay();
-
 	FederateSubsystem = GetWorld()->GetSubsystem<UHLAFederateSubsystem>();
 	FederateSubsystem->OnFederateReadyChanged.AddDynamic(this, &UHLASendComponent::HandleFederateReadyChanged);
 

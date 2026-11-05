@@ -2,10 +2,12 @@
 
 #pragma once
 
+//Unreal Engine headers
 #include "CoreMinimal.h"
+#include "Kismet/BlueprintFunctionLibrary.h"
 #include "StructUtils/InstancedStruct.h"
-#include "HLAInteractionData.h"
-#include "HLAObjectData.h"
+
+//Generated header
 #include "HLA_BPFL.generated.h"
 
 //Forward declarations

@@ -2,9 +2,12 @@
 
 #pragma once
 
+//Project headers
+#include "DISEditorStyle.h"
+
+//Unreal Engine headers
 #include "CoreMinimal.h"
 #include "Framework/Commands/Commands.h"
-#include "DISEditorStyle.h"
 
 class FDISEditorCommands : public TCommands<FDISEditorCommands>
 {

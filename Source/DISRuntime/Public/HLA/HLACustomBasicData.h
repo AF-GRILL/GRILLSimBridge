@@ -2,8 +2,9 @@
 
 #pragma once
 
-#include "RTI/encoding/DataElement.h"
-#include "RTI/VariableLengthData.h"
+//Third party headers
+#include <RTI/encoding/DataElement.h>
+#include <RTI/VariableLengthData.h>
 
 extern "C" __declspec(dllimport) void HLA_SafeVectorAppend(std::vector<rti1516_2025::Octet>* TargetVector, const rti1516_2025::Octet* Data, size_t DataSize);
 

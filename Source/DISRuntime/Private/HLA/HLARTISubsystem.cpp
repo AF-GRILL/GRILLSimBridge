@@ -1,11 +1,17 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "HLA/HLARTISubsystem.h"
+
+//Project headers
+#include "HLA/HLABridge.h"
 #include "HLA/HLAFederateAmbassador.h"
 #include "HLA/HLAFederateSubsystem.h"
-#include "HLA/HLABridge.h"
+
+//Unreal Engine headers
 #include "Async/Async.h"
 
+//Third party headers
 #include <RTI/RTIambassadorFactory.h>
 
 DEFINE_LOG_CATEGORY(LogRTISubsystem);

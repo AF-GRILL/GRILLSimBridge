@@ -1,9 +1,19 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "HLA/HLAFomManager.h"
-#include "RTI/encoding/DataElement.h"
-#include "RTI/encoding/BasicDataElements.h"
-#include "RTI/encoding/HLAopaqueData.h"
+
+//Unreal Engine headers
+#include "Containers/Ticker.h"
+#include "Internationalization/Regex.h"
+#include "Misc/MessageDialog.h"
+
+//Third party headers
+#include <RTI/encoding/DataElement.h>
+#include <RTI/encoding/BasicDataElements.h>
+#include <RTI/encoding/HLAopaqueData.h>
+
+//Standard library headers
 #include <functional>
 
 DEFINE_LOG_CATEGORY(LogFomManager);

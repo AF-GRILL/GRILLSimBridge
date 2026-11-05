@@ -2,9 +2,14 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
-#include "HLAValue.h"
+//Project headers
 #include "HLATypeRegistryDefs.h"
+#include "HLAValue.h"
+
+//Unreal Engine headers
+#include "CoreMinimal.h"
+
+//Third party headers
 #include <RTI/encoding/DataElement.h>
 
 //Forward declarations

@@ -1,10 +1,17 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "DIS/PDUProcessor.h"
+
+//Project headers
 #include "UDPSubsystem.h"
-#include <stdexcept>
+
+//Unreal Engine headers
 #include "Engine/GameInstance.h"
 #include "Subsystems/SubsystemCollection.h"
+
+//Standard library headers
+#include <stdexcept>
 
 DEFINE_LOG_CATEGORY(LogPDUProcessor);
 

@@ -1,9 +1,16 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "DISRuntime.h"
+
+//Project headers
 #include "DISPluginSettings.h"
 #include "HLA/HLACodeGenerator.h"
+
+//Unreal Engine headers
 #include "Interfaces/IPluginManager.h"
+#include "Modules/ModuleManager.h"
+#include "UObject/SoftObjectPath.h"
 #include "Windows/WindowsPlatformProcess.h"
 
 #define LOCTEXT_NAMESPACE "FDISRuntime"
@@ -34,13 +41,13 @@ void FDISRuntimeModule::StartupModule()
 
 		const UDISPluginSettings* disSettings = GetDefault<UDISPluginSettings>();
 		FomManager = MakeUnique<HLAFomManager>();
-		InteractionFactory = NewObject<UHLAInteractionFactory>(GetTransientPackage());
+		InteractionFactory = NewObject<UHLAInteractionFactory>(GetTransientPackageAsObject());
 		InteractionFactory->AddToRoot();
 		InteractionFactory->FlushPendingRegistrations();
-		ObjectClassFactory = NewObject<UHLAObjectFactory>(GetTransientPackage());
+		ObjectClassFactory = NewObject<UHLAObjectFactory>(GetTransientPackageAsObject());
 		ObjectClassFactory->AddToRoot();
 		ObjectClassFactory->FlushPendingRegistrations();
-		StructFactory = NewObject<UHLAStructFactory>(GetTransientPackage());
+		StructFactory = NewObject<UHLAStructFactory>(GetTransientPackageAsObject());
 		StructFactory->AddToRoot();
 		StructFactory->FlushPendingRegistrations();
 

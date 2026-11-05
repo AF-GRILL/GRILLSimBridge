@@ -1,16 +1,20 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "DIS/DISReceiveComponent.h"
 
+//Project headers
 #include "DIS/DeadReckoning_BPFL.h"
 #include "DIS/DISEntityManager.h"
 #include "DIS/DIS_BPFL.h"
+
+//Unreal Engine headers
 #include "CollisionQueryParams.h"
-#include "GeoReferencingSystem.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/HitResult.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "GeoReferencingSystem.h"
 #include "Kismet/KismetMathLibrary.h"
 
 DEFINE_LOG_CATEGORY(LogDISReceiveComponent);

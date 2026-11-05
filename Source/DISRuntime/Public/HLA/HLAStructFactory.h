@@ -2,7 +2,11 @@
 
 #pragma once
 
+//Unreal Engine includes
 #include "CoreMinimal.h"
+#include "Templates/SubclassOf.h"
+
+//Generated header
 #include "HLAStructFactory.generated.h"
 
 //Forward declarations

@@ -1,8 +1,16 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "HLA/HLASimElementData.h"
-#include "HLA/HLAStructFactory.h"
+
+//Project headers
 #include "HLA/HLARTISubsystem.h"
+#include "HLA/HLAStructFactory.h"
+
+//Unreal Engine headers
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "UObject/UnrealType.h"
 
 DEFINE_LOG_CATEGORY(LogHLAData);
 
@@ -58,7 +66,7 @@ void UHLASimElementData::AssignValueToProperty(FProperty* Property, void* Target
 	if (!Property || !TargetMemory || !HLAValue)
 	{
 		return;
-	} 
+	}
 	//Use proper getter from UHLAValue based on the data the property is expecting
 	if (FNumericProperty* numProp = CastField<FNumericProperty>(Property))
 	{
@@ -94,14 +102,16 @@ void UHLASimElementData::AssignValueToProperty(FProperty* Property, void* Target
 	}
 	else if (FStructProperty* structProp = CastField<FStructProperty>(Property))
 	{
+#if WITH_METADATA
 		FString hlaDataType = structProp->GetMetaData(TEXT("HLADataType"));
-
+		
 		//This class should always be used for generated HLA FOM types. Locate struct in the struct factory and use its AssignFromValue function
 		const FHLAStructTypeInfo* structFactoryInfo = UHLAStructFactory::Get().GetStructNameRegistry().Find(hlaDataType);
 		if (structFactoryInfo && structFactoryInfo->AssignFromValue)
 		{
 			structFactoryInfo->AssignFromValue(TargetMemory, HLAValue);
 		}
+#endif
 	}
 	else if (FArrayProperty* arrayProp = CastField<FArrayProperty>(Property))
 	{

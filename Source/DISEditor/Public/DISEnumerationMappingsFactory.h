@@ -2,10 +2,15 @@
 
 #pragma once
 
+//Project headers
+#include "DIS/DISClassEnumMappings.h"
+
+//Unreal Engine headers
+#include "AssetTypeActions_Base.h"
 #include "CoreMinimal.h"
 #include "Factories/Factory.h"
-#include "AssetTypeActions_Base.h"
-#include "DIS/DISClassEnumMappings.h"
+
+//Generated header
 #include "DISEnumerationMappingsFactory.generated.h"
 
 /**

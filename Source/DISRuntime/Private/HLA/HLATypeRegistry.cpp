@@ -1,6 +1,9 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "HLA/HLATypeRegistry.h"
+
+//Standard library headers
 #include <stdexcept>
 
 HLATypeRegistry::HLATypeRegistry()

@@ -1,13 +1,18 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "DISEditor.h"
-#include "DISEditorStyle.h"
+
+//Project headers
 #include "DISEditorCommands.h"
+#include "DISEditorStyle.h"
+#include "DISEnumerationMappingsFactory.h"
 #include "DISPluginSettings.h"
 #include "DISPluginSettingsCustomization.h"
-#include "ISettingsModule.h"
-#include "DISEnumerationMappingsFactory.h"
 #include "HLASubscriptionMappingsFactory.h"
+
+//Unreal Engine headers
+#include "ISettingsModule.h"
 #include "ToolMenus.h"
 
 static const FName UEOpenDISEditorTabName("DISEditor");

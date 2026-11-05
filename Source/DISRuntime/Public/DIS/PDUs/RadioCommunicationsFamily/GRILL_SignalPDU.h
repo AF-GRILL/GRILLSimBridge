@@ -2,10 +2,17 @@
 
 #pragma once
 
+//Project headers
+#include "DIS/PDUs/RadioCommunicationsFamily/GRILL_RadioCommunicationsFamilyPDU.h"
+
+//Unreal Engine headers
 #include "CoreMinimal.h"
 #include "UObject/NoExportTypes.h"
+
+//Third party headers
 #include <dis6/SignalPdu.h>
-#include "DIS/PDUs/RadioCommunicationsFamily/GRILL_RadioCommunicationsFamilyPDU.h"
+
+//Generated header
 #include "GRILL_SignalPDU.generated.h"
 
 USTRUCT(BlueprintType)

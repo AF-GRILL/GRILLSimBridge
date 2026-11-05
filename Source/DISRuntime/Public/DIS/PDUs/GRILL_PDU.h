@@ -2,10 +2,17 @@
 
 #pragma once
 
+//Project headers
+#include "DIS/EnumsAndStructs/DISEnumsAndStructs.h"
+
+//Unreal Engine headers
 #include "CoreMinimal.h"
 #include "UObject/NoExportTypes.h"
+
+//Third party headers
 #include <dis6/Pdu.h>
-#include "DIS/EnumsAndStructs/DISEnumsAndStructs.h"
+
+//Generated header
 #include "GRILL_PDU.generated.h"
 
 USTRUCT(BlueprintType)

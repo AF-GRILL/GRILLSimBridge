@@ -2,16 +2,22 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
-#include "HLASimElementData.h"
+//Project headers
 #include "HLAEnumsAndStructs.h"
 #include "HLAMapHandleHashing.h"
+#include "HLASimElementData.h"
 #include "HLATypeRegistryDefs.h"
 
+//Unreal Engine headers
+#include "CoreMinimal.h"
+
+//Third party headers
 #include <RTI/TypeDefs.h>
 
+//Generated header
 #include "HLAObjectData.generated.h"
 
+//Forward declarations
 class UHLAInteractionData;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAObjectData, Log, All);

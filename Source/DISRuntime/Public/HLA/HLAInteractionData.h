@@ -2,15 +2,21 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+//Project headers
 #include "HLASimElementData.h"
-#include "HLAValue.h"
 #include "HLATypeRegistryDefs.h"
+#include "HLAValue.h"
 
+//Unreal Engine headers
+#include "CoreMinimal.h"
+
+//Third party headers
 #include <RTI/TypeDefs.h>
 
+//Generated header
 #include "HLAInteractionData.generated.h"
 
+//Forward declarations
 class UHLAObjectData;
 class HLATypeRegistry;
 class HLAFomManager;

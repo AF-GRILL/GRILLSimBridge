@@ -2,9 +2,14 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
-#include "Components/ActorComponent.h"
+//Project includes
 #include "HLAEnumsAndStructs.h"
+
+//Unreal Engine includes
+#include "Components/ActorComponent.h"
+#include "CoreMinimal.h"
+
+//Generated header
 #include "HLASendComponent.generated.h"
 
 //Forward declarations

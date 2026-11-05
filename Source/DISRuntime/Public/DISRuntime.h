@@ -2,11 +2,15 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+//Project includes
 #include "HLA/HLAFomManager.h"
 #include "HLA/HLAInteractionFactory.h"
 #include "HLA/HLAObjectFactory.h"
 #include "HLA/HLAStructFactory.h"
+
+//Unreal Engine includes
+#include "CoreMinimal.h"
+#include "Modules/ModuleInterface.h"
 
 class DISRUNTIME_API FDISRuntimeModule : public IModuleInterface
 {

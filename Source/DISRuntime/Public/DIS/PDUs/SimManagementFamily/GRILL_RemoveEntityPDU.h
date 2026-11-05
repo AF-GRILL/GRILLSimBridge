@@ -2,10 +2,17 @@
 
 #pragma once
 
+//Project headers
+#include "DIS/PDUs/SimManagementFamily/GRILL_SimulationManagementFamilyPDU.h"
+
+//Unreal Engine headers
 #include "CoreMinimal.h"
 #include "UObject/NoExportTypes.h"
+
+//Third party headers
 #include <dis6/RemoveEntityPdu.h>
-#include "DIS/PDUs/SimManagementFamily/GRILL_SimulationManagementFamilyPDU.h"
+
+//Generated header
 #include "GRILL_RemoveEntityPDU.generated.h"
 
 USTRUCT(BlueprintType)

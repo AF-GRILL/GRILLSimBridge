@@ -1,8 +1,11 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "HLA/HLAInteractionFactory.h"
-#include "HLA/HLAInteractionData.h"
+
+//Project headers
 #include "DISRuntime.h"
+#include "HLA/HLAInteractionData.h"
 
 DEFINE_LOG_CATEGORY(LogHLAInteractionClassFactory);
 

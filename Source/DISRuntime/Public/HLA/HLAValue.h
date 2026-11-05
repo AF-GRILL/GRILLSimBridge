@@ -2,8 +2,13 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+//Project includes
 #include "HLADataElementValue.h"
+
+//Unreal Engine includes
+#include "CoreMinimal.h"
+
+//Generated header
 #include "HLAValue.generated.h"
 
 UCLASS(BlueprintType)

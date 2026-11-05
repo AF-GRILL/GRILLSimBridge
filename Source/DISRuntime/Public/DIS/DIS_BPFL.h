@@ -2,11 +2,18 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
-#include <glm/gtx/quaternion.hpp>
+//Project headers
 #include "EnumsAndStructs/DISEnumsAndStructs.h"
 #include "PDUs/EntityInfoFamily/GRILL_EntityStatePDU.h"
+
+//Unreal Engine headers
+#include "CoreMinimal.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
+
+//Third party headers
+#include <glm/gtx/quaternion.hpp>
+
+//Generated header
 #include "DIS_BPFL.generated.h"
 
 //Forward declarations

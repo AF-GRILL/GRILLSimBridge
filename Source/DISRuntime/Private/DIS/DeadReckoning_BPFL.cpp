@@ -1,10 +1,14 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
-
+//Header file
 #include "DIS/DeadReckoning_BPFL.h"
+
+//Project headers
 #include "DIS/DIS_BPFL.h"
-#include "GeographicCoordinates.h"
+
+//Unreal Engine headers
 #include "Algo/Reverse.h"
+#include "GeographicCoordinates.h"
 
 const double UDeadReckoning_BPFL::MIN_ROTATION_RATE = 0.2 * glm::pi<double>() / 180;  // minimum significant rate = 1deg/5sec
 

@@ -2,11 +2,17 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
-#include "HLAValue.h"
+//Project headers
 #include "HLAEnumsAndStructs.h"
+#include "HLAValue.h"
+
+//Unreal Engine headers
+#include "CoreMinimal.h"
+
+//Generated header
 #include "HLASimElementData.generated.h"
 
+//Forward declarations
 class UHLARTISubsystem;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAData, Log, All);

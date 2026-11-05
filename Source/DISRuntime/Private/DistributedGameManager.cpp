@@ -1,12 +1,17 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "DistributedGameManager.h"
-#include "Kismet/GameplayStatics.h"
+
+//Project headers
 #include "DIS/DISEntityManager.h"
+#include "HLA/HLAFederateSubsystem.h"
+#include "HLA/HLARTISubsystem.h"
+
+//Unreal Engine headers
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
-#include "HLA/HLARTISubsystem.h"
-#include "HLA/HLAFederateSubsystem.h"
+#include "Kismet/GameplayStatics.h"
 
 DEFINE_LOG_CATEGORY(LogDistributedGameManager);
 

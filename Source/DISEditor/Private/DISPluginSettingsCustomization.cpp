@@ -1,11 +1,17 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
+//Header file
 #include "DISPluginSettingsCustomization.h"
-#include "DISRuntime.h"
+
+//Project headers
 #include "DISPluginSettings.h"
+#include "DISRuntime.h"
 #include "HLA/HLAFomManager.h"
+
+//Unreal Engine headers
 #include "DetailLayoutBuilder.h"
 #include "DetailWidgetRow.h"
+#include "UObject/SoftObjectPath.h"
 
 #define LOCTEXT_NAMESPACE "DISPluginSettingsCustomization"
 

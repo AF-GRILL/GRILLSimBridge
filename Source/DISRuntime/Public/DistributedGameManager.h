@@ -22,7 +22,9 @@ class UHLASubscriptionMappings;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogDistributedGameManager, Log, All);
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FDISSettingsUpdated, int32, NewExerciseID, int32, NewSiteID, int32, NewApplicationID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDISExerciseIDUpdated, int32, NewExerciseID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDISSiteIDUpdated, int32, NewSiteID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDISApplicationIDUpdated, int32, NewApplicationID);
 
 USTRUCT(Blueprintable)
 struct FSendSocketInfo
@@ -68,10 +70,20 @@ public:
 	ADistributedGameManager();
 
 	/**
-	 * Called after the Exercise ID, Site ID, or Application ID is updated through the associated setters.
-	 * Passes the updated Exercise ID, Site ID, and Application ID as parameters.
+	 * Called after the Exercise ID is updated through the associated setter.
+	 * Passes the updated Exercise ID as a parameter.
 	 */
-	FDISSettingsUpdated OnDISSettingsUpdated;
+	FDISExerciseIDUpdated OnDISExerciseIDUpdated;
+	/**
+	 * Called after the Site ID is updated through the associated setter.
+	 * Passes the updated Site ID as a parameter.
+	 */
+	FDISSiteIDUpdated OnDISSiteIDUpdated;
+	/**
+	 * Called after the Application ID is updated through the associated setter.
+	 * Passes the updated Application ID as a parameter.
+	 */
+	FDISApplicationIDUpdated OnDISApplicationIDUpdated;
 
 	/**
 	 * Gets a reference to the Distributed Game Manager actor in the current open level.

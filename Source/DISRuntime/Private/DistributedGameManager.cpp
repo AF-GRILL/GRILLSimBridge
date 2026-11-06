@@ -144,17 +144,17 @@ int32 ADistributedGameManager::GetApplicationID()
 void ADistributedGameManager::SetExerciseID(int32 NewExerciseID)
 {
 	ExerciseID = NewExerciseID;
-	OnDISSettingsUpdated.Broadcast(ExerciseID, SiteID, ApplicationID);
+	OnDISExerciseIDUpdated.Broadcast(ExerciseID);
 }
 
 void ADistributedGameManager::SetSiteID(int32 NewSiteID)
 {
 	SiteID = NewSiteID;
-	OnDISSettingsUpdated.Broadcast(ExerciseID, SiteID, ApplicationID);
+	OnDISSiteIDUpdated.Broadcast(SiteID);
 }
 
 void ADistributedGameManager::SetApplicationID(int32 NewApplicationID)
 {
 	ApplicationID = NewApplicationID;
-	OnDISSettingsUpdated.Broadcast(ExerciseID, SiteID, ApplicationID);
+	OnDISApplicationIDUpdated.Broadcast(ApplicationID);
 }

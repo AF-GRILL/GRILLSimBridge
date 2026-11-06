@@ -39,7 +39,9 @@ void UDISEntityManager::OnWorldBeginPlay(UWorld& InWorld)
 
 	if (ADistributedGameManager* DistributedGameManager = ADistributedGameManager::GetDistributedGameManager(Cast<UObject>(&InWorld)))
 	{
-		DistributedGameManager->OnDISSettingsUpdated.AddDynamic(this, &UDISEntityManager::HandleDISSettingsUpdated);
+		DistributedGameManager->OnDISExerciseIDUpdated.AddDynamic(this, &UDISEntityManager::HandleDISExerciseIDUpdated);
+		DistributedGameManager->OnDISSiteIDUpdated.AddDynamic(this, &UDISEntityManager::HandleDISSiteIDUpdated);
+		DistributedGameManager->OnDISApplicationIDUpdated.AddDynamic(this, &UDISEntityManager::HandleDISApplicationIDUpdated);
 
 		ExerciseID = DistributedGameManager->GetExerciseID();
 		SiteID = DistributedGameManager->GetSiteID();
@@ -105,10 +107,18 @@ void UDISEntityManager::SetupDISClassMappings(TArray<FDISClassEnumStruct> DISCla
 	}
 }
 
-void UDISEntityManager::HandleDISSettingsUpdated(int32 NewExerciseID, int32 NewSiteID, int32 NewApplicationID)
+void UDISEntityManager::HandleDISExerciseIDUpdated(int32 NewExerciseID)
 {
 	ExerciseID = NewExerciseID;
+}
+
+void UDISEntityManager::HandleDISSiteIDUpdated(int32 NewSiteID)
+{
 	SiteID = NewSiteID;
+}
+
+void UDISEntityManager::HandleDISApplicationIDUpdated(int32 NewApplicationID)
+{
 	ApplicationID = NewApplicationID;
 }
 

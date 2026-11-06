@@ -73,16 +73,19 @@ public:
 	 * Called after the Exercise ID is updated through the associated setter.
 	 * Passes the updated Exercise ID as a parameter.
 	 */
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|DIS|Distributed Game Manager|Events")
 	FDISExerciseIDUpdated OnDISExerciseIDUpdated;
 	/**
 	 * Called after the Site ID is updated through the associated setter.
 	 * Passes the updated Site ID as a parameter.
 	 */
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|DIS|Distributed Game Manager|Events")
 	FDISSiteIDUpdated OnDISSiteIDUpdated;
 	/**
 	 * Called after the Application ID is updated through the associated setter.
 	 * Passes the updated Application ID as a parameter.
 	 */
+	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|DIS|Distributed Game Manager|Events")
 	FDISApplicationIDUpdated OnDISApplicationIDUpdated;
 
 	/**

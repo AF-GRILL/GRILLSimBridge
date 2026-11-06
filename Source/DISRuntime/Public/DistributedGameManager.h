@@ -94,8 +94,11 @@ public:
 	int32 GetSiteID();
 	UFUNCTION(BlueprintPure, Category = "GRILL DIS|DIS|Distributed Game Manager")
 	int32 GetApplicationID();
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|Distributed Game Manager")
 	void SetExerciseID(int32 NewExerciseID);
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|Distributed Game Manager")
 	void SetSiteID(int32 NewSiteID);
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|DIS|Distributed Game Manager")
 	void SetApplicationID(int32 NewApplicationID);
 
 protected:

@@ -61,13 +61,13 @@ public:
 	/// Gets whether or not an RTI is currently connected to.
 	/// </summary>
 	/// <returns>Whether or not an RTI is connected.</returns>
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|RTI Subsystem")
 	bool GetRTIConnected() const;
 	/// <summary>
 	/// Gets whether or not a federation is currently joined.
 	/// </summary>
 	/// <returns>Whether or not a federation is currently joined</returns>
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|RTI Subsystem")
 	bool GetFederationJoined() const;
 
 	bool IsRTIValidAndConnected();

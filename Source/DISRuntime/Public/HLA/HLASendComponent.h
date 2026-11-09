@@ -49,7 +49,7 @@ public:
 	/// Gets the HLA Object Instance Name represented by this send component.
 	/// </summary>
 	/// <returns>The HLA Object Instance Name.</returns>
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|HLA Send Component")
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Send Component")
 	FString GetObjectInstanceName();
 
 	/** The generated HLA Object class that is to represent this HLA Object. */

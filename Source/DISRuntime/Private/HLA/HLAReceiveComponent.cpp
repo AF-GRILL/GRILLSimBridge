@@ -86,3 +86,13 @@ void UHLAReceiveComponent::HandleDirectedInteraction(UHLAInteractionData* Direct
 {
 	OnReceivedDirectedInteraction.Broadcast(DirectedInteraction);
 }
+
+FString UHLAReceiveComponent::GetObjectInstanceName()
+{
+	if (HlaObjectData)
+	{
+		return HlaObjectData->ObjectInstanceName;
+	}
+
+	return FString();
+}

@@ -64,8 +64,15 @@ public:
 	UFUNCTION()
 	void HandleDirectedInteraction(UHLAInteractionData* DirectedInteraction);
 
+	/// <summary>
+	/// Gets the HLA Object Instance Name represented by this receive component.
+	/// </summary>
+	/// <returns>The HLA Object Instance Name.</returns>
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|HLA Receive Component")
+	FString GetObjectInstanceName();
+
 	/** The object instance of the generated HLA Object class that represents this HLA Object */
-	UPROPERTY(BlueprintReadOnly, Category = "GRILL DIS|HLA|HLA Receive Component")
+	UPROPERTY()
 	TObjectPtr<UHLAObjectData> HlaObjectData;
 
 protected:

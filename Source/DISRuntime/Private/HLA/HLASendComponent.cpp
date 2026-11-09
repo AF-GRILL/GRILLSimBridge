@@ -85,3 +85,13 @@ void UHLASendComponent::UpdateAttributeValues(TArray<FHLAPropertyData> Attribute
 		HlaObjectData->UpdateAttributeValues(AttributesToUpdate);		
 	}
 }
+
+FString UHLASendComponent::GetObjectInstanceName()
+{
+	if (HlaObjectData)
+	{
+		return HlaObjectData->ObjectInstanceName;
+	}
+
+	return FString();
+}

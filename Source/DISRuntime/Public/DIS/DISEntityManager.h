@@ -171,7 +171,9 @@ protected:
 private:
 	UFUNCTION()
 	void HandleDISExerciseIDUpdated(int32 NewExerciseID);
+	UFUNCTION()
 	void HandleDISSiteIDUpdated(int32 NewSiteID);
+	UFUNCTION()
 	void HandleDISApplicationIDUpdated(int32 NewApplicationID);
 
 	void BindAllPduProcessorEvents();

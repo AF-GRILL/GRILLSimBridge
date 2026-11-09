@@ -57,6 +57,19 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|RTI Subsystem|Events")
 	FFederationExecutionStateUpdated OnFederationExecutionUpdated;
 
+	/// <summary>
+	/// Gets whether or not an RTI is currently connected to.
+	/// </summary>
+	/// <returns>Whether or not an RTI is connected.</returns>
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
+	bool GetRTIConnected() const;
+	/// <summary>
+	/// Gets whether or not a federation is currently joined.
+	/// </summary>
+	/// <returns>Whether or not a federation is currently joined</returns>
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
+	bool GetFederationJoined() const;
+
 	bool IsRTIValidAndConnected();
 	bool IsFederationExecutionValid();
 	void NotifyFederateSubsystemReady(UHLAFederateSubsystem* FedSubsystem);
@@ -390,8 +403,6 @@ public:
 	rti1516_2025::DimensionHandle FindDimensionHandleByName(FString DimensionName);
 	FString FindDimensionNameByHandle(const rti1516_2025::DimensionHandle& Dimension);
 
-	bool JoinedExecution = false;
-
 private:
 	void ClearAllMaps();
 
@@ -436,4 +447,5 @@ private:
 
 	bool ConnectingToRTI = false;
 	bool RtiConnected = false;
+	bool JoinedExecution = false;
 };

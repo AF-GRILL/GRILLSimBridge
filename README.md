@@ -304,8 +304,18 @@ _**Additional info for all of these topics can be found in their respective sect
   - Get Exercise ID
   - Get Application ID
   - Get Site ID
+  - Set Exercise ID
+  - Set Application ID
+  - Set Site ID
 
 ![DistributedGameManagerFunctions](Resources/ReadMeImages/DistributedGameManagerFunctions.png)
+
+- Contains event bindings for:
+  - Exercise ID Updated
+  - Site ID Updated
+  - Application ID Updated
+
+![DistributedGameManagerEvents](Resources/ReadMeImages/DistributedGameManagerEvents.png)
 
 # DIS Receive Actor Component
 

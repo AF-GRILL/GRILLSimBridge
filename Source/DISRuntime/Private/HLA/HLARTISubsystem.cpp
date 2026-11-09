@@ -59,6 +59,16 @@ void UHLARTISubsystem::Deinitialize()
 	Super::Deinitialize();
 }
 
+bool UHLARTISubsystem::GetRTIConnected() const
+{
+	return RtiConnected;
+}
+
+bool UHLARTISubsystem::GetFederationJoined() const
+{
+	return JoinedExecution;
+}
+
 bool UHLARTISubsystem::IsRTIValidAndConnected()
 {
 	return RtiAmbassador.IsValid() && RtiConnected;

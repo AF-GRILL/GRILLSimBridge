@@ -53,7 +53,7 @@ public:
 	TArray<FString> AttributesToPublish;
 
 	/** The object instance of the generated HLA Object class that represents this HLA Object */
-	UPROPERTY()
+	UPROPERTY(BlueprintReadOnly, Category = "GRILL DIS|HLA|HLA Send Component")
 	TObjectPtr<UHLAObjectData> HlaObjectData;
 
 protected:

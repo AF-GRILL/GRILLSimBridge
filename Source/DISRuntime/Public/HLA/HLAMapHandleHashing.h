@@ -2,7 +2,7 @@
 
 #pragma once
 
-//Unreal Engine includes
+//Unreal Engine headers
 #include "CoreMinimal.h"
 
 namespace rti1516_2025

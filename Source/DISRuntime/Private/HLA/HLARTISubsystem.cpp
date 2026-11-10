@@ -79,11 +79,6 @@ bool UHLARTISubsystem::IsFederationExecutionValid()
 	return IsRTIValidAndConnected() && JoinedExecution;
 }
 
-void UHLARTISubsystem::ConnectRTI(FRtiConfiguration Configuration)
-{
-	ConnectRTI(Configuration.GetConfiguration());
-}
-
 TFuture<bool> UHLARTISubsystem::ConnectRTI(RtiConfiguration Configuration)
 {
 	TSharedRef<TPromise<bool>> promise = MakeShared<TPromise<bool>>();
@@ -165,24 +160,25 @@ TFuture<bool> UHLARTISubsystem::ConnectRTI(RtiConfiguration Configuration)
 	return future;
 }
 
-void UHLARTISubsystem::ConnectRtiAndJoinFederationExecution(FRtiConfiguration Configuration, FFederationExecution FedExecution)
+TFuture<bool> UHLARTISubsystem::ConnectRtiAndJoinFederationExecution(FRtiConfiguration Configuration, FFederationExecution FedExecution)
 {
+	TSharedRef<TPromise<bool>> promise = MakeShared<TPromise<bool>>();
+	TFuture<bool> future = promise->GetFuture();
+
 	TWeakObjectPtr<UHLARTISubsystem> weakThis = this;
-	ConnectRTI(Configuration.GetConfiguration())
-		.Next([weakThis, localFedEx = FedExecution](const bool ConnectionSuccesful)
+	ConnectRTI(Configuration.GetConfiguration()).Next([weakThis, localFedEx = FedExecution, promise](const bool ConnectionSuccesful)
+		{
+			if (!ConnectionSuccesful || !weakThis.IsValid())
 			{
-				AsyncTask(ENamedThreads::GameThread, [weakThis, localFedEx, ConnectionSuccesful]()
-					{
-						if (ConnectionSuccesful && weakThis.IsValid())
-						{
-							weakThis->CreateAndJoinFederationExecution(localFedEx);
-						}
-						else
-						{
-							UE_LOG(LogRTISubsystem, Error, TEXT("Failed to connect to RTI or RTISubsystem is invalid. Skipping creating/joining federation execution."));
-						}
-					});
-			});
+				UE_LOG(LogRTISubsystem, Error, TEXT("Failed to connect to RTI or RTISubsystem is invalid. Skipping creating/joining federation execution."));
+				promise->SetValue(false);
+				return;
+			}
+
+			promise->SetValue(weakThis->CreateAndJoinFederationExecution(localFedEx));
+		});
+
+	return future;
 }
 
 void UHLARTISubsystem::HandleRtiConnectionLostCallback()
@@ -265,7 +261,7 @@ bool UHLARTISubsystem::DisconnectRTI()
 	return false;
 }
 
-void UHLARTISubsystem::CreateFederationExecution(FString FederationName, TArray<FString> FomModules, FString LogicalTimeImplementationName)
+bool UHLARTISubsystem::CreateFederationExecution(FString FederationName, TArray<FString> FomModules, FString LogicalTimeImplementationName)
 {
 	if (RtiAmbassador.IsValid())
 	{
@@ -285,14 +281,17 @@ void UHLARTISubsystem::CreateFederationExecution(FString FederationName, TArray<
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Create federation execution failed due to %s!"), result.errorMessage);
 		}
+
+		return result.success;
 	}
 	else
 	{
 		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Create or join federation execution failed!"));
+		return false;
 	}
 }
 
-void UHLARTISubsystem::CreateAndJoinFederationExecution(FFederationExecution FedExecution, FString LogicalTimeImplementationName)
+bool UHLARTISubsystem::CreateAndJoinFederationExecution(FFederationExecution FedExecution, FString LogicalTimeImplementationName)
 {
 	if (RtiAmbassador.IsValid() && !JoinedExecution)
 	{
@@ -310,7 +309,7 @@ void UHLARTISubsystem::CreateAndJoinFederationExecution(FFederationExecution Fed
 
 		if (result.success)
 		{
-			JoinFederationExecution(FedExecution);
+			return JoinFederationExecution(FedExecution);
 		}
 		else
 		{
@@ -318,12 +317,11 @@ void UHLARTISubsystem::CreateAndJoinFederationExecution(FFederationExecution Fed
 			{
 			case HLAExceptionType::FederationExecutionAlreadyExists:
 			{
-				JoinFederationExecution(FedExecution);
-				break;
+				return JoinFederationExecution(FedExecution);
 			}
 			default:
 				UE_LOG(LogRTISubsystem, Error, TEXT("Create federation execution failed due to %s!"), result.errorMessage);
-				break;
+				return false;
 			}
 		}
 	}
@@ -331,10 +329,11 @@ void UHLARTISubsystem::CreateAndJoinFederationExecution(FFederationExecution Fed
 	{
 		FString errorMessage = (JoinedExecution) ? TEXT("A federation execution is already joined.") : TEXT("HLA RtiAmbassador did not get properly created.");
 		UE_LOG(LogRTISubsystem, Error, TEXT("%s Create or join federation execution failed!"), *errorMessage);
+		return false;
 	}
 }
 
-void UHLARTISubsystem::CreateFederationExecutionWithMIM(FString FederationName, TArray<FString> FomModules, FString MimModule, FString LogicalTimeImplementationName)
+bool UHLARTISubsystem::CreateFederationExecutionWithMIM(FString FederationName, TArray<FString> FomModules, FString MimModule, FString LogicalTimeImplementationName)
 {
 	if (RtiAmbassador.IsValid())
 	{
@@ -354,14 +353,17 @@ void UHLARTISubsystem::CreateFederationExecutionWithMIM(FString FederationName, 
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Create federation execution with MIM failed due to %s!"), result.errorMessage);
 		}
+
+		return result.success;
 	}
 	else
 	{
 		UE_LOG(LogRTISubsystem, Error, TEXT("HLA RtiAmbassador did not get properly created. Create federation execution with MIM failed!"));
+		return false;
 	}
 }
 
-void UHLARTISubsystem::CreateAndJoinFederationExecutionWithMIM(FFederationExecution FedExecution, FString MimModule, FString LogicalTimeImplementationName)
+bool UHLARTISubsystem::CreateAndJoinFederationExecutionWithMIM(FFederationExecution FedExecution, FString MimModule, FString LogicalTimeImplementationName)
 {
 	if (RtiAmbassador.IsValid() && !JoinedExecution)
 	{
@@ -379,7 +381,7 @@ void UHLARTISubsystem::CreateAndJoinFederationExecutionWithMIM(FFederationExecut
 
 		if (result.success)
 		{
-			JoinFederationExecution(FedExecution);
+			return JoinFederationExecution(FedExecution);
 		}
 		else
 		{
@@ -387,12 +389,12 @@ void UHLARTISubsystem::CreateAndJoinFederationExecutionWithMIM(FFederationExecut
 			{
 			case HLAExceptionType::FederationExecutionAlreadyExists:
 			{
-				JoinFederationExecution(FedExecution);
+				return JoinFederationExecution(FedExecution);
 				break;
 			}
 			default:
 				UE_LOG(LogRTISubsystem, Error, TEXT("Create or join federation execution with MIM failed due to %s!"), result.errorMessage);
-				break;
+				return false;
 			}
 		}
 	}
@@ -400,10 +402,11 @@ void UHLARTISubsystem::CreateAndJoinFederationExecutionWithMIM(FFederationExecut
 	{
 		FString errorMessage = (JoinedExecution) ? TEXT("A federation execution is already joined.") : TEXT("HLA RtiAmbassador did not get properly created.");
 		UE_LOG(LogRTISubsystem, Error, TEXT("%s Create or join federation execution with MIM failed!"), *errorMessage);
+		return false;
 	}
 }
 
-void UHLARTISubsystem::DestroyFederationExecution(FString FederationName)
+bool UHLARTISubsystem::DestroyFederationExecution(FString FederationName)
 {
 	if (IsRTIValidAndConnected())
 	{
@@ -416,10 +419,13 @@ void UHLARTISubsystem::DestroyFederationExecution(FString FederationName)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Destroy federation execution failed due to %s!"), result.errorMessage);
 		}
+
+		return result.success;
 	}
 	else
 	{
 		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Destroy federation execution failed!"));
+		return false;
 	}
 }
 
@@ -463,7 +469,7 @@ void UHLARTISubsystem::ListFederationExecutionMembers(FString FederationName)
 	}
 }
 
-void UHLARTISubsystem::JoinFederationExecution(FFederationExecution FedExecution)
+bool UHLARTISubsystem::JoinFederationExecution(FFederationExecution FedExecution)
 {
 	if (RtiAmbassador.IsValid() && !JoinedExecution)
 	{
@@ -496,25 +502,27 @@ void UHLARTISubsystem::JoinFederationExecution(FFederationExecution FedExecution
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Join federation execution failed due to %s!"), result.errorMessage);
-			return;
+			return false;
 		}
 
 		JoinedExecution = true;
 		OnFederationExecutionUpdated.Broadcast(JoinedExecution, federateNameUsed);
+		return true;
 	}
 	else
 	{
 		FString errorMessage = (JoinedExecution) ? TEXT("A federation execution is already joined.") : TEXT("HLA RtiAmbassador did not get properly created.");
 		UE_LOG(LogRTISubsystem, Error, TEXT("%s Join federation execution failed!"), *errorMessage);
+		return false;
 	}
 }
 
-void UHLARTISubsystem::ResignFederationExecution()
+bool UHLARTISubsystem::ResignFederationExecution()
 {
-	ResignFederationExecution(ResignAction::CANCEL_THEN_DELETE_THEN_DIVEST);
+	return ResignFederationExecution(ResignAction::CANCEL_THEN_DELETE_THEN_DIVEST);
 }
 
-void UHLARTISubsystem::ResignFederationExecution(ResignAction resignAction)
+bool UHLARTISubsystem::ResignFederationExecution(ResignAction resignAction)
 {
 	if (IsFederationExecutionValid())
 	{
@@ -526,17 +534,19 @@ void UHLARTISubsystem::ResignFederationExecution(ResignAction resignAction)
 		if (!result.success)
 		{
 			UE_LOG(LogRTISubsystem, Error, TEXT("Resign federation execution failed due to %s!"), result.errorMessage);
-			return;
+			return false;
 		}
 
 		ClearAllMaps();
 
 		JoinedExecution = false;
 		OnFederationExecutionUpdated.Broadcast(JoinedExecution, FString());
+		return true;
 	}
 	else
 	{
 		UE_LOG(LogRTISubsystem, Error, TEXT("Federation execution is invalid. Resign federation execution failed!"));
+		return false;
 	}
 }
 

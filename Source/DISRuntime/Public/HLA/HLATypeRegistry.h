@@ -2,10 +2,10 @@
 
 #pragma once
 
-//Project includes
+//Project headers
 #include "HLATypeRegistryDefs.h"
 
-//Unreal Engine includes
+//Unreal Engine headers
 #include "CoreMinimal.h"
 
 /// <summary>

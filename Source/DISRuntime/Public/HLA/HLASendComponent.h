@@ -2,10 +2,10 @@
 
 #pragma once
 
-//Project includes
+//Project headers
 #include "HLAEnumsAndStructs.h"
 
-//Unreal Engine includes
+//Unreal Engine headers
 #include "Components/ActorComponent.h"
 #include "CoreMinimal.h"
 

@@ -75,15 +75,8 @@ public:
 	void NotifyFederateSubsystemReady(UHLAFederateSubsystem* FedSubsystem);
 	void UnbindFederateSubsystem();
 
-	/// <summary>
-	/// Attempts to connect to the RTI using the provided connection configuration. Broadcasts the OnRtiConnectionUpdated event when the connection attempt finishes.
-	/// </summary>
-	/// <param name="Configuration">The RTI configuration settings.</param>
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
-	void ConnectRTI(FRtiConfiguration Configuration);
 	TFuture<bool> ConnectRTI(rti1516_2025::RtiConfiguration Configuration);
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
-	void ConnectRtiAndJoinFederationExecution(FRtiConfiguration Configuration, FFederationExecution FedExecution);
+	TFuture<bool> ConnectRtiAndJoinFederationExecution(FRtiConfiguration Configuration, FFederationExecution FedExecution);
 
 	void HandleRtiConnectionLostCallback();
 	void HandleFederateResignedCallback();
@@ -101,15 +94,17 @@ public:
 	/// <param name="FederationName">The name of the federation execution.</param>
 	/// <param name="FomModules">The file paths to the FOMs that the federation execution will use. File paths should be relative to the machine the RTI is running on.</param>
 	/// <param name="LogicalTimeImplementationName">The name of the logical time implementation.</param>
+	/// <returns>Whether or not the Federation Execution was created.</returns>
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
-	void CreateFederationExecution(FString FederationName, TArray<FString> FomModules, FString LogicalTimeImplementationName);
+	bool CreateFederationExecution(FString FederationName, TArray<FString> FomModules, FString LogicalTimeImplementationName);
 	/// <summary>
 	/// Creates a federation execution with the given configuration info. Attempts to join it after creating it. Only one federation execution may be joined at a time.
 	/// </summary>
 	/// <param name="FedExecution">The configuration info for the federation execution to create and join.</param>
 	/// <param name="LogicalTimeImplementationName">The name of the logical time implementation.</param>
+	/// <returns>Whether or not the Federation Execution was created and joined.</returns>
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
-	void CreateAndJoinFederationExecution(FFederationExecution FedExecution, FString LogicalTimeImplementationName = "");
+	bool CreateAndJoinFederationExecution(FFederationExecution FedExecution, FString LogicalTimeImplementationName = "");
 	/// <summary>
 	/// Creates a federation execution with the given configuration info.
 	/// </summary>
@@ -117,36 +112,41 @@ public:
 	/// <param name="FomModules">The file paths to the FOMs that the federation execution will use. File paths should be relative to the machine the RTI is running on.</param>
 	/// <param name="MimModule">Path to custom MOM Initialization Module XML.</param>
 	/// <param name="LogicalTimeImplementationName">The name of the logical time implementation.</param>
+	/// <returns>Whether or not the Federation Execution was created.</returns>
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
-	void CreateFederationExecutionWithMIM(FString FederationName, TArray<FString> FomModules, FString MimModule, FString LogicalTimeImplementationName = "");
+	bool CreateFederationExecutionWithMIM(FString FederationName, TArray<FString> FomModules, FString MimModule, FString LogicalTimeImplementationName = "");
 	/// <summary>
 	/// Creates a federation execution with the given configuration info. Attempts to join it after creating it. Only one federation execution may be joined at a time.
 	/// </summary>
 	/// <param name="FedExecution">The configuration info for the federation execution to create and join.</param>
 	/// <param name="MimModule">Path to custom MOM Initialization Module XML.</param>
 	/// <param name="LogicalTimeImplementationName">The name of the logical time implementation.</param>
+	/// <returns>Whether or not the Federation Execution was created and joined.</returns>
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
-	void CreateAndJoinFederationExecutionWithMIM(FFederationExecution FedExecution, FString MimModule, FString LogicalTimeImplementationName = "");
+	bool CreateAndJoinFederationExecutionWithMIM(FFederationExecution FedExecution, FString MimModule, FString LogicalTimeImplementationName = "");
 	/// <summary>
 	/// Destroys the federation execution with the given name.
 	/// </summary>
 	/// <param name="FederationName">The name of the federation execution to destroy.</param>
+	/// <returns>Whether or not the Federation Execution was destroyed.</returns>
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
-	void DestroyFederationExecution(FString FederationName);
+	bool DestroyFederationExecution(FString FederationName);
 	void ListFederationExecutions();
 	void ListFederationExecutionMembers(FString FederationName);
 	/// <summary>
 	/// Attempts to join a federation execution with the given configuration info. Only one federation execution may be joined at a time.
 	/// </summary>
 	/// <param name="FedExecution">The configuration info for the federation execution to create and join.</param>
+	/// <returns>Whether or not the Federation Execution was joined.</returns>
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
-	void JoinFederationExecution(FFederationExecution FedExecution);
+	bool JoinFederationExecution(FFederationExecution FedExecution);
 	/// <summary>
 	/// Resigns from the currently joined federation execution.
 	/// </summary>
+	/// <returns>Whether or not the Federation Execution was resigned.</returns>
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Subsystem")
-	void ResignFederationExecution();
-	void ResignFederationExecution(rti1516_2025::ResignAction EResignAction);
+	bool ResignFederationExecution();
+	bool ResignFederationExecution(rti1516_2025::ResignAction EResignAction);
 	void RegisterFederationSynchronizationPoint(FString SynchronizationPointLabel, const rti1516_2025::VariableLengthData& UserSuppliedTag);
 	void RegisterFederationSynchronizationPoint(FString SynchronizationPointLabel, const rti1516_2025::VariableLengthData& UserSuppliedTag, const rti1516_2025::FederateHandleSet& SynchronizationSet);
 	void SynchronizationPointAchieved(FString SynchronizationPointLabel, bool Successfully);

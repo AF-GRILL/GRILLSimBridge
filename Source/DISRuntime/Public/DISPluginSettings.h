@@ -2,7 +2,7 @@
 
 #pragma once
 
-//Unreal Engine includes
+//Unreal Engine headers
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
 #include "UObject/SoftObjectPath.h"

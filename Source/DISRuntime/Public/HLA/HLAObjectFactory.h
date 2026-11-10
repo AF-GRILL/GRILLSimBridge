@@ -2,7 +2,7 @@
 
 #pragma once
 
-//Unreal Engine includes
+//Unreal Engine headers
 #include "CoreMinimal.h"
 #include "Templates/SubclassOf.h"
 

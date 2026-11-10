@@ -2,13 +2,13 @@
 
 #pragma once
 
-//Project includes
+//Project headers
 #include "HLA/HLAFomManager.h"
 #include "HLA/HLAInteractionFactory.h"
 #include "HLA/HLAObjectFactory.h"
 #include "HLA/HLAStructFactory.h"
 
-//Unreal Engine includes
+//Unreal Engine headers
 #include "CoreMinimal.h"
 #include "Modules/ModuleInterface.h"
 

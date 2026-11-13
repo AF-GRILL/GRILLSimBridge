@@ -31,7 +31,7 @@ public:
 	 * @return An instanced struct of the converted UHLAVAlue. Returns an empty instanced struct if no struct of the given name is found.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
-	static FInstancedStruct MakeStructFromHLAValue(const FString& FOMTypeName, const UHLAValue* Value);
+	static FInstancedStruct MakeStructFromHLAValue(const FString FOMTypeName, const UHLAValue* Value);
 
 	/**
 	 * Takes in an instanced struct and returns a UHLAValue representation of it.
@@ -39,7 +39,7 @@ public:
 	 * @return The UHLAValue representation. Returns a nullptr if no struct represented by the given FInstancedStruct is found.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
-	static UHLAValue* MakeHLAValueFromStruct(const FInstancedStruct& Instance);
+	static UHLAValue* MakeHLAValueFromStruct(const FInstancedStruct Instance);
 
 	/**
 	 * Makes a UHLAValue from the given double value.
@@ -47,7 +47,7 @@ public:
 	 * @return The UHLAValue.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
-	static UHLAValue* MakeHLAValueFromDouble(const double& DoubleVal);
+	static UHLAValue* MakeHLAValueFromDouble(const double DoubleVal);
 
 	/**
 	 * Makes a UHLAValue from the given double array.
@@ -55,7 +55,7 @@ public:
 	 * @return The UHLAValue.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
-	static UHLAValue* MakeHLAValueFromDoubleArray(const TArray<double>& DoubleArray);
+	static UHLAValue* MakeHLAValueFromDoubleArray(const TArray<double> DoubleArray);
 
 	/**
 	 * Makes a UHLAValue from the given int value.
@@ -63,7 +63,7 @@ public:
 	 * @return The UHLAValue.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
-	static UHLAValue* MakeHLAValueFromInt64(const int64& IntVal);
+	static UHLAValue* MakeHLAValueFromInt64(const int64 IntVal);
 
 	/**
 	 * Makes a UHLAValue from the given int array.
@@ -71,7 +71,7 @@ public:
 	 * @return The UHLAValue.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
-	static UHLAValue* MakeHLAValueFromIntArray(const TArray<int64>& IntArray);
+	static UHLAValue* MakeHLAValueFromIntArray(const TArray<int64> IntArray);
 
 	/**
 	 * Makes a UHLAValue from the given FString value.
@@ -79,7 +79,7 @@ public:
 	 * @return The UHLAValue.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
-	static UHLAValue* MakeHLAValueFromString(const FString& StringVal);
+	static UHLAValue* MakeHLAValueFromString(const FString StringVal);
 
 	/**
 	 * Makes a UHLAValue from the given FString array.
@@ -87,7 +87,7 @@ public:
 	 * @return The UHLAValue.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
-	static UHLAValue* MakeHLAValueFromStringArray(const TArray<FString>& StringArray);
+	static UHLAValue* MakeHLAValueFromStringArray(const TArray<FString> StringArray);
 
 	/**
 	 * Makes a UHLAValue from the given bool value.
@@ -95,7 +95,7 @@ public:
 	 * @return The UHLAValue.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
-	static UHLAValue* MakeHLAValueFromBool(const bool& BoolVal);
+	static UHLAValue* MakeHLAValueFromBool(const bool BoolVal);
 
 	/**
 	 * Makes a UHLAValue from the given bool array.
@@ -103,19 +103,35 @@ public:
 	 * @return The UHLAValue.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|UHLAValue Conversions")
-	static UHLAValue* MakeHLAValueFromBoolArray(const TArray<bool>& BoolArray);
+	static UHLAValue* MakeHLAValueFromBoolArray(const TArray<bool> BoolArray);
 
 	/**
 	 * Makes a UHLAValue from the given uint64 value.
 	 * @param UIntVal The uint to make a UHLAVAlue with.
 	 * @return The UHLAValue.
 	 */
-	static UHLAValue* MakeHLAValueFromUInt64(const uint64& UIntVal);
+	static UHLAValue* MakeHLAValueFromUInt64(const uint64 UIntVal);
 
 	/**
 	 * Makes a UHLAValue from the given uint64 array.
 	 * @param UIntArray The uint array to make a UHLAVAlue with.
 	 * @return The UHLAValue.
 	 */
-	static UHLAValue* MakeHLAValueFromUInt64Array(const TArray<uint64>& UIntArray);
+	static UHLAValue* MakeHLAValueFromUInt64Array(const TArray<uint64> UIntArray);
+
+	/**
+	 * Converts a given string to an array of bytes.
+	 * @param StringToConvert The string to convert to an array of bytes.
+	 * @return The byte array representation of the string.
+	 */
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|UHLAValue Conversions")
+	static TArray<uint8> MakeByteArrayFromString(const FString StringToConvert);
+
+	/**
+	 * Converts a given array of bytes to a string.
+	 * @param ByteArray The bytes to convert to a string.
+	 * @return The string representation of the byte array.
+	 */
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|UHLAValue Conversions")
+	static FString MakeStringFromByteArray(const TArray<uint8> ByteArray);
 };

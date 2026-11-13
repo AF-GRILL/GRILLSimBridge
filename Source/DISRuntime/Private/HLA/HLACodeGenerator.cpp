@@ -1787,6 +1787,7 @@ FString HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FStri
 
 	//Header file header
 	OutHeader = EmitFileHeader({ TEXT("CoreMinimal.h"), TEXT("HLAGen_Structs.h"), parentClassInclude, FString::Printf(TEXT("%s.generated.h"), *safeClassName) });
+
 	OutHeader += (IsInteraction)
 		? FString::Printf(TEXT("//HLA Interaction Class: %s\n"), *FOMFullName)
 		: FString::Printf(TEXT("//HLA Object Class: %s\n"), *FOMFullName);
@@ -1810,14 +1811,19 @@ FString HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FStri
 			const HLABaseType& baseType = Registry.FindDataType(entry.Value.DataType);
 
 			FString cppType = ResolveToCppDeclaration(Registry, baseType);
+			FString entryVariableName = *SanitizeIdentifier(FString(entry.Key));
 
 			OutHeader += FString::Printf(TEXT("    UPROPERTY(BlueprintReadWrite, Category=\"HLA\", meta = (HLADataType = \"%s\"))\n"), *entry.Value.DataType);
-			OutHeader += FString::Printf(TEXT("    %s %s{};\n\n"),
-				*cppType, *SanitizeIdentifier(FString(entry.Key)));
+			OutHeader += FString::Printf(TEXT("    %s %s{};\n"), *cppType, *entryVariableName);
 
 			if (IsInteraction)
 			{
+				OutHeader += TEXT("\n");
 				EncodeParameters += EmitEncodeParameterField(Registry, entry.Key, baseType);
+			}
+			else
+			{
+				OutHeader += FString::Printf(TEXT("    UPROPERTY(BlueprintAssignable) FHLAAttributeChanged On%sChanged;\n\n"), *entryVariableName);
 			}
 		}
 		catch (const std::runtime_error&)

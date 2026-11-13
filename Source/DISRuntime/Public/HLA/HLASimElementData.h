@@ -17,48 +17,45 @@ class UHLARTISubsystem;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAData, Log, All);
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHLAPropertyUpdated, const FHLAPropertyDataWithDataType&, PropertyName);
-
-/// <summary>
-/// Root class for all Object and Interaction data classes.
-/// Holds the FOM name for the represented class and functions for placing given generic data into the class's appropriate properties.
-/// </summary>
+/**
+ * Root class for all Object and Interaction data classes.
+ * Holds the FOM name for the represented class and functions for placing given generic data into the class's appropriate properties.
+ */
 UCLASS(BlueprintType, Abstract)
 class DISRUNTIME_API UHLASimElementData : public UObject
 {
 	GENERATED_BODY()
 
 public:
-	/**
-	 * Called when a property on the data class is updated.
-	 * Passes the updated property data as a parameter.
-	 */
-	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Sim Element Data|Event")
-	FHLAPropertyUpdated OnPropertyUpdated;
-
 	UPROPERTY(BlueprintReadOnly, Category = "GRILL DIS|HLA|HLA Sim Element Data")
 	FString FomClassName;
 
-	/// <summary>
-	/// Places the given data into the class's appropriate property.
-	/// </summary>
-	/// <param name="DataToDecode">An array of the data to fill the class's property with.</param>
+	/**
+	 * Places the given data into the class's appropriate property.
+	 * @param DataToDecode An array of the data to fill the class's property with.
+	 */
 	void PostDecode(const TArray<FHLAPropertyDataWithDataType>& DataToDecode);
 
 protected:
-	/// <summary>
-	/// Casts the given data to the appropriate data type that is stored within the given property and sets the property with it.
-	/// </summary>
-	/// <param name="Property">The property that is to have the data placed into it.</param>
-	/// <param name="TargetMemory">The memory of the target property.</param>
-	/// <param name="HLAValue">The data to set the property with.</param>
+	/**
+	 * Casts the given data to the appropriate data type that is stored within the given property and sets the property with it.
+	 * @param Property The property that is to have the data placed into it.
+	 * @param TargetMemory The memory of the target property.
+	 * @param HLAValue The data to set the property with.
+	 */
 	void AssignValueToProperty(FProperty* Property, void* TargetMemory, UHLAValue* HLAValue);
-	/// <summary>
-	/// Gets a reference to the RTI Subsystem.
-	/// </summary>
-	/// <returns>The RTI Subsystem reference.</returns>
+
+	/**
+	 * Called after a property is decoded within PostDecode. Allows for any further desired processing of the property.
+	 * @param Decoded The data of the variable that was updated.
+	 */
+	virtual void OnPropertyDecoded(const FHLAPropertyDataWithDataType& Decoded) {};
+
+	/**
+	 * Gets a reference to the RTI Subsystem.
+	 * @return The RTI Subsystem reference.
+	 */
 	UHLARTISubsystem* GetRtiSubsystem();
 
 	TWeakObjectPtr<UHLARTISubsystem> RtiSubsystem;
-	TMap<FString, FProperty*> PropertyCache;
 };

@@ -10,11 +10,11 @@
 
 using HLADataElementValue = std::variant<uint64_t, int64_t, double, bool, FString, TArray<uint8>>;
 
-/// <summary>
-/// Attempts to get the value of the given HLADataElementValue as a uint64.
-/// </summary>
-/// <param name="DataElementValue">The value to get as a uint64.</param>
-/// <returns>The uint64 value.</returns>
+/**
+ * Attempts to get the value of the given HLADataElementValue as a uint64.
+ * @param DataElementValue The value to get as a uint64.
+ * @return The uint64 value.
+ */
 inline uint64_t CoerceUInt(const HLADataElementValue& DataElementValue)
 {
 	return std::visit([](auto&& Val) -> uint64_t
@@ -27,11 +27,11 @@ inline uint64_t CoerceUInt(const HLADataElementValue& DataElementValue)
 		}, DataElementValue);
 }
 
-/// <summary>
-/// Attempts to get the value of the given HLADataElementValue as a int64.
-/// </summary>
-/// <param name="DataElementValue">The value to get as a int64.</param>
-/// <returns>The int64 value.</returns>
+/**
+ * Attempts to get the value of the given HLADataElementValue as a int64.
+ * @param DataElementValue The value to get as a int64.
+ * @return The int64 value.
+ */
 inline int64_t CoerceInt(const HLADataElementValue& DataElementValue)
 {
 	return std::visit([](auto&& Val) -> int64_t
@@ -44,11 +44,11 @@ inline int64_t CoerceInt(const HLADataElementValue& DataElementValue)
 		}, DataElementValue);
 }
 
-/// <summary>
-/// Attempts to get the value of the given HLADataElementValue as a double.
-/// </summary>
-/// <param name="DataElementValue">The value to get as a double.</param>
-/// <returns>The double value.</returns>
+/**
+ * Attempts to get the value of the given HLADataElementValue as a double.
+ * @param DataElementValue The value to get as a double.
+ * @return The double value.
+ */
 inline double CoerceDouble(const HLADataElementValue& DataElementValue)
 {
 	return std::visit([](auto&& Val) -> double
@@ -61,11 +61,11 @@ inline double CoerceDouble(const HLADataElementValue& DataElementValue)
 		}, DataElementValue);
 }
 
-/// <summary>
-/// Attempts to get the value of the given HLADataElementValue as a bool.
-/// </summary>
-/// <param name="DataElementValue">The value to get as a bool.</param>
-/// <returns>The bool value.</returns>
+/**
+ * Attempts to get the value of the given HLADataElementValue as a bool.
+ * @param DataElementValue The value to get as a bool.
+ * @return The bool value.
+ */
 inline bool CoerceBool(const HLADataElementValue& DataElementValue)
 {
 	return std::visit([](auto&& Val) -> bool
@@ -78,11 +78,11 @@ inline bool CoerceBool(const HLADataElementValue& DataElementValue)
 		}, DataElementValue);
 }
 
-/// <summary>
-/// Attempts to get the value of the given HLADataElementValue as a FString.
-/// </summary>
-/// <param name="DataElementValue">The value to get as a FString.</param>
-/// <returns>The FString value.</returns>
+/**
+ * Attempts to get the value of the given HLADataElementValue as a FString.
+ * @param DataElementValue The value to get as a FString.
+ * @return The FString value.
+ */
 inline FString CoerceString(const HLADataElementValue& DataElementValue)
 {
 	return std::visit([](auto&& Val) -> FString
@@ -97,11 +97,11 @@ inline FString CoerceString(const HLADataElementValue& DataElementValue)
 		}, DataElementValue);
 }
 
-/// <summary>
-/// Attempts to get the value of the given HLADataElementValue as a TArray<uint8>.
-/// </summary>
-/// <param name="DataElementValue">The value to get as a TArray<uint8>.</param>
-/// <returns>The TArray<uint8> value.</returns>
+/**
+ * Attempts to get the value of the given HLADataElementValue as a TArray<uint8>.
+ * @param DataElementValue The value to get as a TArray<uint8>.
+ * @return The TArray<uint8> value.
+ */
 inline TArray<uint8> CoerceBytes(const HLADataElementValue& DataElementValue)
 {
 	return std::visit([](auto&& Val) -> TArray<uint8>

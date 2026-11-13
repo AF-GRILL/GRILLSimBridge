@@ -8,18 +8,55 @@
 #include "HLA/HLAStructFactory.h"
 
 //Unreal Engine headers
+#include "Delegates/IDelegateInstance.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "UObject/UnrealType.h"
+#include "UObject/UObjectGlobals.h"
 
 DEFINE_LOG_CATEGORY(LogHLAData);
 
 using namespace rti1516_2025;
 
+namespace
+{
+	//Static, per concrete class. TUniquePtr keeps entries stable if the outer map rehashes.
+	using FPropertyMap = TMap<FString, FProperty*>;
+	using FPropertyCache = TMap<const UClass*, TUniquePtr<FPropertyMap>>;
+
+	FPropertyCache& GetPropertyCache()
+	{
+		static FPropertyCache Cache;
+
+#if WITH_EDITOR
+		//Wipes every entry after a hot reload or Live Coding patch. Prevents stale pointers or misses
+		static const FDelegateHandle ReloadHandle = FCoreUObjectDelegates::ReloadCompleteDelegate.AddLambda(
+			[](EReloadCompleteReason)
+			{
+				GetPropertyCache().Empty();
+			});
+#endif
+
+		return Cache;
+	}
+
+	FPropertyMap& GetPropertyMap(const UClass* Class)
+	{
+		TUniquePtr<FPropertyMap>& entry = GetPropertyCache().FindOrAdd(Class);
+		if (!entry)
+		{
+			entry = MakeUnique<FPropertyMap>();
+		}
+		return *entry;
+	}
+}
+
 void UHLASimElementData::PostDecode(const TArray<FHLAPropertyDataWithDataType>& DataToDecode)
 {
+	FPropertyMap& properties = GetPropertyMap(GetClass());
+
 	//Iterate over all of the data given
-	for (FHLAPropertyDataWithDataType data : DataToDecode)
+	for (const auto& data : DataToDecode)
 	{
 		if (!data.Data)
 		{
@@ -28,7 +65,7 @@ void UHLASimElementData::PostDecode(const TArray<FHLAPropertyDataWithDataType>& 
 
 		//Quick lookup if this property has been cached before
 		FProperty* property = nullptr;
-		if (FProperty** cachedProp = PropertyCache.Find(data.Name))
+		if (FProperty** cachedProp = properties.Find(data.Name))
 		{
 			property = *cachedProp;
 		}
@@ -36,15 +73,17 @@ void UHLASimElementData::PostDecode(const TArray<FHLAPropertyDataWithDataType>& 
 		{
 			//If not cached, use Unreal Engine's reflection system to locate a property of this class with the given name
 			property = GetClass()->FindPropertyByName(FName(*data.Name));
-			if (property)
+			properties.Add(data.Name, property);
+
+			if (!property)
 			{
-				PropertyCache.Add(data.Name, property);
+				//Log a miss. Only printed once per property miss.
+				UE_LOG(LogHLAData, Warning, TEXT("Property %s not found on class %s"), *data.Name, *GetClass()->GetName());
 			}
 		}
 
 		if (!property)
 		{
-			UE_LOG(LogHLAData, Warning, TEXT("Property %s not found on class %s"), *data.Name, *GetClass()->GetName());
 			continue;
 		}
 
@@ -55,9 +94,10 @@ void UHLASimElementData::PostDecode(const TArray<FHLAPropertyDataWithDataType>& 
 			continue;
 		}
 
-		// Safely assign the incoming UHLAValue data into the native property memory
+		//Safely assign the incoming UHLAValue data into the native property memory
 		AssignValueToProperty(property, targetMemory, data.Data);
-		OnPropertyUpdated.Broadcast(data);
+
+		OnPropertyDecoded(data);
 	}
 }
 
@@ -102,16 +142,14 @@ void UHLASimElementData::AssignValueToProperty(FProperty* Property, void* Target
 	}
 	else if (FStructProperty* structProp = CastField<FStructProperty>(Property))
 	{
-#if WITH_METADATA
-		FString hlaDataType = structProp->GetMetaData(TEXT("HLADataType"));
-		
+		const UHLAStructFactory& structFactory = UHLAStructFactory::Get();
+
 		//This class should always be used for generated HLA FOM types. Locate struct in the struct factory and use its AssignFromValue function
-		const FHLAStructTypeInfo* structFactoryInfo = UHLAStructFactory::Get().GetStructNameRegistry().Find(hlaDataType);
-		if (structFactoryInfo && structFactoryInfo->AssignFromValue)
+		const auto& structInfo = structFactory.GetStructScriptRegistry().Find(structProp->Struct);
+		if (structInfo && structInfo->AssignFromValue)
 		{
-			structFactoryInfo->AssignFromValue(TargetMemory, HLAValue);
+			structInfo->AssignFromValue(TargetMemory, HLAValue);
 		}
-#endif
 	}
 	else if (FArrayProperty* arrayProp = CastField<FArrayProperty>(Property))
 	{

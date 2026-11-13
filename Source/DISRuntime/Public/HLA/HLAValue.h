@@ -92,46 +92,46 @@ public:
 		return returnBytes;
 	}
 
-	/// <summary>
-	/// Sets the held value to that of the given HLADataElementValue.
-	/// </summary>
-	/// <param name="InValue">The HLADataElementValue to set the held value to.</param>
+	/**
+	 * Sets the held value to that of the given HLADataElementValue.
+	 * @param InValue The HLADataElementValue to set the held value to.
+	 */
 	void SetFromDataElementValue(HLADataElementValue InValue) { Value = InValue; }
 
-	/// <summary>
-	/// Sets the held value to that of the given uint64.
-	/// </summary>
-	/// <param name="InValue">The uint64 to set the held value to.</param>
+	/**
+	 * Sets the held value to that of the given uint64.
+	 * @param InValue The uint64 to set the held value to.
+	 */
 	void SetFromUInt64(uint64_t InValue) { Value = InValue; }
 
-	/// <summary>
-	/// Sets the held value to that of the given int64.
-	/// </summary>
-	/// <param name="InValue">The int64 to set the held value to.</param>
+	/**
+	 * Sets the held value to that of the given int64.
+	 * @param InValue The int64 to set the held value to.
+	 */
 	void SetFromInt64(int64_t InValue) { Value = InValue; }
 
-	/// <summary>
-	/// Sets the held value to that of the given double.
-	/// </summary>
-	/// <param name="InValue">The double to set the held value to.</param>
+	/**
+	 * Sets the held value to that of the given double.
+	 * @param InValue The double to set the held value to.
+	 */
 	void SetFromDouble(double InValue) { Value = InValue; }
 
-	/// <summary>
-	/// Sets the held value to that of the given FString.
-	/// </summary>
-	/// <param name="InValue">The FString to set the held value to.</param>
+	/**
+	 * Sets the held value to that of the given FString.
+	 * @param InValue The FString to set the held value to.
+	 */
 	void SetFromString(const FString& InValue) { Value = InValue; }
 
-	/// <summary>
-	/// Sets the held value to that of the given bool.
-	/// </summary>
-	/// <param name="InValue">The bool to set the held value to.</param>
+	/**
+	 * Sets the held value to that of the given bool.
+	 * @param InValue The bool to set the held value to.
+	 */
 	void SetFromBool(bool InValue) { Value = InValue; }
 
-	/// <summary>
-	/// Sets the held held array elements to that of the given int64 array. Clears any pre-existing elements.
-	/// </summary>
-	/// <param name="InValue">The int64 array to set the held array elements to.</param>
+	/**
+	 * Sets the held held array elements to that of the given int64 array. Clears any pre-existing elements.
+	 * @param InValue The int64 array to set the held array elements to.
+	 */
 	void SetFromInt64Array(const TArray<int64>& InValue)
 	{
 		ArrayElements.Empty();
@@ -143,10 +143,10 @@ public:
 		}
 	}
 
-	/// <summary>
-	/// Sets the held held array elements to that of the given double array. Clears any pre-existing elements.
-	/// </summary>
-	/// <param name="InValue">The double array to set the held array elements to.</param>
+	/**
+	 * Sets the held held array elements to that of the given double array. Clears any pre-existing elements.
+	 * @param InValue The double array to set the held array elements to.
+	 */
 	void SetFromDoubleArray(const TArray<double>& InValue)
 	{
 		ArrayElements.Empty();
@@ -158,10 +158,10 @@ public:
 		}
 	}
 
-	/// <summary>
-	/// Sets the held held array elements to that of the given uint64 array. Clears any pre-existing elements.
-	/// </summary>
-	/// <param name="InValue">The uint64 array to set the held array elements to.</param>
+	/**
+	 * Sets the held held array elements to that of the given uint64 array. Clears any pre-existing elements.
+	 * @param InValue The uint64 array to set the held array elements to.
+	 */
 	void SetFromUInt64Array(const TArray<uint64>& InValue)
 	{
 		ArrayElements.Empty();
@@ -173,10 +173,10 @@ public:
 		}
 	}
 
-	/// <summary>
-	/// Sets the held held array elements to that of the given FString array. Clears any pre-existing elements.
-	/// </summary>
-	/// <param name="InValue">The FString array to set the held array elements to.</param>
+	/**
+	 * Sets the held held array elements to that of the given FString array. Clears any pre-existing elements.
+	 * @param InValue The FString array to set the held array elements to.
+	 */
 	void SetFromStringArray(const TArray<FString>& InValue)
 	{
 		ArrayElements.Empty();
@@ -188,10 +188,10 @@ public:
 		}
 	}
 
-	/// <summary>
-	/// Sets the held held array elements to that of the given bool array. Clears any pre-existing elements.
-	/// </summary>
-	/// <param name="InValue">The bool array to set the held array elements to.</param>
+	/**
+	 * Sets the held held array elements to that of the given bool array. Clears any pre-existing elements.
+	 * @param InValue The bool array to set the held array elements to.
+	 */
 	void SetFromBoolArray(const TArray<bool>& InValue)
 	{
 		ArrayElements.Empty();

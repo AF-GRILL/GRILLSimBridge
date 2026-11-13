@@ -37,7 +37,6 @@ void UHLAReceiveComponent::InitializeComponent()
 			HlaObjectData = conditions.ObjectClassData.Get();
 			if (HlaObjectData)
 			{
-				HlaObjectData->OnPropertyUpdated.AddDynamic(this, &UHLAReceiveComponent::HandleAttributeUpdate);
 				HlaObjectData->OnObjectRemoved.AddDynamic(this, &UHLAReceiveComponent::HandleObjectRemoved);
 				HlaObjectData->OnReceivedDirectedInteraction.AddDynamic(this, &UHLAReceiveComponent::HandleDirectedInteraction);
 			}
@@ -63,7 +62,6 @@ void UHLAReceiveComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 	if (HlaObjectData)
 	{
-		HlaObjectData->OnPropertyUpdated.RemoveDynamic(this, &UHLAReceiveComponent::HandleAttributeUpdate);
 		HlaObjectData->OnObjectRemoved.RemoveDynamic(this, &UHLAReceiveComponent::HandleObjectRemoved);
 		HlaObjectData->OnReceivedDirectedInteraction.RemoveDynamic(this, &UHLAReceiveComponent::HandleDirectedInteraction);
 	}
@@ -75,11 +73,6 @@ void UHLAReceiveComponent::HandleObjectRemoved()
 	{
 		GetOwner()->Destroy();
 	}
-}
-
-void UHLAReceiveComponent::HandleAttributeUpdate(const FHLAPropertyDataWithDataType& AttributeData)
-{
-	OnReceivedAttributeUpdate.Broadcast(AttributeData);
 }
 
 void UHLAReceiveComponent::HandleDirectedInteraction(UHLAInteractionData* DirectedInteraction)
@@ -95,4 +88,9 @@ FString UHLAReceiveComponent::GetObjectInstanceName()
 	}
 
 	return FString();
+}
+
+UHLAObjectData* UHLAReceiveComponent::GetHLAObjectData()
+{
+	return HlaObjectData;
 }

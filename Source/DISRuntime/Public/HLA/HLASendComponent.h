@@ -38,17 +38,17 @@ public:
 	// Sets default values for this component's properties
 	UHLASendComponent();
 
-	/// <summary>
-	/// Blueprint passthrough for sending HLA Attribute updates.
-	/// </summary>
-	/// <param name="AttributesToUpdate">The attributes to send an update for.</param>
+	/**
+	 * Blueprint passthrough for sending HLA Attribute updates.
+	 * @param AttributesToUpdate The attributes to send an update for.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|HLA Send Component")
 	void UpdateAttributeValues(TArray<FHLAPropertyData> AttributesToUpdate);
 
-	/// <summary>
-	/// Gets the HLA Object Instance Name represented by this send component.
-	/// </summary>
-	/// <returns>The HLA Object Instance Name.</returns>
+	/**
+	 * Gets the HLA Object Instance Name represented by this send component.
+	 * @return The HLA Object Instance Name.
+	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Send Component")
 	FString GetObjectInstanceName();
 

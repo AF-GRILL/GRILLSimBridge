@@ -8,9 +8,78 @@
 #include "HLA/HLARTISubsystem.h"
 #include "HLA/HLATypeEncoder.h"
 
+//Unreal Engine headers
+#include "UObject/ScriptDelegateFwd.h"
+#include "UObject/UnrealType.h"
+
 DEFINE_LOG_CATEGORY(LogHLAObjectData);
 
 using namespace rti1516_2025;
+
+namespace
+{
+	//Static, per concrete class, keyed by the attribute's name. nullptr means "no changed-delegate".
+	using FDelegateMap = TMap<FString, FMulticastDelegateProperty*>;
+	using FDelegateCache = TMap<const UClass*, TUniquePtr<FDelegateMap>>;
+
+	FDelegateCache& GetDelegateCache()
+	{
+		static FDelegateCache Cache;
+
+#if WITH_EDITOR
+		//Wipes every entry after a hot reload or Live Coding patch. Prevents stale pointers or misses
+		static const FDelegateHandle ReloadHandle = FCoreUObjectDelegates::ReloadCompleteDelegate.AddLambda(
+			[](EReloadCompleteReason)
+			{
+				GetDelegateCache().Empty();
+			});
+#endif
+
+		return Cache;
+	}
+
+	FDelegateMap& GetDelegateMap(const UClass* Class)
+	{
+		TUniquePtr<FDelegateMap>& entry = GetDelegateCache().FindOrAdd(Class);
+		if (!entry)
+		{
+			entry = MakeUnique<FDelegateMap>();
+		}
+		return *entry;
+	}
+}
+
+void UHLAObjectData::OnPropertyDecoded(const FHLAPropertyDataWithDataType& Decoded)
+{
+	if (LocallyOwned)
+	{
+		return;
+	}
+
+	FDelegateMap& delegates = GetDelegateMap(GetClass());
+
+	//Quick lookup if this delegate has been cached before
+	FMulticastDelegateProperty* delegateProp = nullptr;
+	if (FMulticastDelegateProperty** cachedProp = delegates.Find(Decoded.Name))
+	{
+		delegateProp = *cachedProp;
+	}
+	else
+	{
+		//If not cached, use Unreal Engine's reflection system to locate a delegate of this class with the given name
+		const FString delegateName = FString::Printf(TEXT("On%sChanged"), *Decoded.Name);
+		delegateProp = CastField<FMulticastDelegateProperty>(GetClass()->FindPropertyByName(FName(delegateName)));
+		delegates.Add(Decoded.Name, delegateProp);
+	}
+
+	if (delegateProp)
+	{
+		if (const FMulticastScriptDelegate* scriptDelegate = delegateProp->GetMulticastDelegate(delegateProp->ContainerPtrToValuePtr<void>(this)))
+		{
+			scriptDelegate->ProcessMulticastDelegate<UObject>(nullptr);
+		}
+	}
+}
 
 void UHLAObjectData::ProvideAttributeValueUpdates(const AttributeHandleSet& AttributesToUpdate)
 {

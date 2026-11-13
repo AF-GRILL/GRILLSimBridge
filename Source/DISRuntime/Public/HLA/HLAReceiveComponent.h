@@ -19,7 +19,6 @@ class UHLAObjectData;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAReceiveComponent, Log, All);
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedAttributeUpdate, const FHLAPropertyDataWithDataType&, AttributeData);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedDirectedInteraction, UHLAInteractionData*, InteractionData);
 
 /**
@@ -33,13 +32,6 @@ class DISRUNTIME_API UHLAReceiveComponent : public UActorComponent
 
 public:
 	/**
-	 * Called after an attribute update is received by the component.
-	 * Passes the attribute name, value, and attribute data type that was received as parameters.
-	 */
-	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Receive Component|Event")
-	FReceivedAttributeUpdate OnReceivedAttributeUpdate;
-
-	/**
 	 * Called after a directed interaction is received by the component.
 	 * Passes a struct containing the interaction class name and interaction parameter data that was received as parameters.
 	 */
@@ -51,25 +43,26 @@ public:
 
 	virtual void InitializeComponent() override;
 
-	/// <summary>
-	/// Dispatcher passthrough for handling attribute updates.
-	/// </summary>
-	/// <param name="AttributeData">The attributes that were updated.</param>
-	UFUNCTION()
-	void HandleAttributeUpdate(const FHLAPropertyDataWithDataType& AttributeData);
-	/// <summary>
-	/// Dispatcher passthrough for handling interactions directed to this object.
-	/// </summary>
-	/// <param name="DirectedInteraction">The directed interaction.</param>
+	/**
+	 * Dispatcher passthrough for handling interactions directed to this object.
+	 * @param DirectedInteraction The directed interaction.
+	 */
 	UFUNCTION()
 	void HandleDirectedInteraction(UHLAInteractionData* DirectedInteraction);
 
-	/// <summary>
-	/// Gets the HLA Object Instance Name represented by this receive component.
-	/// </summary>
-	/// <returns>The HLA Object Instance Name.</returns>
+	/**
+	* Gets the HLA Object Instance Name represented by this receive component.
+	 * @return The HLA Object Instance Name.
+	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Receive Component")
 	FString GetObjectInstanceName();
+
+	/**
+	 * Gets the HLA Object Data representing this receive component.
+	 * @return The HLA Object Data.
+	 */
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Receive Component")
+	UHLAObjectData* GetHLAObjectData();
 
 	/** The object instance of the generated HLA Object class that represents this HLA Object */
 	UPROPERTY()
@@ -82,9 +75,9 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
-	/// <summary>
-	/// Destroys the actor owning this component.
-	/// </summary>
+	/**
+	 * Destroys the actor owning this component.
+	 */
 	UFUNCTION()
 	void HandleObjectRemoved();
 };

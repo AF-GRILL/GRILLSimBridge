@@ -46,23 +46,23 @@ struct FInitialHLAConditions
 	{}
 };
 
-/// <summary>
-/// Class that contains a TQueue of TFunctions that need to be executed. On executing, the function is removed from the queue.
-/// </summary>
+/**
+ * Class that contains a TQueue of TFunctions that need to be executed. On executing, the function is removed from the queue.
+ */
 class FHLAGameThreadQueue
 {
 public:
-	/// <summary>
-	/// Adds a new TFunction into the queue.
-	/// </summary>
-	/// <param name="Work">The new TFunction to add to the queue.</param>
+	/**
+	 * Adds a new TFunction into the queue.
+	 * @param Work The new TFunction to add to the queue.
+	 */
 	void Enqueue(TFunction<void()> Work) { Queue.Enqueue(MoveTemp(Work)); }
 
-	/// <summary>
-	/// Dequeues items from the tail of the queue for a set amount of time and runs them. 
-	/// The function returns when either all items in the queue are finished or if the function's max alloted time is reached.
-	/// </summary>
-	/// <param name="BudgetSeconds">The max amount of time in seconds to give this function to run.</param>
+	/**
+	 * Dequeues items from the tail of the queue for a set amount of time and runs them. 
+	 * The function returns when either all items in the queue are finished or if the function's max alloted time is reached.
+	 * @param BudgetSeconds The max amount of time in seconds to give this function to run.
+	 */
 	void Drain(double BudgetSeconds)
 	{
 		const double End = FPlatformTime::Seconds() + BudgetSeconds;
@@ -73,18 +73,18 @@ public:
 		}
 	}
 
-	/// <summary>
-	/// Clears the queue.
-	/// </summary>
+	/**
+	 * Clears the queue.
+	 */
 	void Empty() { Queue.Empty(); }
 
 private:
 	TQueue<TFunction<void()>, EQueueMode::Mpsc> Queue;
 };
 
-/// <summary>
-/// A WorldSubsystem that ports the Federate Ambassador callbacks into Unreal Engine.
-/// </summary>
+/**
+ * A WorldSubsystem that ports the Federate Ambassador callbacks into Unreal Engine.
+ */
 UCLASS(meta = (BlueprintSpawnableComponent))
 class DISRUNTIME_API UHLAFederateSubsystem : public UWorldSubsystem
 {
@@ -119,149 +119,149 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Federate Subsystem|Events")
 	FHLAFederateReadyChanged OnFederateReadyChanged;
 
-	/// <summary>
-	/// Gets the queue of work that this subsystem still has to work through.
-	/// </summary>
-	/// <returns>A TSharedRef to the queue.</returns>
+	/**
+	 * Gets the queue of work that this subsystem still has to work through.
+	 * @return A TSharedRef to the queue.
+	 */
 	TSharedRef<FHLAGameThreadQueue> GetWorkQueue() const { return WorkQueue; }
 
-	/// <summary>
-	/// Handles the Federate Ambassador callback for when communication with the RTI is lost (IEEE 1516.1-2025 Section 4.4).
-	/// </summary>
-	/// <param name="ErrorMessage">The error message associated with the disconnect.</param>
+	/**
+	 * Handles the Federate Ambassador callback for when communication with the RTI is lost (IEEE 1516.1-2025 Section 4.4).
+	 * @param ErrorMessage The error message associated with the disconnect.
+	 */
 	void RtiConnectionLost(FString ErrorMessage);
-	/// <summary>
-	/// Handles the Federate Ambassador callback for when this federate is resigned from the RTI (IEEE 1516.1-2025 Section 4.13).
-	/// </summary>
-	/// <param name="ResignationReason">The message associated with the resignation.</param>
+	/**
+	 * Handles the Federate Ambassador callback for when this federate is resigned from the RTI (IEEE 1516.1-2025 Section 4.13).
+	 * @param ResignationReason The message associated with the resignation.
+	 */
 	void FederateResigned(FString ResignationReason);
-	/// <summary>
-	/// Subscribes to the given HLA Object Class and its specified attributes and adds them to the appropriate maps for tracking and reference.
-	/// </summary>
-	/// <param name="ObjectToSubscribeTo">The HLA Object Class data.</param>
+	/**
+	 * Subscribes to the given HLA Object Class and its specified attributes and adds them to the appropriate maps for tracking and reference.
+	 * @param ObjectToSubscribeTo The HLA Object Class data.
+	 */
 	void AddAndSubscribeToObjectClass(FHLAObjectSubscription ObjectToSubscribeTo);
-	/// <summary>
-	/// Subscribes to the given HLA Interaction Class and its specified parameters and adds them to the appropriate maps for tracking and reference.
-	/// </summary>
-	/// <param name="InteractionToSubscribeTo">The HLA Interaction data.</param>
+	/**
+	 * Subscribes to the given HLA Interaction Class and its specified parameters and adds them to the appropriate maps for tracking and reference.
+	 * @param InteractionToSubscribeTo The HLA Interaction data.
+	 */
 	void AddAndSubscribeToInteractionClass(FHLAInteractionSubscription InteractionToSubscribeTo);
-	/// <summary>
-	/// Handles the Federate Ambassador callback for reflecting attribute values (IEEE 1516.1-2025 Section 4.13).
-	/// Decodes the provided attribute values and forwards them to the data class of the provided object.
-	/// </summary>
-	/// <param name="ObjectToUpdate">The object that the attributes belong to.</param>
-	/// <param name="attributeValues">The list of attributes that were updated.</param>
+	/**
+	 * Handles the Federate Ambassador callback for reflecting attribute values (IEEE 1516.1-2025 Section 4.13).
+	 * Decodes the provided attribute values and forwards them to the data class of the provided object.
+	 * @param ObjectToUpdate The object that the attributes belong to.
+	 * @param attributeValues The list of attributes that were updated.
+	 */
 	void HandleAttributeUpdates(const rti1516_2025::ObjectInstanceHandle& ObjectToUpdate, const rti1516_2025::AttributeHandleValueMap& attributeValues);
-	/// <summary>
-	/// Handles the Federate Ambassador callback for providing attribute values to requesting federates (IEEE 1516.1-2025 Section 6.22).
-	/// Queries the data class associated with the given object instance handle for the most recent values associated with the requested attributes.
-	/// </summary>
-	/// <param name="ObjectInstance">The object to request the attribute data from.</param>
-	/// <param name="Attributes">The attributes to get the most recent data of.</param>
+	/**
+	 * Handles the Federate Ambassador callback for providing attribute values to requesting federates (IEEE 1516.1-2025 Section 6.22).
+	 * Queries the data class associated with the given object instance handle for the most recent values associated with the requested attributes.
+	 * @param ObjectInstance The object to request the attribute data from.
+	 * @param Attributes The attributes to get the most recent data of.
+	 */
 	void ProvideAttributeValueUpdate(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes);
-	/// <summary>
-	/// Handles the Federate Ambassador callback for receiving an HLA Interaction (IEEE 1516.1-2025 Section 6.13).
-	/// Looks up the interaction data class assocated with the given interaction class, creates it, and forwards the parameter values to it.
-	/// Broadcasts OnReceivedInteraction with the created interaction data class.
-	/// </summary>
-	/// <param name="InteractionClass">The interaction class that was received.</param>
-	/// <param name="ParameterValues">The parameters values of the interaction.</param>
+	/**
+	 * Handles the Federate Ambassador callback for receiving an HLA Interaction (IEEE 1516.1-2025 Section 6.13).
+	 * Looks up the interaction data class assocated with the given interaction class, creates it, and forwards the parameter values to it.
+	 * Broadcasts OnReceivedInteraction with the created interaction data class.
+	 * @param InteractionClass The interaction class that was received.
+	 * @param ParameterValues The parameters values of the interaction.
+	 */
 	void ReceiveInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ParameterHandleValueMap& ParameterValues);
-	/// <summary>
-	/// Handles the Federate Ambassador callback for receiving a directed HLA Interaction (IEEE 1516.1-2025 Section 6.15).
-	/// Looks up the object data class associated with the given object instance handle.
-	/// Looks up the interaction data class assocated with the given interaction class, creates it, and forwards the parameter values to it.
-	/// Broadcasts OnReceivedDirectedInteraction on the found object data class with the created interaction data class.
-	/// </summary>
-	/// <param name="InteractionClass">The interaction class that was received.</param>
-	/// <param name="ObjectInstance">The object instance that the interaction is directed to.</param>
-	/// <param name="ParameterValues">The parameter values of the interaction.</param>
+	/**
+	 * Handles the Federate Ambassador callback for receiving a directed HLA Interaction (IEEE 1516.1-2025 Section 6.15).
+	 * Looks up the object data class associated with the given object instance handle.
+	 * Looks up the interaction data class assocated with the given interaction class, creates it, and forwards the parameter values to it.
+	 * Broadcasts OnReceivedDirectedInteraction on the found object data class with the created interaction data class.
+	 * @param InteractionClass The interaction class that was received.
+	 * @param ObjectInstance The object instance that the interaction is directed to.
+	 * @param ParameterValues The parameter values of the interaction.
+	 */
 	void ReceiveDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ObjectInstanceHandle& ObjectInstance,
 		const rti1516_2025::ParameterHandleValueMap& ParameterValues);
-	/// <summary>
-	/// Handles the Federate Ambassador callback for discovering a new object instance (IEEE 1516.1-2025 Section 6.9).
-	/// Looks up the object class data associated with the given object class, creates it, and also attempts to spawn an Unreal Engine actor for the class if there is one associated with it.
-	/// </summary>
-	/// <param name="NewObjectInstance">The handle for the newly discovered object instance.</param>
-	/// <param name="ObjectClass">The class handle of the object.</param>
-	/// <param name="ObjectInstanceName">The name of the newly discovered object instance.</param>
+	/**
+	 * Handles the Federate Ambassador callback for discovering a new object instance (IEEE 1516.1-2025 Section 6.9).
+	 * Looks up the object class data associated with the given object class, creates it, and also attempts to spawn an Unreal Engine actor for the class if there is one associated with it.
+	 * @param NewObjectInstance The handle for the newly discovered object instance.
+	 * @param ObjectClass The class handle of the object.
+	 * @param ObjectInstanceName The name of the newly discovered object instance.
+	 */
 	void HandleNewHLAEntity(const rti1516_2025::ObjectInstanceHandle& NewObjectInstance, const rti1516_2025::ObjectClassHandle& ObjectClass, FString ObjectInstanceName);
-	/// <summary>
-	/// Handles the Federate Ambassador callback for removing an object instance (IEEE 1516.1-2025 Section 6.17).
-	/// Locates the object class for the given object instance handle and removes it from all tracking maps.
-	/// </summary>
-	/// <param name="ObjectInstanceToRemove">The handle for the object that is being removed.</param>
+	/**
+	 * Handles the Federate Ambassador callback for removing an object instance (IEEE 1516.1-2025 Section 6.17).
+	 * Locates the object class for the given object instance handle and removes it from all tracking maps.
+	 * @param ObjectInstanceToRemove The handle for the object that is being removed.
+	 */
 	void RemoveObjectInstance(const rti1516_2025::ObjectInstanceHandle& ObjectInstanceToRemove);
-	/// <summary>
-	/// Creates a UHLAObjectData for the given object class, initializes its fields with the given handles, and adds the created class to tracking maps.
-	/// </summary>
-	/// <param name="ObjectClass">The UHLAObjectData class to create.</param>
-	/// <param name="NewObjectInstance">The object instance handle assocated with the object the class represents.</param>
-	/// <param name="ClassHandle">The object class handle associated with the class.</param>
-	/// <param name="InstanceName">The name of the object that the class represents.</param>
-	/// <returns>The created UHLAObjectData class.</returns>
+	/**
+	 * Creates a UHLAObjectData for the given object class, initializes its fields with the given handles, and adds the created class to tracking maps.
+	 * @param ObjectClass The UHLAObjectData class to create.
+	 * @param NewObjectInstance The object instance handle assocated with the object the class represents.
+	 * @param ClassHandle The object class handle associated with the class.
+	 * @param InstanceName The name of the object that the class represents.
+	 * @return The created UHLAObjectData class.
+	 */
 	UHLAObjectData* CreateObjectClassData(TSubclassOf<UHLAObjectData> ObjectClass, const rti1516_2025::ObjectInstanceHandle& NewObjectInstance,
 		const rti1516_2025::ObjectClassHandle& ClassHandle, const FString& InstanceName);
-	/// <summary>
-	/// Creates a UHLAInteractionData for the given interaction class, initializes its fields with the given handles, and adds the created class to tracking maps.
-	/// </summary>
-	/// <param name="InteractionClass">The UHLAInteractionData class to create.</param>
-	/// <param name="ClassHandle">The interaction class handle associated with the class.</param>
-	/// <param name="ParameterValues">The values of the interaction's parameters.</param>
-	/// <returns>The created UHLAInteractionData class.</returns>
+	/**
+	 * Creates a UHLAInteractionData for the given interaction class, initializes its fields with the given handles, and adds the created class to tracking maps.
+	 * @param InteractionClass The UHLAInteractionData class to create.
+	 * @param ClassHandle The interaction class handle associated with the class.
+	 * @param ParameterValues The values of the interaction's parameters.
+	 * @return The created UHLAInteractionData class.
+	 */
 	UHLAInteractionData* CreateInteractionClassData(TSubclassOf<UHLAInteractionData> InteractionClass, const rti1516_2025::InteractionClassHandle& ClassHandle,
 		const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 
-	/// <summary>
-	/// Creates an object for the given object class and adds it to the required tracking maps. 
-	/// Looks up handles and names based on the given class and tells the RTI that this sim will be publishing the object with the provided attributes.
-	/// Primary purpose is to create an object owned by this sim. Just creates the class, does not send it.
-	/// </summary>
-	/// <param name="ObjectClass">The UHLAObjectData class to create.</param>
-	/// <param name="AttributesToPublish">The attributes of the obect class that will be published for it.</param>
-	/// <returns>The created UHLAObjectData class.</returns>
+	/**
+	 * Creates an object for the given object class and adds it to the required tracking maps. 
+	 * Looks up handles and names based on the given class and tells the RTI that this sim will be publishing the object with the provided attributes.
+	 * Primary purpose is to create an object owned by this sim. Just creates the class, does not send it.
+	 * @param ObjectClass The UHLAObjectData class to create.
+	 * @param AttributesToPublish The attributes of the obect class that will be published for it.
+	 * @return The created UHLAObjectData class.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Subsystem", meta = (DeterminesOutputType = "ObjectClass"))
 	UHLAObjectData* RegisterOwnedObject(TSubclassOf<UHLAObjectData> ObjectClass, const TArray<FString>& AttributesToPublish);
-	/// <summary>
-	/// Informs the RTI that the given UHLAObjectData is to be deleted. Also removed the class from all tracking maps.
-	/// </summary>
-	/// <param name="ObjectToRelease">The UHLAObjectData class data to remove.</param>
+	/**
+	 * Informs the RTI that the given UHLAObjectData is to be deleted. Also removed the class from all tracking maps.
+	 * @param ObjectToRelease The UHLAObjectData class data to remove.
+	 */
 	void ReleaseOwnedObject(UHLAObjectData* ObjectToRelease);
 
-	/// <summary>
-	/// Creates an interaction for the given interaction class and adds it to the required tracking maps. Looks up handles and names based on the given class.
-	/// Primary purpose is to create an interaction that originated from this sim. Just creates the class, does not send it.
-	/// </summary>
-	/// <param name="InteractionClass">The UHLAInteractionData class to create.</param>
-	/// <returns>The created UHLAInteractionData class.</returns>
+	/**
+	 * Creates an interaction for the given interaction class and adds it to the required tracking maps. Looks up handles and names based on the given class.
+	 * Primary purpose is to create an interaction that originated from this sim. Just creates the class, does not send it.
+	 * @param InteractionClass The UHLAInteractionData class to create.
+	 * @return The created UHLAInteractionData class.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Subsystem", meta = (DeterminesOutputType = "InteractionClass"))
 	UHLAInteractionData* CreateInteraction(TSubclassOf<UHLAInteractionData> InteractionClass);
 
-	/// <summary>
-	/// Gets whether or not this federate has been initialized.
-	/// </summary>
-	/// <returns>Whether or not this federate has been initialized.</returns>
+	/**
+	 * Gets whether or not this federate has been initialized.
+	 * @return Whether or not this federate has been initialized.
+	 */
 	bool IsFederateReady() const { return FederateReady; }
 
 	TMap<TWeakObjectPtr<AActor>, FInitialHLAConditions> InitialEntityConditions;
 
 private:
-	/// <summary>
-	/// Handles initializing tracking and lookup maps when a federation execution is joined.
-	/// Clears and empties all maps when a federation execution is left.
-	/// </summary>
-	/// <param name="InFederationExecution">Whether or not a federation execution was joined.</param>
-	/// <param name="FederateNameUsed">The name of this federate that was used when joining the federation execution.</param>
+	/**
+	 * Handles initializing tracking and lookup maps when a federation execution is joined.
+	 * Clears and empties all maps when a federation execution is left.
+	 * @param InFederationExecution Whether or not a federation execution was joined.
+	 * @param FederateNameUsed The name of this federate that was used when joining the federation execution.
+	 */
 	UFUNCTION()
 	void HandleFederationExecutionUpdated(bool InFederationExecution, FString FederateNameUsed);
-	/// <summary>
-	/// Removes all object instances from the tracking maps and broadcasts their OnObjectRemoved event.
-	/// </summary>
+	/**
+	 * Removes all object instances from the tracking maps and broadcasts their OnObjectRemoved event.
+	 */
 	void ClearObjectClassDataMap();
-	/// <summary>
-	/// Spawns a new Actor based on the given object class data if it has an association.
-	/// </summary>
-	/// <param name="ObjectClassData">The UHLAObjectData class to spawn an Actor for.</param>
+	/**
+	 * Spawns a new Actor based on the given object class data if it has an association.
+	 * @param ObjectClassData The UHLAObjectData class to spawn an Actor for.
+	 */
 	void SpawnNewHLAObject(UHLAObjectData* ObjectClassData);
 
 	/** Keyed off object class handles and points to their associated Unreal Engine actor. */

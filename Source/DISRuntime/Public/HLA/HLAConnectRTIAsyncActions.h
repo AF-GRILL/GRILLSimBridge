@@ -28,6 +28,13 @@ public:
 
 	UPROPERTY(BlueprintAssignable)
 	FConnectRTIResultPin OnFailure;
+
+	/**
+	 * A blueprint friendly way to asynchronously connect to an RTI.
+	 * @param WorldContextObject Object used to find the world. Supplied automatically in Blueprints.
+	 * @param Configuration The RTI configuration settings.
+	 * @return The async action object that drives the operation.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Async", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Connect RTI"))
 	static UHLAConnectRTIAsyncAction* ConnectRTIAsync(UObject* WorldContextObject, FRtiConfiguration Configuration);
 
@@ -54,6 +61,14 @@ public:
 
 	UPROPERTY(BlueprintAssignable)
 	FConnectRTIResultPin OnFailure;
+
+	/**
+	 * A blueprint friendly way to asynchronously connect to an RTI and join a federation execution.
+	 * @param WorldContextObject Object used to find the world. Supplied automatically in Blueprints.
+	 * @param Configuration The RTI configuration settings.
+	 * @param FedExecution The configuration info for the federation execution to create and join.
+	 * @return The async action object that drives the operation.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|RTI Async", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Connect RTI And Join Federation Execution"))
 	static UHLAConnectRTIAndJoinAsyncAction* ConnectRTIAndJoinAsync(UObject* WorldContextObject, FRtiConfiguration Configuration, FFederationExecution FedExecution);
 

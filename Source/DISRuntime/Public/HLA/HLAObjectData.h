@@ -24,13 +24,14 @@ DECLARE_LOG_CATEGORY_EXTERN(LogHLAObjectData, Log, All);
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHLADirectedInteraction, UHLAInteractionData*, ReceivedDirectedInteraction);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FHLAObjectRemoved);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FHLAAttributeChanged);
 
-/// <summary>
-/// Keeps track of a specific Object.
-/// This is the root class for all CodeGenerator generated Object classes.
-/// Holds the FOM name for the Object, the Object Class Handle and Object Interaction Handle, the attributes that are to be handled by this obect, 
-/// and functions for communicating attribute updates to the RTI.
-/// </summary>
+/**
+ * Keeps track of a specific Object.
+ * This is the root class for all CodeGenerator generated Object classes.
+ * Holds the FOM name for the Object, the Object Class Handle and Object Interaction Handle, the attributes that are to be handled by this obect, 
+ * and functions for communicating attribute updates to the RTI.
+ */
 UCLASS(BlueprintType, Abstract)
 class DISRUNTIME_API UHLAObjectData : public UHLASimElementData
 {
@@ -49,15 +50,15 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Object Data|Event")
 	FHLADirectedInteraction OnReceivedDirectedInteraction;
 
-	/// <summary>
-	/// Provides the most recent attribute values to the RTI for the requested attributes.
-	/// </summary>
-	/// <param name="AttributesToUpdate">The attributes whose most recent values are being requested.</param>
+	/**
+	 * Provides the most recent attribute values to the RTI for the requested attributes.
+	 * @param AttributesToUpdate The attributes whose most recent values are being requested.
+	 */
 	void ProvideAttributeValueUpdates(const rti1516_2025::AttributeHandleSet& AttributesToUpdate);
-	/// <summary>
-	/// Sends new attribute values to the RTI.
-	/// </summary>
-	/// <param name="AttributesToUpdate">The attributes to send new values for.</param>
+	/**
+	 * Sends new attribute values to the RTI.
+	 * @param AttributesToUpdate The attributes to send new values for.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Object Data")
 	void UpdateAttributeValues(const TArray<FHLAPropertyData>& AttributesToUpdate);
 
@@ -72,4 +73,7 @@ public:
 	TMap<rti1516_2025::AttributeHandle, rti1516_2025::VariableLengthData> MostRecentAttributeValues;
 
 	bool LocallyOwned = false;
+
+protected:
+	void OnPropertyDecoded(const FHLAPropertyDataWithDataType& Decoded) override;
 };

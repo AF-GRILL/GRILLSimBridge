@@ -14,9 +14,9 @@
 //Generated header
 #include "HLAEnumsAndStructs.generated.h"
 
-/// <summary>
-/// Container for attribute and parameter data in HLA Objects and Interactions.
-/// </summary>
+/**
+ * Container for attribute and parameter data in HLA Objects and Interactions.
+ */
 USTRUCT(BlueprintType)
 struct FHLAPropertyData
 {
@@ -42,9 +42,9 @@ struct FHLAPropertyData
 	}
 };
 
-/// <summary>
-/// Container for attribute and parameter data in HLA Objects and Interactions. Also contains the data's data type.
-/// </summary>
+/**
+ * Container for attribute and parameter data in HLA Objects and Interactions. Also contains the data's data type.
+ */
 USTRUCT(BlueprintType)
 struct FHLAPropertyDataWithDataType
 {
@@ -82,9 +82,9 @@ struct FHLAPropertyDataWithDataType
 	}
 };
 
-/// <summary>
-/// Container for Federation Execution settings.
-/// </summary>
+/**
+ * Container for Federation Execution settings.
+ */
 USTRUCT(BlueprintType)
 struct FFederationExecution
 {
@@ -120,9 +120,9 @@ struct FFederationExecution
 	}
 };
 
-/// <summary>
-/// Unreal Engine friendly container for the rti1516_2025::RtiConfiguration class.
-/// </summary>
+/**
+ * Unreal Engine friendly container for the rti1516_2025::RtiConfiguration class.
+ */
 USTRUCT(BlueprintType)
 struct FRtiConfiguration
 {
@@ -152,10 +152,10 @@ struct FRtiConfiguration
 		this->AdditionalSettings = AdditionalSettings;
 	}
 
-	/// <summary>
-	/// Gets this FRtiConfiguration as an rti1516_2025::RtiConfiguration.
-	/// </summary>
-	/// <returns>The rti1516_2025::RtiConfiguration representation of this struct.</returns>
+	/**
+	 * Gets this FRtiConfiguration as an rti1516_2025::RtiConfiguration.
+	 * @return The rti1516_2025::RtiConfiguration representation of this struct.
+	 */
 	rti1516_2025::RtiConfiguration GetConfiguration() const
 	{
 		rti1516_2025::RtiConfiguration outRtiConfig = rti1516_2025::RtiConfiguration::createConfiguration();

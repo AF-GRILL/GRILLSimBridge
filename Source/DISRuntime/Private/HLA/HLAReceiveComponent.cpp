@@ -5,7 +5,6 @@
 
 //Project headers
 #include "HLA/HLAObjectData.h"
-#include "HLA/HLAInteractionData.h"
 #include "HLA/HLAFederateSubsystem.h"
 
 //Unreal Engine headers
@@ -73,24 +72,4 @@ void UHLAReceiveComponent::HandleObjectRemoved()
 	{
 		GetOwner()->Destroy();
 	}
-}
-
-void UHLAReceiveComponent::HandleDirectedInteraction(UHLAInteractionData* DirectedInteraction)
-{
-	OnReceivedDirectedInteraction.Broadcast(DirectedInteraction);
-}
-
-FString UHLAReceiveComponent::GetObjectInstanceName()
-{
-	if (HlaObjectData)
-	{
-		return HlaObjectData->ObjectInstanceName;
-	}
-
-	return FString();
-}
-
-UHLAObjectData* UHLAReceiveComponent::GetHLAObjectData()
-{
-	return HlaObjectData;
 }

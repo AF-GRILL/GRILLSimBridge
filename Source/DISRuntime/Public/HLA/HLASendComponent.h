@@ -3,6 +3,7 @@
 #pragma once
 
 //Project headers
+#include "HLAComponent.h"
 #include "HLAEnumsAndStructs.h"
 
 //Unreal Engine headers
@@ -13,10 +14,8 @@
 #include "HLASendComponent.generated.h"
 
 //Forward declarations
-class UHLARTISubsystem;
 class UHLAFederateSubsystem;
 class UHLAObjectData;
-class HLAFomManager;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLASendComponent, Log, All);
 
@@ -27,11 +26,14 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FFederationJoinedUpdated);
  * It should be attached to actors where sending HLA is desired.
  */
 UCLASS(Blueprintable, ClassGroup = (Custom), meta = (BlueprintSpawnableComponent, DisplayName = "HLA Send Component"))
-class DISRUNTIME_API UHLASendComponent : public UActorComponent
+class DISRUNTIME_API UHLASendComponent : public UHLAComponent
 {
 	GENERATED_BODY()
 
 public:
+	/**
+	 * Called after a Federation execution is joined or left.
+	 */
 	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Send Component|Event")
 	FFederationJoinedUpdated OnFederationJoined;
 
@@ -45,23 +47,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|HLA Send Component")
 	void UpdateAttributeValues(TArray<FHLAPropertyData> AttributesToUpdate);
 
-	/**
-	 * Gets the HLA Object Instance Name represented by this send component.
-	 * @return The HLA Object Instance Name.
-	 */
-	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Send Component")
-	FString GetObjectInstanceName();
-
 	/** The generated HLA Object class that is to represent this HLA Object. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings")
 	TSubclassOf<UHLAObjectData> ObjectClass;
 	/** The FOM attributes for this HLA Object that are to be publish. Example attribute types: Health, Marking, Spatial */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings")
 	TArray<FString> AttributesToPublish;
-
-	/** The object instance of the generated HLA Object class that represents this HLA Object */
-	UPROPERTY()
-	TObjectPtr<UHLAObjectData> HlaObjectData;
 
 protected:
 	virtual void BeginPlay() override;

@@ -59,7 +59,7 @@ public:
 	void Enqueue(TFunction<void()> Work) { Queue.Enqueue(MoveTemp(Work)); }
 
 	/**
-	 * Dequeues items from the tail of the queue for a set amount of time and runs them. 
+	 * Dequeues items from the tail of the queue for a set amount of time and runs them.
 	 * The function returns when either all items in the queue are finished or if the function's max alloted time is reached.
 	 * @param BudgetSeconds The max amount of time in seconds to give this function to run.
 	 */
@@ -160,6 +160,46 @@ public:
 	 */
 	void ProvideAttributeValueUpdate(const rti1516_2025::ObjectInstanceHandle& ObjectInstance, const rti1516_2025::AttributeHandleSet& Attributes);
 	/**
+	 * Handles the Federate Ambassador callback for discovering a new object instance (IEEE 1516.1-2025 Section 6.9).
+	 * Looks up the object class data associated with the given object class, creates it, and also attempts to spawn an Unreal Engine actor for the class if there is one associated with it.
+	 * @param NewObjectInstance The handle for the newly discovered object instance.
+	 * @param ObjectClass The class handle of the object.
+	 * @param ObjectInstanceName The name of the newly discovered object instance.
+	 */
+	void HandleNewHLAEntity(const rti1516_2025::ObjectInstanceHandle& NewObjectInstance, const rti1516_2025::ObjectClassHandle& ObjectClass, FString ObjectInstanceName);
+	/**
+	 * Creates a UHLAObjectData for the given object class, initializes its fields with the given handles, and adds the created class to tracking maps.
+	 * @param ObjectClass The UHLAObjectData class to create.
+	 * @param NewObjectInstance The object instance handle assocated with the object the class represents.
+	 * @param ClassHandle The object class handle associated with the class.
+	 * @param InstanceName The name of the object that the class represents.
+	 * @return The created UHLAObjectData class.
+	 */
+	UHLAObjectData* CreateObjectClassData(TSubclassOf<UHLAObjectData> ObjectClass, const rti1516_2025::ObjectInstanceHandle& NewObjectInstance,
+		const rti1516_2025::ObjectClassHandle& ClassHandle, const FString& InstanceName);
+	/**
+	 * Creates an object for the given object class and adds it to the required tracking maps.
+	 * Looks up handles and names based on the given class and tells the RTI that this sim will be publishing the object with the provided attributes.
+	 * Primary purpose is to create an object owned by this sim. Just creates the class, does not send it.
+	 * @param ObjectClass The UHLAObjectData class to create.
+	 * @param AttributesToPublish The attributes of the obect class that will be published for it.
+	 * @return The created UHLAObjectData class.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Subsystem", meta = (DeterminesOutputType = "ObjectClass"))
+	UHLAObjectData* RegisterOwnedObject(TSubclassOf<UHLAObjectData> ObjectClass, const TArray<FString>& AttributesToPublish);
+	/**
+	 * Informs the RTI that the given UHLAObjectData is to be deleted. Also removed the class from all tracking maps.
+	 * @param ObjectToRelease The UHLAObjectData class data to remove.
+	 */
+	void ReleaseOwnedObject(UHLAObjectData* ObjectToRelease);
+	/**
+	 * Handles the Federate Ambassador callback for removing an object instance (IEEE 1516.1-2025 Section 6.17).
+	 * Locates the object class for the given object instance handle and removes it from all tracking maps.
+	 * @param ObjectInstanceToRemove The handle for the object that is being removed.
+	 */
+	void RemoveObjectInstance(const rti1516_2025::ObjectInstanceHandle& ObjectInstanceToRemove);
+	
+	/**
 	 * Handles the Federate Ambassador callback for receiving an HLA Interaction (IEEE 1516.1-2025 Section 6.13).
 	 * Looks up the interaction data class assocated with the given interaction class, creates it, and forwards the parameter values to it.
 	 * Broadcasts OnReceivedInteraction with the created interaction data class.
@@ -179,30 +219,6 @@ public:
 	void ReceiveDirectedInteraction(const rti1516_2025::InteractionClassHandle& InteractionClass, const rti1516_2025::ObjectInstanceHandle& ObjectInstance,
 		const rti1516_2025::ParameterHandleValueMap& ParameterValues);
 	/**
-	 * Handles the Federate Ambassador callback for discovering a new object instance (IEEE 1516.1-2025 Section 6.9).
-	 * Looks up the object class data associated with the given object class, creates it, and also attempts to spawn an Unreal Engine actor for the class if there is one associated with it.
-	 * @param NewObjectInstance The handle for the newly discovered object instance.
-	 * @param ObjectClass The class handle of the object.
-	 * @param ObjectInstanceName The name of the newly discovered object instance.
-	 */
-	void HandleNewHLAEntity(const rti1516_2025::ObjectInstanceHandle& NewObjectInstance, const rti1516_2025::ObjectClassHandle& ObjectClass, FString ObjectInstanceName);
-	/**
-	 * Handles the Federate Ambassador callback for removing an object instance (IEEE 1516.1-2025 Section 6.17).
-	 * Locates the object class for the given object instance handle and removes it from all tracking maps.
-	 * @param ObjectInstanceToRemove The handle for the object that is being removed.
-	 */
-	void RemoveObjectInstance(const rti1516_2025::ObjectInstanceHandle& ObjectInstanceToRemove);
-	/**
-	 * Creates a UHLAObjectData for the given object class, initializes its fields with the given handles, and adds the created class to tracking maps.
-	 * @param ObjectClass The UHLAObjectData class to create.
-	 * @param NewObjectInstance The object instance handle assocated with the object the class represents.
-	 * @param ClassHandle The object class handle associated with the class.
-	 * @param InstanceName The name of the object that the class represents.
-	 * @return The created UHLAObjectData class.
-	 */
-	UHLAObjectData* CreateObjectClassData(TSubclassOf<UHLAObjectData> ObjectClass, const rti1516_2025::ObjectInstanceHandle& NewObjectInstance,
-		const rti1516_2025::ObjectClassHandle& ClassHandle, const FString& InstanceName);
-	/**
 	 * Creates a UHLAInteractionData for the given interaction class, initializes its fields with the given handles, and adds the created class to tracking maps.
 	 * @param InteractionClass The UHLAInteractionData class to create.
 	 * @param ClassHandle The interaction class handle associated with the class.
@@ -211,23 +227,6 @@ public:
 	 */
 	UHLAInteractionData* CreateInteractionClassData(TSubclassOf<UHLAInteractionData> InteractionClass, const rti1516_2025::InteractionClassHandle& ClassHandle,
 		const rti1516_2025::ParameterHandleValueMap& ParameterValues);
-
-	/**
-	 * Creates an object for the given object class and adds it to the required tracking maps. 
-	 * Looks up handles and names based on the given class and tells the RTI that this sim will be publishing the object with the provided attributes.
-	 * Primary purpose is to create an object owned by this sim. Just creates the class, does not send it.
-	 * @param ObjectClass The UHLAObjectData class to create.
-	 * @param AttributesToPublish The attributes of the obect class that will be published for it.
-	 * @return The created UHLAObjectData class.
-	 */
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Subsystem", meta = (DeterminesOutputType = "ObjectClass"))
-	UHLAObjectData* RegisterOwnedObject(TSubclassOf<UHLAObjectData> ObjectClass, const TArray<FString>& AttributesToPublish);
-	/**
-	 * Informs the RTI that the given UHLAObjectData is to be deleted. Also removed the class from all tracking maps.
-	 * @param ObjectToRelease The UHLAObjectData class data to remove.
-	 */
-	void ReleaseOwnedObject(UHLAObjectData* ObjectToRelease);
-
 	/**
 	 * Creates an interaction for the given interaction class and adds it to the required tracking maps. Looks up handles and names based on the given class.
 	 * Primary purpose is to create an interaction that originated from this sim. Just creates the class, does not send it.

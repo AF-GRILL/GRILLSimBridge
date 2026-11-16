@@ -381,217 +381,6 @@ void UHLAFederateSubsystem::ProvideAttributeValueUpdate(const ObjectInstanceHand
 	}
 }
 
-UHLAInteractionData* UHLAFederateSubsystem::CreateInteractionClassData(TSubclassOf<UHLAInteractionData> InteractionClass, const InteractionClassHandle& ClassHandle, const ParameterHandleValueMap& ParameterValues)
-{
-	if (!FomManager)
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM Manager was not properly initialized. Could not create interaction data."));
-		return nullptr;
-	}
-
-	UHLAInteractionData* interactionData = NewObject<UHLAInteractionData>(this, *InteractionClass);
-	interactionData->HlaInteractionClassHandle = MakeUnique<InteractionClassHandle>(ClassHandle);
-
-	//Iterate over all parameters
-	TArray<FHLAPropertyDataWithDataType> parametersToSet;
-	for (const auto& parameter : ParameterValues)
-	{
-		ParameterHandle pHandle = parameter.first;
-		const VariableLengthData& pData = parameter.second;
-
-		TPair<InteractionClassHandle, ParameterHandle> parameterPair(ClassHandle, pHandle);
-
-		if (const HLAInteractionParameter* parameterRegistryEntry = ParameterHandleMap.Find(parameterPair))
-		{
-			//Decode and add to parameter array
-			if (UHLAValue* decodedInteraction = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), parameterRegistryEntry->DataType, pData))
-			{
-				parametersToSet.Add(FHLAPropertyDataWithDataType(parameterRegistryEntry->Name, parameterRegistryEntry->DataType, decodedInteraction));
-			}
-			else
-			{
-				UE_LOG(LogFederateSubsystem, Error, TEXT("Decode of interaction parameter for interaction %s failed. Skipping..."), *interactionData->FomClassName);
-			}
-		}
-	}
-
-	if (!parametersToSet.IsEmpty())
-	{
-		//Notify UHLAInteractionData instance to update its parameters
-		interactionData->PostDecode(parametersToSet);
-	}
-	return interactionData;
-}
-
-UHLAObjectData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLAObjectData> ObjectClass, const TArray<FString>& AttributesToPublish)
-{
-	if (!FomManager)
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM Manager was not properly initialized. Could not register an owned HLA Object Class Data."));
-		return nullptr;
-	}
-
-	if (!ObjectClass)
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Object Class was not set. Could not register an owned HLA Object Class Data."));
-		return nullptr;
-	}
-
-	FString ObjectClassName = GetDefault<UHLAObjectData>(ObjectClass)->FomClassName;
-
-	ObjectClassHandle objectHandle = RtiSubsystem->GetObjectClassHandle(ObjectClassName);
-	if (!objectHandle.isValid())
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle was not found."));
-		return nullptr;
-	}
-
-	if (!ObjectHandleUClassMap.Contains(objectHandle))
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("No generated data class exists for %s, so it cannot be registered as an owned object."), *ObjectClassName);
-		return nullptr;
-	}
-
-	TMap<FString, AttributeHandle> attributeNameToHandleMapLocal;
-	TMap<FString, HLAObjectAttribute> attributeNameToDataMapLocal;
-	AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
-	//Get the registry data and attribute handles for each attribute to be published by this object
-	for (const FString& attributeName : AttributesToPublish)
-	{
-		AttributeHandle newAttributeHandle = RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
-		if (!newAttributeHandle.isValid())
-		{
-			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Attribute Handle was not found for %s. Skipping..."), *attributeName);
-			continue;
-		}
-
-		if (const auto* attributeData = FomManager->GetRegistry().FindObjectAttribute(ObjectClassName, attributeName))
-		{
-			attributeNameToDataMapLocal.Add(attributeName, *attributeData);
-		}
-		else
-		{
-			UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find data in the registry pertaining to attribute %s. Skipping..."), *attributeName);
-			continue;
-		}
-
-		attributeNameToHandleMapLocal.Add(attributeName, newAttributeHandle);
-		attributeHandlesSet.insert(newAttributeHandle);
-	}
-
-	RtiSubsystem->PublishObjectClassAttributes(objectHandle, attributeHandlesSet);
-
-	ObjectInstanceHandle hlaObjectInstanceHandle = RtiSubsystem->RegisterObjectInstance(objectHandle);
-	if (hlaObjectInstanceHandle.isValid())
-	{
-		//Create a data class for the new object
-		UHLAObjectData* hlaObjectData = CreateObjectClassData(ObjectClass, hlaObjectInstanceHandle, objectHandle, RtiSubsystem->GetObjectInstanceName(hlaObjectInstanceHandle));
-		if (hlaObjectData)
-		{
-			//Set its variables with those built locally
-			hlaObjectData->AttributeNameToHandleMap = attributeNameToHandleMapLocal;
-			hlaObjectData->AttributeNameToDataMap = attributeNameToDataMapLocal;
-			hlaObjectData->LocallyOwned = true;
-		}
-		return hlaObjectData;
-	}
-	else
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to register an object instance for %s."), *ObjectClassName);
-		return nullptr;
-	}
-}
-
-void UHLAFederateSubsystem::ReleaseOwnedObject(UHLAObjectData* ObjectToRelease)
-{
-	if (ObjectToRelease && ObjectToRelease->HlaObjectInstanceHandle.IsValid() && ObjectToRelease->LocallyOwned)
-	{
-		VariableLengthData tag;
-		RtiSubsystem->DeleteObjectInstance(*ObjectToRelease->HlaObjectInstanceHandle, tag);
-		RemoveObjectInstance(*ObjectToRelease->HlaObjectInstanceHandle);
-	}
-}
-
-UHLAInteractionData* UHLAFederateSubsystem::CreateInteraction(TSubclassOf<UHLAInteractionData> InteractionClass)
-{
-	//If not in a Federation execution, don't emit old or erroneous data
-	if (!RtiSubsystem->GetFederationJoined())
-	{
-		UE_LOG(LogFederateSubsystem, Warning, TEXT("Federate is not currently in a Federate Execution. Could not create an interaction."));
-		return nullptr;
-	}
-
-	if (!InteractionClass)
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Interaction Class was not set. Could not create an interaction."));
-		return nullptr;
-	}
-
-	FString InteractionClassName = GetDefault<UHLAInteractionData>(InteractionClass)->FomClassName;
-
-	InteractionClassHandle interactionHandle = RtiSubsystem->GetInteractionClassHandle(InteractionClassName);
-	if (!interactionHandle.isValid())
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction Class Handle was not found."));
-		return nullptr;
-	}
-
-	UHLAInteractionData* interactionData = CreateInteractionClassData(InteractionClass, interactionHandle, ParameterHandleValueMap());
-
-	return interactionData;
-}
-
-void UHLAFederateSubsystem::ReceiveInteraction(const InteractionClassHandle& ClassHandle, const ParameterHandleValueMap& ParameterValues)
-{
-	//If not in a Federation execution, don't emit old or erroneous data
-	if (!RtiSubsystem->GetFederationJoined())
-	{
-		UE_LOG(LogFederateSubsystem, Warning, TEXT("Federate is not currently in a Federate Execution. Skipping a received interaction."));
-		return;
-	}
-
-	if (const auto* classData = InteractionHandleUClassMap.Find(ClassHandle); classData && *classData)
-	{
-		if (UHLAInteractionData* interactionData = CreateInteractionClassData(*classData, ClassHandle, ParameterValues))
-		{
-			OnReceivedInteraction.Broadcast(interactionData);
-		}
-	}
-	else
-	{
-		UE_LOG(LogFederateSubsystem, Warning, TEXT("Failed to find a valid UClass for the received interaction's Class Handle."));
-	}
-}
-
-void UHLAFederateSubsystem::ReceiveDirectedInteraction(const InteractionClassHandle& ClassHandle, const ObjectInstanceHandle& ObjectInstance, const ParameterHandleValueMap& ParameterValues)
-{
-	//If not in a Federation execution, don't emit old or erroneous data
-	if (!RtiSubsystem->GetFederationJoined())
-	{
-		UE_LOG(LogFederateSubsystem, Warning, TEXT("Federate is not currently in a Federate Execution. Skipping a received directed interaction."));
-		return;
-	}
-
-	if (const auto* associatedDataClass = ObjectInstanceClassDataMap.Find(ObjectInstance); associatedDataClass && *associatedDataClass)
-	{
-		if (const auto* classData = InteractionHandleUClassMap.Find(ClassHandle); classData && *classData)
-		{
-			if (UHLAInteractionData* interactionData = CreateInteractionClassData(*classData, ClassHandle, ParameterValues))
-			{
-				(*associatedDataClass)->OnReceivedDirectedInteraction.Broadcast(interactionData);
-			}
-		}
-		else
-		{
-			UE_LOG(LogFederateSubsystem, Warning, TEXT("Failed to find a valid UClass for the received directed interaction's Class Handle."));
-		}
-	}
-	else
-	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find HLA object instance to forward directed interaction to. Decode failed..."));
-	}
-}
-
 void UHLAFederateSubsystem::HandleNewHLAEntity(const ObjectInstanceHandle& NewObjectInstance, const ObjectClassHandle& ObjectClass, FString ObjectInstanceName)
 {
 	//If not in a Federation execution, don't emit old or erroneous data
@@ -685,6 +474,98 @@ void UHLAFederateSubsystem::SpawnNewHLAObject(UHLAObjectData* ObjectClassData)
 	}
 }
 
+UHLAObjectData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLAObjectData> ObjectClass, const TArray<FString>& AttributesToPublish)
+{
+	if (!FomManager)
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM Manager was not properly initialized. Could not register an owned HLA Object Class Data."));
+		return nullptr;
+	}
+
+	if (!ObjectClass)
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Object Class was not set. Could not register an owned HLA Object Class Data."));
+		return nullptr;
+	}
+
+	FString ObjectClassName = GetDefault<UHLAObjectData>(ObjectClass)->FomClassName;
+
+	ObjectClassHandle objectHandle = RtiSubsystem->GetObjectClassHandle(ObjectClassName);
+	if (!objectHandle.isValid())
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle was not found."));
+		return nullptr;
+	}
+
+	if (!ObjectHandleUClassMap.Contains(objectHandle))
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("No generated data class exists for %s, so it cannot be registered as an owned object."), *ObjectClassName);
+		return nullptr;
+	}
+
+	TMap<FString, AttributeHandle> attributeNameToHandleMapLocal;
+	TMap<FString, HLAObjectAttribute> attributeNameToDataMapLocal;
+	AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
+	//Get the registry data and attribute handles for each attribute to be published by this object
+	for (const FString& attributeName : AttributesToPublish)
+	{
+		AttributeHandle newAttributeHandle = RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
+		if (!newAttributeHandle.isValid())
+		{
+			UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Attribute Handle was not found for %s. Skipping..."), *attributeName);
+			continue;
+		}
+
+		if (const auto* attributeData = FomManager->GetRegistry().FindObjectAttribute(ObjectClassName, attributeName))
+		{
+			attributeNameToDataMapLocal.Add(attributeName, *attributeData);
+		}
+		else
+		{
+			UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find data in the registry pertaining to attribute %s. Skipping..."), *attributeName);
+			continue;
+		}
+
+		attributeNameToHandleMapLocal.Add(attributeName, newAttributeHandle);
+		attributeHandlesSet.insert(newAttributeHandle);
+	}
+
+	RtiSubsystem->PublishObjectClassAttributes(objectHandle, attributeHandlesSet);
+
+	ObjectInstanceHandle hlaObjectInstanceHandle = RtiSubsystem->RegisterObjectInstance(objectHandle);
+	if (hlaObjectInstanceHandle.isValid())
+	{
+		//Create a data class for the new object
+		UHLAObjectData* hlaObjectData = CreateObjectClassData(ObjectClass, hlaObjectInstanceHandle, objectHandle, RtiSubsystem->GetObjectInstanceName(hlaObjectInstanceHandle));
+		if (hlaObjectData)
+		{
+			//Set its variables with those built locally
+			hlaObjectData->AttributeNameToHandleMap = attributeNameToHandleMapLocal;
+			hlaObjectData->AttributeNameToDataMap = attributeNameToDataMapLocal;
+			hlaObjectData->LocallyOwned = true;
+		}
+		return hlaObjectData;
+	}
+	else
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to register an object instance for %s."), *ObjectClassName);
+		return nullptr;
+	}
+}
+
+void UHLAFederateSubsystem::ReleaseOwnedObject(UHLAObjectData* ObjectToRelease)
+{
+	if (ObjectToRelease && ObjectToRelease->HlaObjectInstanceHandle.IsValid() && ObjectToRelease->LocallyOwned)
+	{
+		if (RtiSubsystem->GetFederationJoined())
+		{
+			VariableLengthData tag;
+			RtiSubsystem->DeleteObjectInstance(*ObjectToRelease->HlaObjectInstanceHandle, tag);
+		}
+		RemoveObjectInstance(*ObjectToRelease->HlaObjectInstanceHandle);
+	}
+}
+
 void UHLAFederateSubsystem::RemoveObjectInstance(const rti1516_2025::ObjectInstanceHandle& ObjectInstanceToRemove)
 {
 	RtiSubsystem->RemoveFromAllObjectInstanceMaps(ObjectInstanceToRemove);
@@ -695,4 +576,126 @@ void UHLAFederateSubsystem::RemoveObjectInstance(const rti1516_2025::ObjectInsta
 		ObjectInstanceClassDataSet.Remove(objectInstance);
 		objectInstance->OnObjectRemoved.Broadcast();
 	}
+}
+
+void UHLAFederateSubsystem::ReceiveInteraction(const InteractionClassHandle& ClassHandle, const ParameterHandleValueMap& ParameterValues)
+{
+	//If not in a Federation execution, don't emit old or erroneous data
+	if (!RtiSubsystem->GetFederationJoined())
+	{
+		UE_LOG(LogFederateSubsystem, Warning, TEXT("Federate is not currently in a Federate Execution. Skipping a received interaction."));
+		return;
+	}
+
+	if (const auto* classData = InteractionHandleUClassMap.Find(ClassHandle); classData && *classData)
+	{
+		if (UHLAInteractionData* interactionData = CreateInteractionClassData(*classData, ClassHandle, ParameterValues))
+		{
+			OnReceivedInteraction.Broadcast(interactionData);
+		}
+	}
+	else
+	{
+		UE_LOG(LogFederateSubsystem, Warning, TEXT("Failed to find a valid UClass for the received interaction's Class Handle."));
+	}
+}
+
+void UHLAFederateSubsystem::ReceiveDirectedInteraction(const InteractionClassHandle& ClassHandle, const ObjectInstanceHandle& ObjectInstance, const ParameterHandleValueMap& ParameterValues)
+{
+	//If not in a Federation execution, don't emit old or erroneous data
+	if (!RtiSubsystem->GetFederationJoined())
+	{
+		UE_LOG(LogFederateSubsystem, Warning, TEXT("Federate is not currently in a Federate Execution. Skipping a received directed interaction."));
+		return;
+	}
+
+	if (const auto* associatedDataClass = ObjectInstanceClassDataMap.Find(ObjectInstance); associatedDataClass && *associatedDataClass)
+	{
+		if (const auto* classData = InteractionHandleUClassMap.Find(ClassHandle); classData && *classData)
+		{
+			if (UHLAInteractionData* interactionData = CreateInteractionClassData(*classData, ClassHandle, ParameterValues))
+			{
+				(*associatedDataClass)->OnReceivedDirectedInteraction.Broadcast(interactionData);
+			}
+		}
+		else
+		{
+			UE_LOG(LogFederateSubsystem, Warning, TEXT("Failed to find a valid UClass for the received directed interaction's Class Handle."));
+		}
+	}
+	else
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find HLA object instance to forward directed interaction to. Decode failed..."));
+	}
+}
+
+UHLAInteractionData* UHLAFederateSubsystem::CreateInteractionClassData(TSubclassOf<UHLAInteractionData> InteractionClass, const InteractionClassHandle& ClassHandle, const ParameterHandleValueMap& ParameterValues)
+{
+	if (!FomManager)
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("FOM Manager was not properly initialized. Could not create interaction data."));
+		return nullptr;
+	}
+
+	UHLAInteractionData* interactionData = NewObject<UHLAInteractionData>(this, *InteractionClass);
+	interactionData->HlaInteractionClassHandle = MakeUnique<InteractionClassHandle>(ClassHandle);
+
+	//Iterate over all parameters
+	TArray<FHLAPropertyDataWithDataType> parametersToSet;
+	for (const auto& parameter : ParameterValues)
+	{
+		ParameterHandle pHandle = parameter.first;
+		const VariableLengthData& pData = parameter.second;
+
+		TPair<InteractionClassHandle, ParameterHandle> parameterPair(ClassHandle, pHandle);
+
+		if (const HLAInteractionParameter* parameterRegistryEntry = ParameterHandleMap.Find(parameterPair))
+		{
+			//Decode and add to parameter array
+			if (UHLAValue* decodedInteraction = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), parameterRegistryEntry->DataType, pData))
+			{
+				parametersToSet.Add(FHLAPropertyDataWithDataType(parameterRegistryEntry->Name, parameterRegistryEntry->DataType, decodedInteraction));
+			}
+			else
+			{
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Decode of interaction parameter for interaction %s failed. Skipping..."), *interactionData->FomClassName);
+			}
+		}
+	}
+
+	if (!parametersToSet.IsEmpty())
+	{
+		//Notify UHLAInteractionData instance to update its parameters
+		interactionData->PostDecode(parametersToSet);
+	}
+	return interactionData;
+}
+
+UHLAInteractionData* UHLAFederateSubsystem::CreateInteraction(TSubclassOf<UHLAInteractionData> InteractionClass)
+{
+	//If not in a Federation execution, don't emit old or erroneous data
+	if (!RtiSubsystem->GetFederationJoined())
+	{
+		UE_LOG(LogFederateSubsystem, Warning, TEXT("Federate is not currently in a Federate Execution. Could not create an interaction."));
+		return nullptr;
+	}
+
+	if (!InteractionClass)
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Interaction Class was not set. Could not create an interaction."));
+		return nullptr;
+	}
+
+	FString InteractionClassName = GetDefault<UHLAInteractionData>(InteractionClass)->FomClassName;
+
+	InteractionClassHandle interactionHandle = RtiSubsystem->GetInteractionClassHandle(InteractionClassName);
+	if (!interactionHandle.isValid())
+	{
+		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction Class Handle was not found."));
+		return nullptr;
+	}
+
+	UHLAInteractionData* interactionData = CreateInteractionClassData(InteractionClass, interactionHandle, ParameterHandleValueMap());
+
+	return interactionData;
 }

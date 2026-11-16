@@ -10,9 +10,6 @@
 //Unreal Engine headers
 #include "Engine/World.h"
 
-//Third party headers
-#include <RTI/Typedefs.h>
-
 DEFINE_LOG_CATEGORY(LogHLASendComponent);
 
 using namespace rti1516_2025;
@@ -27,12 +24,14 @@ UHLASendComponent::UHLASendComponent()
 void UHLASendComponent::BeginPlay()
 {
 	Super::BeginPlay();
-	FederateSubsystem = GetWorld()->GetSubsystem<UHLAFederateSubsystem>();
-	FederateSubsystem->OnFederateReadyChanged.AddDynamic(this, &UHLASendComponent::HandleFederateReadyChanged);
-
-	if (FederateSubsystem->IsFederateReady())
+	if (FederateSubsystem = GetWorld()->GetSubsystem<UHLAFederateSubsystem>())
 	{
-		HandleFederateReadyChanged(true);
+		FederateSubsystem->OnFederateReadyChanged.AddDynamic(this, &UHLASendComponent::HandleFederateReadyChanged);
+
+		if (FederateSubsystem->IsFederateReady())
+		{
+			HandleFederateReadyChanged(true);
+		}
 	}
 }
 
@@ -50,6 +49,11 @@ void UHLASendComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		FederateSubsystem->ReleaseOwnedObject(HlaObjectData);
 		FederateSubsystem->OnFederateReadyChanged.RemoveDynamic(this, &UHLASendComponent::HandleFederateReadyChanged);
+
+		if (HlaObjectData)
+		{
+			HlaObjectData->OnReceivedDirectedInteraction.RemoveDynamic(this, &UHLASendComponent::HandleDirectedInteraction);
+		}
 	}
 }
 
@@ -64,14 +68,17 @@ void UHLASendComponent::HandleFederateReadyChanged(bool FederateReady)
 
 		//Register this object with the Federate Subsystem so it is tracked
 		HlaObjectData = FederateSubsystem->RegisterOwnedObject(ObjectClass, AttributesToPublish);
+		HlaObjectData->OnReceivedDirectedInteraction.AddDynamic(this, &UHLASendComponent::HandleDirectedInteraction);
 
 		OnFederationJoined.Broadcast();
 	}
 	else
 	{
-		if (HlaObjectData && HlaObjectData->HlaObjectInstanceHandle.IsValid())
+		FederateSubsystem->ReleaseOwnedObject(HlaObjectData);
+
+		if (HlaObjectData)
 		{
-			FederateSubsystem->RemoveObjectInstance(*HlaObjectData->HlaObjectInstanceHandle);
+			HlaObjectData->OnReceivedDirectedInteraction.RemoveDynamic(this, &UHLASendComponent::HandleDirectedInteraction);
 		}
 
 		HlaObjectData = nullptr;
@@ -82,16 +89,6 @@ void UHLASendComponent::UpdateAttributeValues(TArray<FHLAPropertyData> Attribute
 {
 	if (HlaObjectData)
 	{
-		HlaObjectData->UpdateAttributeValues(AttributesToUpdate);		
+		HlaObjectData->UpdateAttributeValues(AttributesToUpdate);
 	}
-}
-
-FString UHLASendComponent::GetObjectInstanceName()
-{
-	if (HlaObjectData)
-	{
-		return HlaObjectData->ObjectInstanceName;
-	}
-
-	return FString();
 }

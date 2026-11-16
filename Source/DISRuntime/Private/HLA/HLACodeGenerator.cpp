@@ -159,8 +159,8 @@ FString HLACodeGenerator::HLABasicTypeToCppType(const HLABasicType& BasicType) c
 		case HLAPrimitiveType::UINT8:
 			return "uint8";
 		case HLAPrimitiveType::UINT16:
-		case HLAPrimitiveType::UINT32:
 			return "int32";
+		case HLAPrimitiveType::UINT32:
 		case HLAPrimitiveType::UINT64:
 			return "int64";
 		default:
@@ -176,7 +176,6 @@ FString HLACodeGenerator::HLABasicTypeToAccessor(const HLABasicType& BasicType) 
 	case HLASemantic::BOOL:
 		return "->AsBool()";
 	case HLASemantic::CHAR:
-		return "->AsString()";
 	case HLASemantic::WCHAR:
 		return "->AsString()";
 	default:
@@ -197,7 +196,6 @@ FString HLACodeGenerator::HLABasicTypeToAccessor(const HLABasicType& BasicType) 
 		case HLAPrimitiveType::UINT16:
 			return "->AsInt32()";
 		case HLAPrimitiveType::UINT32:
-			return "->AsInt32()";
 		case HLAPrimitiveType::UINT64:
 			return "->AsInt64()";
 		default:
@@ -213,28 +211,22 @@ FString HLACodeGenerator::HLABasicTypeToSetter(const HLABasicType& BasicType) co
 	case HLASemantic::BOOL:
 		return "->SetFromBool";
 	case HLASemantic::CHAR:
-		return "->SetFromString";
 	case HLASemantic::WCHAR:
 		return "->SetFromString";
 	default:
 		switch (BasicType.PrimitiveType)
 		{
 		case HLAPrimitiveType::FLOAT:
-			return "->SetFromDouble";
 		case HLAPrimitiveType::DOUBLE:
 			return "->SetFromDouble";
 		case HLAPrimitiveType::INT8:
 		case HLAPrimitiveType::INT16:
 		case HLAPrimitiveType::INT32:
-			return "->SetFromInt64";
 		case HLAPrimitiveType::INT64:
 			return "->SetFromInt64";
 		case HLAPrimitiveType::UINT8:
-			return "->SetFromUInt64";
 		case HLAPrimitiveType::UINT16:
-			return "->SetFromUInt64";
 		case HLAPrimitiveType::UINT32:
-			return "->SetFromUInt64";
 		case HLAPrimitiveType::UINT64:
 			return "->SetFromUInt64";
 		default:
@@ -256,7 +248,7 @@ FString HLACodeGenerator::ResolveToCppDeclaration(const HLATypeRegistry& Registr
 		HLAEnumType enumType = static_cast<const HLAEnumType&>(BaseType);
 
 		//Enum representations over uint8 are not supported within Unreal Engine blueprints. Just represent as int32 in this case
-		return (enumType.Representation.BitSize > 8) ? TEXT("int32") : FString::Printf(TEXT("EHLA_%s"), *SanitizePascal(BaseType.Name));
+		return (enumType.Representation.BitSize > 8) ? TEXT("int64") : FString::Printf(TEXT("EHLA_%s"), *SanitizePascal(BaseType.Name));
 	}
 	case HLATypeKind::ARRAY:
 	{
@@ -414,7 +406,7 @@ FString HLACodeGenerator::ResolveStructFieldToOverloadAssignment(const HLATypeRe
 	{
 		HLAEnumType enumType = static_cast<const HLAEnumType&>(BaseType);
 
-		//Enum representations over uint8 are not supported within Unreal Engine blueprints. Just represent as int32 in this case
+		//Enum representations over uint8 are not supported within Unreal Engine blueprints. Just represent as int64 in this case
 		operatorOverload += FString::Printf(TEXT("        if (auto* mapValue = InValue->StructFields.Find(\"%s\"); mapValue && *mapValue)\n"), *VariableName);
 		operatorOverload += TEXT("        {\n");
 		operatorOverload += (enumType.Representation.BitSize > 8) ?
@@ -906,7 +898,7 @@ FString HLACodeGenerator::ResolveStructFieldToRtiTypeEncode(const HLATypeRegistr
 	{
 		const HLAEnumType& enumType = static_cast<const HLAEnumType&>(BaseType);
 
-		FString varDeclaration = FString::Printf(TEXT("static_cast<%s>(%s)"), *HLABasicTypeToCppType(enumType.Representation), *VariableName);
+		FString varDeclaration = FString::Printf(TEXT("static_cast<uint64>(%s)"), *VariableName);
 
 		AppendBasicRtiDeclaration(ResolveEncodingClassName(enumType), false, enumType.Representation.BigEndian, varDeclaration);
 		break;
@@ -1172,7 +1164,7 @@ void HLACodeGenerator::GenerateFOMCode(const HLATypeRegistry& Registry, const TA
 	{
 		if (const auto* structEntry = Registry.FixedTypes.Find(dataTypeName))
 		{
-			structBody += EmitStruct(Registry, *structEntry->Get());
+			structBody += EmitFixed(Registry, *structEntry->Get());
 		}
 		else if (const auto* variantEntry = Registry.VariantTypes.Find(dataTypeName))
 		{
@@ -1459,7 +1451,7 @@ FString HLACodeGenerator::EmitArray(const HLATypeRegistry& Registry, const HLAAr
 	return out;
 }
 
-FString HLACodeGenerator::EmitStruct(const HLATypeRegistry& Registry, const HLAFixedType& FixedType) const
+FString HLACodeGenerator::EmitFixed(const HLATypeRegistry& Registry, const HLAFixedType& FixedType) const
 {
 	FString out;
 	FString sanitizedName = SanitizePascal(FixedType.Name);
@@ -1625,7 +1617,7 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 		out += TEXT("    //Discriminant - check this before reading alternatives\n");
 		out += TEXT("    UPROPERTY(BlueprintReadWrite, Category=\"HLA\")\n");
 		out += (derefEnumType.Representation.BitSize > 8)
-			? FString::Printf(TEXT("    int32 %s{};\n\n"), *cppDiscriminantName)
+			? FString::Printf(TEXT("    int64 %s{};\n\n"), *cppDiscriminantName)
 			: FString::Printf(TEXT("    EHLA_%s %s{};\n\n"), *sanitizedEnumName, *cppDiscriminantName);
 
 		operatorOverload += (derefEnumType.Representation.BitSize > 8)
@@ -1639,7 +1631,6 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 
 		toHlaValue += FString::Printf(TEXT("        result->SetFromUInt64(static_cast<uint64>(%s));\n"), *cppDiscriminantName);
 
-		FString enumTypeCpp = HLABasicTypeToCppType(derefEnumType.Representation);
 		FString enumTypeEncoding = ResolveEncodingClassName(derefEnumType);
 
 		for (auto& Alt : Variant.Alternatives)
@@ -1705,7 +1696,7 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 					}
 
 					FString associatedDiscriminant = FString::Printf(TEXT("%s_Discriminant_Encoded"), *enumVariableName);
-					FString varDeclaration = FString::Printf(TEXT("static_cast<%s>(%s)"), *enumTypeCpp, *enumValue);
+					FString varDeclaration = FString::Printf(TEXT("static_cast<uint64>(%s)"), *enumValue);
 					formEncodedElement += FString::Printf(TEXT("        auto* %s = Out.Make<%s>(%s);\n"), *associatedDiscriminant, *enumTypeEncoding, *varDeclaration);
 					formEncodedElement += FString::Printf(TEXT("        encodedStruct->setVariant(*%s, *%s%s);\n"), *associatedDiscriminant, *encodedFieldName, *rootAppend);
 				}
@@ -1724,7 +1715,7 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 		}
 
 		FString encodedDiscriminant = FString::Printf(TEXT("%s_Discriminant_Encoded"), *sanitizedIdentifierName);
-		FString varDeclaration = FString::Printf(TEXT("static_cast<%s>(%s)"), *enumTypeCpp, *cppDiscriminantName);
+		FString varDeclaration = FString::Printf(TEXT("static_cast<uint64>(%s)"), *cppDiscriminantName);
 		formEncodedElement += FString::Printf(TEXT("        auto* %s = Out.Make<%s>(%s);\n"), *encodedDiscriminant, *enumTypeEncoding, *varDeclaration);
 		formEncodedElement += FString::Printf(TEXT("        encodedStruct->setDiscriminant(*%s);\n"), *encodedDiscriminant);
 		formEncodedElement += TEXT("        Out.Root = encodedStruct;\n");

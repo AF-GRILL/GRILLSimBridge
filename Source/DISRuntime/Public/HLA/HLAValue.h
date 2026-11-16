@@ -46,12 +46,12 @@ public:
 	int32 AsInt32() const { return static_cast<int32>(CoerceInt(Value)); };
 
 	/**
-	 * Returns the held value as an int32
+	 * Returns the held value as an int64
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Value")
-	int32 AsEnumValue() const
+	int64 AsEnumValue() const
 	{
-		return AsInt32();
+		return static_cast<int64>(CoerceUInt(Value));
 	}
 
 	/**

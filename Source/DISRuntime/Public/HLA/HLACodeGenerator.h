@@ -242,7 +242,7 @@ private:
 	 * @param FixedType The HLAFixedType to make an Unreal Engine supported struct from.
 	 * @return An FString containing the fixed struct code block.
 	 */
-	FString EmitStruct(const HLATypeRegistry& Registry, const HLAFixedType& FixedType) const;
+	FString EmitFixed(const HLATypeRegistry& Registry, const HLAFixedType& FixedType) const;
 	/**
 	 * Generates code for the given HLAVariantType so that it can be included as an Unreal Engine supported struct.
 	 * @param Registry A reference to the Registry containing all of the FOM types.

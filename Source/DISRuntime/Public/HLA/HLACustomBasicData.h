@@ -94,12 +94,12 @@ public:
 		if constexpr (BigEndian)
 		{
 			for (size_t i = 0; i < ByteCount; ++i)
-				Bits = (Bits << 8) | Buffer[Index + i];
+				Bits = (Bits << 8) | static_cast<uint64_t>(static_cast<uint8_t>(Buffer[Index + i]));
 		}
 		else
 		{
 			for (size_t i = 0; i < ByteCount; ++i)
-				Bits |= (static_cast<uint64_t>(Buffer[Index + i]) << (i * 8));
+				Bits |= static_cast<uint64_t>(static_cast<uint8_t>(Buffer[Index + i])) << (i * 8);
 		}
 
 		if constexpr (IsSigned)

@@ -126,7 +126,7 @@ void HLAFomManager::InitializeBasicDataTypes()
 	add("HLAoctet", HLAPrimitiveType::UINT8, HLASemantic::OCTET, 8, true,
 		[] { return std::make_unique<rti1516_2025::HLAoctet>(); },
 		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAoctet>(CoerceUInt(v)); },
-		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<uint64_t>(static_cast<unsigned char>(static_cast<const rti1516_2025::HLAoctet&>(e).get())); });
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<uint64_t>(static_cast<uint8_t>(static_cast<const rti1516_2025::HLAoctet&>(e).get())); });
 	add("HLAoctetPairBE", HLAPrimitiveType::UINT16, HLASemantic::OCTET, 16, true,
 		[] { return std::make_unique<rti1516_2025::HLAoctetPairBE>(); },
 		[](const HLADataElementValue& v)
@@ -140,7 +140,10 @@ void HLAFomManager::InitializeBasicDataTypes()
 		{
 			//OctetPair stores the bytes in wire order, so BE puts the high byte first
 			const auto& Pair = static_cast<const rti1516_2025::HLAoctetPairBE&>(e).get();
-			return static_cast<uint64_t>((static_cast<uint16_t>(Pair.first) << 8) | static_cast<uint16_t>(Pair.second));
+
+			const uint16_t Hi = static_cast<uint8_t>(Pair.first);
+			const uint16_t Lo = static_cast<uint8_t>(Pair.second);
+			return static_cast<uint64_t>((Hi << 8) | Lo);
 		});
 	add("HLAoctetPairLE", HLAPrimitiveType::UINT16, HLASemantic::OCTET, 16, false,
 		[] { return std::make_unique<rti1516_2025::HLAoctetPairLE>(); },
@@ -155,7 +158,10 @@ void HLAFomManager::InitializeBasicDataTypes()
 		{
 			//OctetPair stores the bytes in wire order, so LE puts the low byte first
 			const auto& Pair = static_cast<const rti1516_2025::HLAoctetPairLE&>(e).get();
-			return static_cast<uint64_t>((static_cast<uint16_t>(Pair.first)) | static_cast<uint16_t>(Pair.second) << 8);
+
+			const uint16_t Lo = static_cast<uint8_t>(Pair.first);
+			const uint16_t Hi = static_cast<uint8_t>(Pair.second);
+			return static_cast<uint64_t>((Hi << 8) | Lo);
 		});
 }
 
@@ -190,7 +196,7 @@ void HLAFomManager::InitializeSimpleDataTypes()
 	add("HLAbyte", "HLAoctet", HLASemantic::OCTET,
 		[] { return std::make_unique<rti1516_2025::HLAbyte>(); },
 		[](const HLADataElementValue& v) { return std::make_unique<rti1516_2025::HLAbyte>(CoerceUInt(v)); },
-		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<uint64_t>(static_cast<const rti1516_2025::HLAbyte&>(e).get()); });
+		[](const rti1516_2025::DataElement& e) -> HLADataElementValue { return static_cast<uint64_t>(static_cast<uint8_t>(static_cast<const rti1516_2025::HLAbyte&>(e).get())); });
 	add("HLAASCIIchar", "HLAoctet", HLASemantic::CHAR,
 		[] { return std::make_unique<rti1516_2025::HLAASCIIchar>(); },
 		[](const HLADataElementValue& v)

@@ -186,9 +186,9 @@ void UHLAFederateSubsystem::AddAndSubscribeToObjectClass(FHLAObjectSubscription 
 		return;
 	}
 
-	FString ObjectClassName = GetDefault<UHLAObjectData>(ObjectToSubscribeTo.ObjectClass)->FomClassName;
+	FString objectClassName = GetDefault<UHLAObjectData>(ObjectToSubscribeTo.ObjectClass)->FomClassName;
 
-	ObjectClassHandle objectHandle = RtiSubsystem->GetObjectClassHandle(ObjectClassName);
+	ObjectClassHandle objectHandle = RtiSubsystem->GetObjectClassHandle(objectClassName);
 	if (!objectHandle.isValid())
 	{
 		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle was not found. Actor mapping was not added."));
@@ -199,17 +199,17 @@ void UHLAFederateSubsystem::AddAndSubscribeToObjectClass(FHLAObjectSubscription 
 	if (SubscribedObjectHandleClassMap.Contains(objectHandle))
 	{
 		UE_LOG(LogFederateSubsystem, Warning, TEXT("Object %s is already subscribed to. The duplicate subscription entry for %s in the HLA Subscription Mappings file was ignored."),
-			*ObjectClassName, *ObjectToSubscribeTo.FriendlyName);
+			*objectClassName, *ObjectToSubscribeTo.FriendlyName);
 		return;
 	}
 
 	//Load object info from the registry
-	if (FomManager->GetRegistry().Objects.Contains(*ObjectClassName))
+	if (FomManager->GetRegistry().Objects.Contains(*objectClassName))
 	{
 		//Notify user if Actor SoftClassPtr was left null. May be on purpose if data only is desired
 		if (ObjectToSubscribeTo.HLAObject.IsNull())
 		{
-			UE_LOG(LogFederateSubsystem, Warning, TEXT("%s is subscribed without an Actor class, so discovered instances will be data-only and no Actor will spawn."), *ObjectClassName);
+			UE_LOG(LogFederateSubsystem, Warning, TEXT("%s is subscribed without an Actor class, so discovered instances will be data-only and no Actor will spawn."), *objectClassName);
 		}
 
 		//Get all attribute handles that need subscribed to, keeping any pre-existing attributes
@@ -219,33 +219,52 @@ void UHLAFederateSubsystem::AddAndSubscribeToObjectClass(FHLAObjectSubscription 
 			AttributeHandle newAttributeHandle = RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
 			if (!newAttributeHandle.isValid())
 			{
-				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to get a valid handle for attribute %s of object %s from the RTI. Attribute not subscribed to."), *attributeName, *ObjectClassName);
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to get a valid handle for attribute %s of object %s from the RTI. Attribute not subscribed to."), *attributeName, *objectClassName);
 				continue;
 			}
 
 			attributeHandlesSet.insert(newAttributeHandle);
 
 			//Look up attribute in registry and store in map for future decoding 
-			if (const HLAObjectAttribute* attributeRegistryEntry = FomManager->GetRegistry().FindObjectAttribute(ObjectClassName, attributeName))
+			if (const HLAObjectAttribute* attributeRegistryEntry = FomManager->GetRegistry().FindObjectAttribute(objectClassName, attributeName))
 			{
 				TPair<ObjectClassHandle, AttributeHandle> attributePair(objectHandle, newAttributeHandle);
 				SubscribedAttributeHandleMap.Add(attributePair, *attributeRegistryEntry);
 			}
 			else
 			{
-				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find %s as an attribute of the object %s in the registry. Attribute not subscribed to."), *attributeName, *ObjectClassName);
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find %s as an attribute of the object %s in the registry. Attribute not subscribed to."), *attributeName, *objectClassName);
+			}
+		}
+
+		//Get all interaction handles for directed interactions that need subscribed to
+		InteractionClassHandleSet interactionClasses;
+		for (const auto& directedInteraction : ObjectToSubscribeTo.DirectedInteractionsToSubscribeTo)
+		{
+			if (directedInteraction)
+			{
+				FString interactionFomName = GetDefault<UHLAInteractionData>(directedInteraction)->FomClassName;
+				InteractionClassHandle interactionHandle = RtiSubsystem->GetInteractionClassHandle(interactionFomName);
+				if (!interactionHandle.isValid())
+				{
+					UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to get a valid handle for interaction %s. Directed interaction not subscribed to for object %s."), *interactionFomName, *objectClassName);
+					continue;
+				}
+
+				interactionClasses.insert(interactionHandle);
 			}
 		}
 
 		SubscribedObjectHandleClassMap.Add(objectHandle, ObjectToSubscribeTo.HLAObject);
 		SubscribedObjectAttributeHandleSetMap.Add(objectHandle, attributeHandlesSet);
 
-		//Subscribe to object attributes
+		//Subscribe to object attributes and directed interactions
 		RtiSubsystem->SubscribeObjectClassAttributes(objectHandle, attributeHandlesSet);
+		RtiSubsystem->SubscribeObjectClassDirectedInteractions(objectHandle, interactionClasses);
 	}
 	else
 	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find object %s in the registry. The object and its attributes were not subscribed to."), *ObjectClassName);
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find object %s in the registry. The object and its attributes were not subscribed to."), *objectClassName);
 	}
 }
 
@@ -263,43 +282,43 @@ void UHLAFederateSubsystem::AddAndSubscribeToInteractionClass(FHLAInteractionSub
 		return;
 	}
 
-	FString InteractionClassName = GetDefault<UHLAInteractionData>(InteractionToSubscribeTo.InteractionClass)->FomClassName;
+	FString interactionClassName = GetDefault<UHLAInteractionData>(InteractionToSubscribeTo.InteractionClass)->FomClassName;
 
-	InteractionClassHandle interactionHandle = RtiSubsystem->GetInteractionClassHandle(InteractionClassName);
+	InteractionClassHandle interactionHandle = RtiSubsystem->GetInteractionClassHandle(interactionClassName);
 	if (!interactionHandle.isValid())
 	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction Handle was not found in RTI for interaction %s. Interaction parameter mappings were not added."), *InteractionClassName);
+		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Interaction Handle was not found in RTI for interaction %s. Interaction parameter mappings were not added."), *interactionClassName);
 		return;
 	}
 
 	if (SubscribedInteractionHandleSet.Contains(interactionHandle))
 	{
 		UE_LOG(LogFederateSubsystem, Warning, TEXT("Interaction %s is already subscribed to. The duplicate subscription entry for %s in the HLA Subscription Mappings file was ignored."),
-			*InteractionClassName, *InteractionToSubscribeTo.FriendlyName);
+			*interactionClassName, *InteractionToSubscribeTo.FriendlyName);
 		return;
 	}
 
 	//Load interaction info from the registry
-	if (FomManager->GetRegistry().Interactions.Contains(*InteractionClassName))
+	if (FomManager->GetRegistry().Interactions.Contains(*interactionClassName))
 	{
 		for (const FString& parameterName : InteractionToSubscribeTo.ParametersToHandle)
 		{
 			ParameterHandle newParameterHandle = RtiSubsystem->GetParameterHandle(interactionHandle, parameterName);
 			if (!newParameterHandle.isValid())
 			{
-				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find a valid handle for parameter %s of interaction %s in the RTI. Mapping not added."), *parameterName, *InteractionClassName);
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find a valid handle for parameter %s of interaction %s in the RTI. Mapping not added."), *parameterName, *interactionClassName);
 				continue;
 			}
 
 			//Look up interaction parameter in registry and store in map for future decoding 
-			if (const HLAInteractionParameter* parameterRegistryEntry = FomManager->GetRegistry().FindInteractionParameter(InteractionClassName, parameterName))
+			if (const HLAInteractionParameter* parameterRegistryEntry = FomManager->GetRegistry().FindInteractionParameter(interactionClassName, parameterName))
 			{
 				TPair<InteractionClassHandle, ParameterHandle> parameterPair(interactionHandle, newParameterHandle);
 				ParameterHandleMap.Add(parameterPair, *parameterRegistryEntry);
 			}
 			else
 			{
-				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find %s as a parameter of the interaction %s in the registry. Mapping not added."), *parameterName, *InteractionClassName);
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find %s as a parameter of the interaction %s in the registry. Mapping not added."), *parameterName, *interactionClassName);
 			}
 		}
 
@@ -310,7 +329,7 @@ void UHLAFederateSubsystem::AddAndSubscribeToInteractionClass(FHLAInteractionSub
 	}
 	else
 	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find interaction %s in the registry. The interaction was not subscribed to."), *InteractionClassName);
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find interaction %s in the registry. The interaction was not subscribed to."), *interactionClassName);
 	}
 }
 
@@ -474,7 +493,8 @@ void UHLAFederateSubsystem::SpawnNewHLAObject(UHLAObjectData* ObjectClassData)
 	}
 }
 
-UHLAObjectData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLAObjectData> ObjectClass, const TArray<FString>& AttributesToPublish)
+UHLAObjectData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLAObjectData> ObjectClass, const TArray<FString>& AttributesToPublish,
+	const TArray<TSubclassOf<UHLAInteractionData>> DirectedInteractionsToSubscribeTo)
 {
 	if (!FomManager)
 	{
@@ -488,9 +508,9 @@ UHLAObjectData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLAObjec
 		return nullptr;
 	}
 
-	FString ObjectClassName = GetDefault<UHLAObjectData>(ObjectClass)->FomClassName;
+	FString objectClassName = GetDefault<UHLAObjectData>(ObjectClass)->FomClassName;
 
-	ObjectClassHandle objectHandle = RtiSubsystem->GetObjectClassHandle(ObjectClassName);
+	ObjectClassHandle objectHandle = RtiSubsystem->GetObjectClassHandle(objectClassName);
 	if (!objectHandle.isValid())
 	{
 		UE_LOG(LogFederateSubsystem, Error, TEXT("HLA Object Class Handle was not found."));
@@ -499,7 +519,7 @@ UHLAObjectData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLAObjec
 
 	if (!ObjectHandleUClassMap.Contains(objectHandle))
 	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("No generated data class exists for %s, so it cannot be registered as an owned object."), *ObjectClassName);
+		UE_LOG(LogFederateSubsystem, Error, TEXT("No generated data class exists for %s, so it cannot be registered as an owned object."), *objectClassName);
 		return nullptr;
 	}
 
@@ -516,7 +536,7 @@ UHLAObjectData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLAObjec
 			continue;
 		}
 
-		if (const auto* attributeData = FomManager->GetRegistry().FindObjectAttribute(ObjectClassName, attributeName))
+		if (const auto* attributeData = FomManager->GetRegistry().FindObjectAttribute(objectClassName, attributeName))
 		{
 			attributeNameToDataMapLocal.Add(attributeName, *attributeData);
 		}
@@ -531,6 +551,28 @@ UHLAObjectData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLAObjec
 	}
 
 	RtiSubsystem->PublishObjectClassAttributes(objectHandle, attributeHandlesSet);
+
+	InteractionClassHandleSet interactionClasses;
+	for (const auto& directedInteraction : DirectedInteractionsToSubscribeTo)
+	{
+		if (directedInteraction)
+		{
+			FString interactionFomName = GetDefault<UHLAInteractionData>(directedInteraction)->FomClassName;
+			InteractionClassHandle interactionHandle = RtiSubsystem->GetInteractionClassHandle(interactionFomName);
+			if (!interactionHandle.isValid())
+			{
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to get a valid handle for interaction %s. Directed interaction not subscribed to for object %s."), *interactionFomName, *objectClassName);
+				continue;
+			}
+
+			interactionClasses.insert(interactionHandle);
+		}
+	}
+
+	if (interactionClasses.size() > 0)
+	{
+		RtiSubsystem->SubscribeObjectClassDirectedInteractions(objectHandle, interactionClasses);
+	}
 
 	ObjectInstanceHandle hlaObjectInstanceHandle = RtiSubsystem->RegisterObjectInstance(objectHandle);
 	if (hlaObjectInstanceHandle.isValid())
@@ -548,7 +590,7 @@ UHLAObjectData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLAObjec
 	}
 	else
 	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to register an object instance for %s."), *ObjectClassName);
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to register an object instance for %s."), *objectClassName);
 		return nullptr;
 	}
 }

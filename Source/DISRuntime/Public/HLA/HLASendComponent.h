@@ -53,6 +53,9 @@ public:
 	/** The FOM attributes for this HLA Object that are to be publish. Example attribute types: Health, Marking, Spatial */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings")
 	TArray<FString> AttributesToPublish;
+	/** The generated HLA Interaction classes that this object is to receive directed interactions from. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings")
+	TArray<TSubclassOf<UHLAInteractionData>> DirectedInteractionsToSubscribeTo;
 
 protected:
 	virtual void BeginPlay() override;

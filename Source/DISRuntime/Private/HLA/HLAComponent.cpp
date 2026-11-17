@@ -6,7 +6,6 @@
 //Project headers
 #include "HLA/HLAObjectData.h"
 #include "HLA/HLAInteractionData.h"
-#include "HLA/HLAFederateSubsystem.h"
 
 //Unreal Engine headers
 #include "Engine/World.h"
@@ -22,6 +21,7 @@ UHLAComponent::UHLAComponent()
 	PrimaryComponentTick.bCanEverTick = true;
 }
 
+//TODO: This seemingly isn't being called at all...
 void UHLAComponent::HandleDirectedInteraction(UHLAInteractionData* DirectedInteraction)
 {
 	OnReceivedDirectedInteraction.Broadcast(DirectedInteraction);

@@ -4,12 +4,13 @@
 #include "HLA/HLAReceiveComponent.h"
 
 //Project headers
-#include "HLA/HLAObjectData.h"
 #include "HLA/HLAFederateSubsystem.h"
+#include "HLA/HLAObjectData.h"
 
 //Unreal Engine headers
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "UObject/Class.h"
 
 DEFINE_LOG_CATEGORY(LogHLAReceiveComponent);
 

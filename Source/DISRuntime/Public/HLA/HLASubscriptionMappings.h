@@ -21,14 +21,18 @@ struct FHLAObjectSubscription
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|HLA|Structs")
 	FString FriendlyName;
 
-	UPROPERTY(EditAnywhere, meta = (MustImplement = "/Script/DISRuntime.HLAInterface"), Category = "GRILL DIS|HLA|Structs")
+	UPROPERTY(EditAnywhere, meta = (Tooltip = "The Unreal Engine actor that will represent this FOM object. Leave empty for no actor representation.", MustImplement = "/Script/DISRuntime.HLAInterface"),
+		Category = "GRILL DIS|HLA|Structs")
 	TSoftClassPtr<AActor> HLAObject;
 
-	UPROPERTY(EditAnywhere, Category = "GRILL DIS|HLA|Structs")
+	UPROPERTY(EditAnywhere, Category = "GRILL DIS|HLA|Structs", meta = (Tooltip = "The FOM object to subscribe to."))
 	TSubclassOf<UHLAObjectData> ObjectClass;
 
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|HLA|Structs", meta = (Tooltip = "The FOM attributes of the given class name for this HLA Object to subscribe to. Example attribute types: Health, Marking, Spatial"))
 	TArray<FString> AttributesToSubscribeTo;
+
+	UPROPERTY(EditAnywhere, Category = "GRILL DIS|HLA|Structs", meta = (Tooltip = "The directed FOM interactions this HLA Object should to subscribe to."))
+	TArray<TSubclassOf<UHLAInteractionData>> DirectedInteractionsToSubscribeTo;
 };
 
 USTRUCT()
@@ -39,7 +43,7 @@ struct FHLAInteractionSubscription
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|HLA|Structs")
 	FString FriendlyName;
 
-	UPROPERTY(EditAnywhere, Category = "GRILL DIS|HLA|Structs")
+	UPROPERTY(EditAnywhere, Category = "GRILL DIS|HLA|Structs", meta = (Tooltip = "The FOM interaction to subscribe to."))
 	TSubclassOf<UHLAInteractionData> InteractionClass;
 
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|HLA|Structs", meta = (Tooltip = "The FOM parameters of the given interaction name to handle. Example parameter types: EventIdentifier, ExplosiveForce"))

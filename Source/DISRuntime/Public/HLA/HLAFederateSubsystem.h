@@ -183,10 +183,11 @@ public:
 	 * Primary purpose is to create an object owned by this sim. Just creates the class, does not send it.
 	 * @param ObjectClass The UHLAObjectData class to create.
 	 * @param AttributesToPublish The attributes of the obect class that will be published for it.
+	 * @param DirectedInteractionsToSubscribeTo The interactions that will be directed to the obect class that should be subscribed to.
 	 * @return The created UHLAObjectData class.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Subsystem", meta = (DeterminesOutputType = "ObjectClass"))
-	UHLAObjectData* RegisterOwnedObject(TSubclassOf<UHLAObjectData> ObjectClass, const TArray<FString>& AttributesToPublish);
+	UHLAObjectData* RegisterOwnedObject(TSubclassOf<UHLAObjectData> ObjectClass, const TArray<FString>& AttributesToPublish, const TArray<TSubclassOf<UHLAInteractionData>> DirectedInteractionsToSubscribeTo);
 	/**
 	 * Informs the RTI that the given UHLAObjectData is to be deleted. Also removed the class from all tracking maps.
 	 * @param ObjectToRelease The UHLAObjectData class data to remove.

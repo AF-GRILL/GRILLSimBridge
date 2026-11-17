@@ -4,10 +4,8 @@
 
 //Project headers
 #include "HLAComponent.h"
-#include "HLAEnumsAndStructs.h"
 
 //Unreal Engine headers
-#include "Components/ActorComponent.h"
 #include "CoreMinimal.h"
 
 //Generated header

@@ -1376,7 +1376,7 @@ FString HLACodeGenerator::EmitArray(const HLATypeRegistry& Registry, const HLAAr
 		out += TEXT("USTRUCT(BlueprintType)\n");
 		out += FString::Printf(TEXT("struct %s\n{\n"), *cppArrayName);
 		out += TEXT("    GENERATED_BODY()\n\n");
-		out += TEXT("    UPROPERTY(BlueprintReadWrite, Category=\"HLA\")\n");
+		out += TEXT("    UPROPERTY(BlueprintReadWrite, Category=\"GRILL DIS|HLA|Structs\")\n");
 
 		//If the Array Type's data type is an array, fixed record, or variant record, then it is represented by another generated struct
 		FString variableType;
@@ -1498,7 +1498,7 @@ FString HLACodeGenerator::EmitFixed(const HLATypeRegistry& Registry, const HLAFi
 			FString structFieldCpp = ResolveToCppDeclaration(Registry, structFieldBaseType);
 			FString structFieldId = SanitizeIdentifier(structFieldEntry.Name);
 
-			out += TEXT("    UPROPERTY(BlueprintReadWrite, Category=\"HLA\")\n");
+			out += TEXT("    UPROPERTY(BlueprintReadWrite, Category=\"GRILL DIS|HLA|Structs\")\n");
 			out += FString::Printf(TEXT("    %s %s{};\n\n"),
 				*structFieldCpp,
 				*structFieldId);
@@ -1615,7 +1615,7 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 
 		//Discriminant - always typed
 		out += TEXT("    //Discriminant - check this before reading alternatives\n");
-		out += TEXT("    UPROPERTY(BlueprintReadWrite, Category=\"HLA\")\n");
+		out += TEXT("    UPROPERTY(BlueprintReadWrite, Category=\"GRILL DIS|HLA|Structs\")\n");
 		out += (derefEnumType.Representation.BitSize > 8)
 			? FString::Printf(TEXT("    int64 %s{};\n\n"), *cppDiscriminantName)
 			: FString::Printf(TEXT("    EHLA_%s %s{};\n\n"), *sanitizedEnumName, *cppDiscriminantName);
@@ -1703,7 +1703,7 @@ FString HLACodeGenerator::EmitVariant(const HLATypeRegistry& Registry, const HLA
 
 				formEncodedElement += fieldToAppendToFormEncodedElement;
 
-				out += TEXT("    UPROPERTY(BlueprintReadWrite, Category=\"HLA\")\n");
+				out += TEXT("    UPROPERTY(BlueprintReadWrite, Category=\"GRILL DIS|HLA|Structs\")\n");
 				out += FString::Printf(TEXT("    %s %s{};\n\n"), *altCpp, *altId);
 
 				operatorOverload += ResolveStructFieldToOverloadAssignment(Registry, alternativeBaseType, altCpp, altId);
@@ -1804,7 +1804,7 @@ FString HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FStri
 			FString cppType = ResolveToCppDeclaration(Registry, baseType);
 			FString entryVariableName = *SanitizeIdentifier(FString(entry.Key));
 
-			OutHeader += FString::Printf(TEXT("    UPROPERTY(BlueprintReadWrite, Category=\"HLA\", meta = (HLADataType = \"%s\"))\n"), *entry.Value.DataType);
+			OutHeader += FString::Printf(TEXT("    UPROPERTY(BlueprintReadWrite, Category=\"GRILL DIS|HLA|Object Data\", meta = (HLADataType = \"%s\"))\n"), *entry.Value.DataType);
 			OutHeader += FString::Printf(TEXT("    %s %s{};\n"), *cppType, *entryVariableName);
 
 			if (IsInteraction)
@@ -1814,7 +1814,7 @@ FString HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FStri
 			}
 			else
 			{
-				OutHeader += FString::Printf(TEXT("    UPROPERTY(BlueprintAssignable) FHLAAttributeChanged On%sChanged;\n\n"), *entryVariableName);
+				OutHeader += FString::Printf(TEXT("    UPROPERTY(BlueprintAssignable, Category = \"GRILL DIS|HLA|Object Data|Event\") FHLAAttributeChanged On%sChanged;\n\n"), *entryVariableName);
 			}
 		}
 		catch (const std::runtime_error&)

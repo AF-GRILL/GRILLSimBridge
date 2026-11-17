@@ -21,7 +21,6 @@ UHLAComponent::UHLAComponent()
 	PrimaryComponentTick.bCanEverTick = true;
 }
 
-//TODO: This seemingly isn't being called at all...
 void UHLAComponent::HandleDirectedInteraction(UHLAInteractionData* DirectedInteraction)
 {
 	OnReceivedDirectedInteraction.Broadcast(DirectedInteraction);

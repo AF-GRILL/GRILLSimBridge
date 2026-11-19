@@ -593,8 +593,6 @@ _**Additional info for all of these topics can be found in their respective sect
     - Interaction Class
       - The interaction class that represents this HLA interaction.
       - _**NOTE**_: These classes get generated from the interactions listed in the FOM provided in the GRILL DIS Settings Project Settings.
-    - Parameters to Handle
-      - The parameters of the given interaction that should be handled. The name of the parameters should be listed as it appears in the FOM (Ex: EventIdentifier, ExplosiveForce, etc.)
 
 ![HLAHandleMappingsSettings](Resources/ReadMeImages/HLA/HLAHandleMappingsSettings.png)
 

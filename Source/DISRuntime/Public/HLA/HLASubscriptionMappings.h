@@ -45,9 +45,6 @@ struct FHLAInteractionSubscription
 
 	UPROPERTY(EditAnywhere, Category = "GRILL DIS|HLA|Structs", meta = (Tooltip = "The FOM interaction to subscribe to."))
 	TSubclassOf<UHLAInteractionData> InteractionClass;
-
-	UPROPERTY(EditAnywhere, Category = "GRILL DIS|HLA|Structs", meta = (Tooltip = "The FOM parameters of the given interaction name to handle. Example parameter types: EventIdentifier, ExplosiveForce"))
-	TArray<FString> ParametersToHandle;
 };
 
 /**

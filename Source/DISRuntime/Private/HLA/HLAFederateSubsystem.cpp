@@ -298,27 +298,19 @@ void UHLAFederateSubsystem::AddAndSubscribeToInteractionClass(FHLAInteractionSub
 	}
 
 	//Load interaction info from the registry
-	if (FomManager->GetRegistry().Interactions.Contains(*interactionClassName))
+	if (const TSharedPtr<HLAInteraction>* interactionData = FomManager->GetRegistry().Interactions.Find(*interactionClassName); interactionData && interactionData->IsValid())
 	{
-		for (const FString& parameterName : InteractionToSubscribeTo.ParametersToHandle)
+		for (const auto& parameter : interactionData->Get()->DeclaredParameters)
 		{
-			ParameterHandle newParameterHandle = RtiSubsystem->GetParameterHandle(interactionHandle, parameterName);
+			ParameterHandle newParameterHandle = RtiSubsystem->GetParameterHandle(interactionHandle, parameter.Key);
 			if (!newParameterHandle.isValid())
 			{
-				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find a valid handle for parameter %s of interaction %s in the RTI. Mapping not added."), *parameterName, *interactionClassName);
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find a valid handle for parameter %s of interaction %s in the RTI. Mapping not added."), *parameter.Key, *interactionClassName);
 				continue;
 			}
 
-			//Look up interaction parameter in registry and store in map for future decoding 
-			if (const HLAInteractionParameter* parameterRegistryEntry = FomManager->GetRegistry().FindInteractionParameter(interactionClassName, parameterName))
-			{
-				TPair<InteractionClassHandle, ParameterHandle> parameterPair(interactionHandle, newParameterHandle);
-				ParameterHandleMap.Add(parameterPair, *parameterRegistryEntry);
-			}
-			else
-			{
-				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find %s as a parameter of the interaction %s in the registry. Mapping not added."), *parameterName, *interactionClassName);
-			}
+			TPair<InteractionClassHandle, ParameterHandle> parameterPair(interactionHandle, newParameterHandle);
+			ParameterHandleMap.Add(parameterPair, parameter.Value);
 		}
 
 		SubscribedInteractionHandleSet.Add(interactionHandle);

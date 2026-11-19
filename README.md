@@ -147,24 +147,24 @@ _**Additional info for all of these topics can be found in their respective sect
 - The UDP Subsystem is what is used to control UDP socket connections.
 - It can be accessed via blueprints through getting the 'UDPSubsystem'.
 - Notable functions:
+  - Any Connected Sockets
   - Open Receive Socket
-  - Close Receive Socket
-  - Open Send Socket
-  - Close Send Socket
-  - Close All Send Sockets
   - Close All Receive Sockets
+  - Close All Send Sockets
+  - Close Receive Socket
+  - Close Send Socket
   - Get Connected Receive Socket IDs
   - Get Connected Send Socket IDs
-  - Any Connected Sockets
+  - Open Send Socket
 
 ![UDPFunctions](Resources/ReadMeImages/UDPFunctions.png)
 
 - Contains event bindings for:
-  - On Receive Socket Opened
-  - On Receive Socket Closed
-  - On Send Socket Opened
-  - On Send Socket Closed
   - On Received Bytes
+  - On Receive Socket Closed
+  - On Receive Socket Opened
+  - On Send Socket Closed
+  - On Send Socket Opened
 
 ![UDPEvents](Resources/ReadMeImages/UDPEvents.png)
 
@@ -186,10 +186,10 @@ _**Additional info for all of these topics can be found in their respective sect
 - The DIS Entity Manager Subsystem is what is used to keep track of DIS entities in the sim and to delegate received PDUs to the associated entity.
 - It can be accessed via blueprints through getting the 'DISEntityManager'
 - Notable functions:
-  - Events for handling every PDU type currently implemented.
   - Add DIS Entity to Map
-  - Remove DIS Entity from Map
+  - Events for handling every PDU type currently implemented.
   - Event for managing dead reckoning on all entities in the level.
+  - Remove DIS Entity from Map
 
 ![DISManagerFunctions](Resources/ReadMeImages/DIS/DISManagerFunctions.png)
 
@@ -202,13 +202,14 @@ _**Additional info for all of these topics can be found in their respective sect
 - The HLA Federate Subsystem is responsible for tying HLA Federate Ambassador callbacks into Unreal Engine.
 - It can be accessed via blueprints through getting the 'HLAFederateSubsystem'
 - Notable functions:
-  - Register Owned Object
+  - Bind to Interaction
   - Create Interaction
+  - Register Owned Object
+  - Unbind from Interaction
 
 ![FederateSubsystemFunctions](Resources/ReadMeImages/HLA/FederateSubsystemFunctions.png)
 
 - Contains event bindings for:
-  - Receiving interactions
   - Discovering objects
   - Federate subsystem ready
 
@@ -220,21 +221,27 @@ _**Additional info for all of these topics can be found in their respective sect
 - It can be accessed via blueprints through getting the 'HLARTISubsystem'
 - Notable functions:
   - Connect RTI
+    - **NOTE:** No RTI Subsystem reference is needed to access this function in blueprints. It's available as an independent function to allow for the async call.
   - Connect RTI and Join Federation Execution
-  - Disconnect RTI
-  - Create Federation Execution
+    - **NOTE:** No RTI Subsystem reference is needed to access this function in blueprints. It's available as an independent function to allow for the async call.
   - Create And Join Federation Execution
-  - Create Federation Execution With MIM
   - Create And Join Federation Execution With MIM
+  - Create Federation Execution
+  - Create Federation Execution With MIM
   - Destroy Federation Execution
+  - Disconnect RTI
+  - Get Federation Joined
+  - Get RTI Connected
   - Join Federation Execution
   - Resign Federation Execution
+
+![ConnectRTIFunctions](Resources/ReadMeImages/HLA/ConnectRTIFunctions.png)
 
 ![RTISubsystemFunctions](Resources/ReadMeImages/HLA/RTISubsystemFunctions.png)
 
 - Contains event bindings for:
-  - RTI Connection Updated
   - Federation Execution Updated
+  - RTI Connection Updated
 
 ![RTISubsystemEvents](Resources/ReadMeImages/HLA/RTISubsystemEvents.png)
 
@@ -301,19 +308,19 @@ _**Additional info for all of these topics can be found in their respective sect
   - Listing of Entity IDs and their active DIS Entities in the world. This is a living list that is added to/removed from as new packets are received.
   - The DIS exercise, site, and application IDs.
 - Notable functions:
-  - Get Exercise ID
   - Get Application ID
+  - Get Exercise ID
   - Get Site ID
-  - Set Exercise ID
   - Set Application ID
+  - Set Exercise ID
   - Set Site ID
 
 ![DistributedGameManagerFunctions](Resources/ReadMeImages/DistributedGameManagerFunctions.png)
 
 - Contains event bindings for:
+  - Application ID Updated
   - Exercise ID Updated
   - Site ID Updated
-  - Application ID Updated
 
 ![DistributedGameManagerEvents](Resources/ReadMeImages/DistributedGameManagerEvents.png)
 
@@ -392,11 +399,13 @@ _**Additional info for all of these topics can be found in their respective sect
 ![HLAReceiveComponent](Resources/ReadMeImages/HLA/HLAReceiveComponent.png)
 
 - The HLA Receive Component is responsible for handling all receive HLA functionality and HLA attribute updates for its associated HLA object.
-- Contains event bindings for:
-  - Receiving attribute updates
-  - Receiving directed interactions
+- Notable functions:
+  - Bind to Directed Interaction
+  - Get HLA Object Data
+  - Get Object Instance Name
+  - Unbind from Directed Interaction
 
-![HLAReceiveComponentEvents](Resources/ReadMeImages/HLA/HLAReceiveComponentEvents.png)
+![HLAReceiveComponentEvents](Resources/ReadMeImages/HLA/HLAReceiveComponentFunctions.png)
 
 # DIS Send Actor Component
 
@@ -405,23 +414,23 @@ _**Additional info for all of these topics can be found in their respective sect
 - The DIS Send Component handles basic sending DIS functionality for its associated DIS Entity.
 - Contains various DIS related variables.
 - Notable functions:
+  - CalculateAngularVelocity
+    - Calculates the angular velocity for the entity that the component is attached to. Angular velocity is in terms of radians per second.
+  - CalculateBodyLinearVelocityAndAcceleration
+    - Calculates the Linear Velocity and Linear Acceleration of the entity that this component is attached to. Calculates them in terms of entity body coordinates.
+  - CalculateECEFLinearVelocityAndAcceleration
+    - Calculates the Linear Velocity and Linear Acceleration of the entity that this component is attached to. Calculates them in terms of ECEF world coordinates.
   - Form Entity State PDU
     - Uses all known information to form an ESPDU for the associated DIS Entity.
-  - Send Entity State PDU
-    - Default implemented behavior tries to send out an Entity State or Entity State Update PDU based on Entity State PDU Sending Mode variable.
-    - Called on tick as thresholds need consistently checked.
+  - Set Dead Reckoning Algorithm
+    - Used to update the dead reckoning algorithm during runtime.
   - Set Entity Appearance
     - Used to update the entity appearance during runtime.
   - Set Entity Capabilities
     - Used to update the entity capabilities during runtime.
-  - Set Dead Reckoning Algorithm
-    - Used to update the dead reckoning algorithm during runtime.
-  - CalculateECEFLinearVelocityAndAcceleration
-    - Calculates the Linear Velocity and Linear Acceleration of the entity that this component is attached to. Calculates them in terms of ECEF world coordinates.
-  - CalculateBodyLinearVelocityAndAcceleration
-    - Calculates the Linear Velocity and Linear Acceleration of the entity that this component is attached to. Calculates them in terms of entity body coordinates.
-  - CalculateAngularVelocity
-    - Calculates the angular velocity for the entity that the component is attached to. Angular velocity is in terms of radians per second.
+  - Send Entity State PDU
+    - Default implemented behavior tries to send out an Entity State or Entity State Update PDU based on Entity State PDU Sending Mode variable.
+    - Called on tick as thresholds need consistently checked.
 
 ![DISSendComponentFunctions](Resources/ReadMeImages/DIS/DISSendComponentFunctions.png)
 
@@ -480,6 +489,10 @@ _**Additional info for all of these topics can be found in their respective sect
 - The HLA Send Component handles basic sending HLA functionality for its associated HLA object.
 - Contains various HLA related variables.
 - Notable functions:
+  - Bind to Directed Interaction
+  - Get HLA Object Data
+  - Get Object Instance Name
+  - Unbind from Directed Interaction
   - Update Attribute Values
     - Sends new attribute values to the connected RTI.
 
@@ -491,10 +504,12 @@ _**Additional info for all of these topics can be found in their respective sect
 ![HLASendComponentEvents](Resources/ReadMeImages/HLA/HLASendComponentEvents.png)
 
 - Has variables for:
-  - Object Class
-    - The HLA object class that will be represented by this Unreal Engine actor.
   - Attributes to publish
     - The list of attributes that can be published by this component.
+  - Directed Interactions to Subscribe to
+    - The list of interactions that can be directed toward this Unreal Engine actor that should be subscribed to.
+  - Object Class
+    - The HLA object class that will be represented by this Unreal Engine actor.
 
 ![HLASendComponentSettings](Resources/ReadMeImages/HLA/HLASendComponentSettings.png)
 
@@ -570,6 +585,8 @@ _**Additional info for all of these topics can be found in their respective sect
       - _**NOTE**_: These classes get generated from the objects listed in the FOM provided in the GRILL DIS Settings Project Settings.
     - Attributes to Subscribe to
       - The attributes of the given object that should be handled. The name of the attribute should be listed as it appears in the FOM (Ex: Health, Spatial, etc.)
+    - Directed Interactions to Subscribe to
+      - The interactions that can be directed toward the given object that should be subscribed to.
   - HLA Interaction Handle Mappings
     - Friendly Name
       - Friendly name of this mapping for easy user lookup
@@ -591,6 +608,7 @@ _**Additional info for all of these topics can be found in their respective sect
 # HLA Blueprint Function Library
 
 - Contains functions for converting between the generic HLAValue UObject and various Unreal Engine data types.
+- Contains functions for converting between FStrings and byte arrays representations of the FStrings.
 
 ![HLABPFLFunctions](Resources/ReadMeImages/HLA/HLABPFLFunctions.png)
 
@@ -606,3 +624,39 @@ _**Additional info for all of these topics can be found in their respective sect
 - Contains functions for performing Dead Reckoning
 
 ![DeadReckoningBPFL](Resources/ReadMeImages/DIS/DeadReckoningBPFL.png)
+
+# HLA Data Classes
+
+- Received objects and interactions are represented by HLA data classes.
+  - Objects are represented by HLA Object Data classes.
+  - Interactions are represented by HLA Interaction Data classes.
+
+> **HLA Object Data Class**
+
+- A class is generated for each type of object detailed in the FOM given in the [**GRILL DIS for Unreal Project Settings**](#grill-dis-project-settings).
+
+- The base class contains functions for:
+  - Update Object Attributes
+
+![HLAObjectDataFunctions](Resources/ReadMeImages/HLA/HLAObjectDataFunctions.png)
+
+- Each generated class:
+  - Contains its associated attributes.
+  - Is given the approriate parent class as detailed in the FOM so attributes are inherited.
+  - Contains dispatchers for each attribute to make handling attribute updates easier.
+
+![HLAObjectDataEvents](Resources/ReadMeImages/HLA/HLAObjectDataEvents.png)
+
+> **HLA Interaction Data Class**
+
+- A class is generated for each type of interaction detailed in the FOM given in the [**GRILL DIS for Unreal Project Settings**](#grill-dis-project-settings).
+
+- The base class contains functions for:
+  - Send Directed Interaction
+  - Send Interaction
+
+![HLAInteractionDataFunctions](Resources/ReadMeImages/HLA/HLAInteractionDataFunctions.png)
+
+- Each generated class:
+  - Contains its associated parameters.
+  - Is given the approriate parent class as detailed in the FOM so parameters are inherited.

@@ -3,9 +3,10 @@
 #pragma once
 
 //Project headers
+#include "HLAInteractionData.h"
 #include "HLAMapHandleHashing.h"
 #include "HLATypeRegistryDefs.h"
-#include "HLA/HLASubscriptionMappings.h"
+#include "HLASubscriptionMappings.h"
 
 //Unreal Engine headers
 #include "Containers/Queue.h"
@@ -24,11 +25,9 @@ class HLAFomManager;
 class HLATypeDecoder;
 class UHLAValue;
 class UHLAObjectData;
-class UHLAInteractionData;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogFederateSubsystem, Log, All);
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReceivedInteraction, UHLAInteractionData*, InteractionReceived);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FObjectDiscovered, UHLAObjectData*, DiscoveredObject);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHLAFederateReadyChanged, bool, FederateReady);
 
@@ -100,12 +99,6 @@ public:
 
 	void Tick(float DeltaTime);
 
-	/**
-	 * Called after an interaction is received that is not targeted toward an HLA object.
-	 * Passes a struct containing the interaction class name and interaction parameter data that was received as parameters.
-	 */
-	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Federate Subsystem|Events")
-	FReceivedInteraction OnReceivedInteraction;
 	/**
 	 * Called after a new object is discovered and created by the Federate Subsystem.
 	 * Passes the HLAObjectData UObject that handles all info pertaining to the new object.
@@ -242,6 +235,20 @@ public:
 	 * @return Whether or not this federate has been initialized.
 	 */
 	bool IsFederateReady() const { return FederateReady; }
+
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Subsystem")
+	void BindToInteraction(TSubclassOf<UHLAInteractionData> InteractionClass, const FHLAInteractionHandler& Handler)
+	{
+		InteractionDispatcher.Bind(InteractionClass, Handler);
+	}
+
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Subsystem")
+	void UnbindFromInteraction(TSubclassOf<UHLAInteractionData> InteractionClass, const FHLAInteractionHandler& Handler)
+	{
+		InteractionDispatcher.Unbind(InteractionClass, Handler);
+	}
+
+	FHLAInteractionDispatcher InteractionDispatcher;
 
 	TMap<TWeakObjectPtr<AActor>, FInitialHLAConditions> InitialEntityConditions;
 

@@ -8,7 +8,6 @@
 #include "DISRuntime.h"
 #include "HLA/HLAFomManager.h"
 #include "HLA/HLAInterface.h"
-#include "HLA/HLAInteractionData.h"
 #include "HLA/HLAObjectData.h"
 #include "HLA/HLAReceiveComponent.h"
 #include "HLA/HLARTISubsystem.h"
@@ -633,7 +632,7 @@ void UHLAFederateSubsystem::ReceiveInteraction(const InteractionClassHandle& Cla
 	{
 		if (UHLAInteractionData* interactionData = CreateInteractionClassData(*classData, ClassHandle, ParameterValues))
 		{
-			OnReceivedInteraction.Broadcast(interactionData);
+			InteractionDispatcher.Dispatch(interactionData);
 		}
 	}
 	else

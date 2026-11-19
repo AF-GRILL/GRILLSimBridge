@@ -23,6 +23,9 @@ class HLAFomManager;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAInteractionData, Log, All);
 
+DECLARE_DYNAMIC_DELEGATE_OneParam(FHLAInteractionHandler, UHLAInteractionData*, Interaction);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHLAInteractionMulticast, UHLAInteractionData*, Interaction);
+
 namespace rti1516_2025
 {
 	class InteractionClassHandle;
@@ -78,4 +81,37 @@ private:
 
 	HLAFomManager* FomManager;
 	TMap<FString, HLAInteractionParameter> KnownParameterData;
+};
+
+struct FHLAInteractionDispatcher
+{
+	void Bind(UClass* Class, const FHLAInteractionHandler& Handler)
+	{
+		if (Class)
+		{
+			Handlers.FindOrAdd(Class).AddUnique(Handler);
+		}
+	}
+
+	void Unbind(UClass* Class, const FHLAInteractionHandler& Handler)
+	{
+		if (FHLAInteractionMulticast* foundInteractionHandler = Handlers.Find(Class))
+		{
+			foundInteractionHandler->Remove(Handler);
+		}
+	}
+
+	void Dispatch(UHLAInteractionData* ClassToDispatch)
+	{
+		if (ClassToDispatch)
+		{
+			if (FHLAInteractionMulticast* foundInteractionHandler = Handlers.Find(ClassToDispatch->GetClass()))
+			{
+				foundInteractionHandler->Broadcast(ClassToDispatch);
+			}
+		}
+	}
+
+private:
+	TMap<TWeakObjectPtr<UClass>, FHLAInteractionMulticast> Handlers;
 };

@@ -2,6 +2,9 @@
 
 #pragma once
 
+//Project headers
+#include "HLAInteractionData.h"
+
 //Unreal Engine headers
 #include "Components/ActorComponent.h"
 #include "CoreMinimal.h"
@@ -16,8 +19,6 @@ class UHLAObjectData;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAComponent, Log, All);
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDirectedInteractionReceived, UHLAInteractionData*, InteractionData);
-
 /**
  * The HLAComponent handles basic functionality needed in HLA send and receive components.
  * It should be attached to actors where receiving HLA is desired.
@@ -28,13 +29,6 @@ class DISRUNTIME_API UHLAComponent : public UActorComponent
 	GENERATED_BODY()
 
 public:
-	/**
-	 * Called after a directed interaction is by the component.
-	 * Passes a struct containing the interaction class name and interaction parameter data that was received as parameters.
-	 */
-	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|HLA Component|Event")
-	FDirectedInteractionReceived OnReceivedDirectedInteraction;
-
 	// Sets default values for this component's properties
 	UHLAComponent();
 
@@ -59,7 +53,21 @@ public:
 	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Component")
 	UHLAObjectData* GetHLAObjectData();
 
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|HLA Component")
+	void BindToDirectedInteraction(TSubclassOf<UHLAInteractionData> InteractionClass, const FHLAInteractionHandler& Handler)
+	{
+		DirectedDispatcher.Bind(InteractionClass, Handler);
+	}
+
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|HLA Component")
+	void UnbindFromDirectedInteraction(TSubclassOf<UHLAInteractionData> InteractionClass, const FHLAInteractionHandler& Handler)
+	{
+		DirectedDispatcher.Unbind(InteractionClass, Handler);
+	}
+
 	/** The object instance of the generated HLA Object class that represents this HLA Object */
 	UPROPERTY()
 	TObjectPtr<UHLAObjectData> HlaObjectData;
+
+	FHLAInteractionDispatcher DirectedDispatcher;
 };

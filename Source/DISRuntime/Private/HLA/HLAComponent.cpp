@@ -23,7 +23,7 @@ UHLAComponent::UHLAComponent()
 
 void UHLAComponent::HandleDirectedInteraction(UHLAInteractionData* DirectedInteraction)
 {
-	OnReceivedDirectedInteraction.Broadcast(DirectedInteraction);
+	DirectedDispatcher.Dispatch(DirectedInteraction);
 }
 
 FString UHLAComponent::GetObjectInstanceName()

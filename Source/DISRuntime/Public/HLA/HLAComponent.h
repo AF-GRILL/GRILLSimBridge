@@ -69,5 +69,6 @@ public:
 	UPROPERTY()
 	TObjectPtr<UHLAObjectData> HlaObjectData;
 
+private:
 	FHLAInteractionDispatcher DirectedDispatcher;
 };

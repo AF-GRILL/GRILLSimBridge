@@ -248,8 +248,6 @@ public:
 		InteractionDispatcher.Unbind(InteractionClass, Handler);
 	}
 
-	FHLAInteractionDispatcher InteractionDispatcher;
-
 	TMap<TWeakObjectPtr<AActor>, FInitialHLAConditions> InitialEntityConditions;
 
 private:
@@ -300,4 +298,6 @@ private:
 	TSharedRef<FHLAGameThreadQueue> WorkQueue = MakeShared<FHLAGameThreadQueue>();
 
 	bool FederateReady = false;
+
+	FHLAInteractionDispatcher InteractionDispatcher;
 };

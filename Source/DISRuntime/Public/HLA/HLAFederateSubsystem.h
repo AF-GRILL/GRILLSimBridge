@@ -45,6 +45,11 @@ struct FInitialHLAConditions
 	{}
 };
 
+struct FParameterHandleMap
+{
+	TMap<rti1516_2025::ParameterHandle, HLAInteractionParameter> ParameterHandleMap;
+};
+
 /**
  * Class that contains a TQueue of TFunctions that need to be executed. On executing, the function is removed from the queue.
  */
@@ -269,6 +274,14 @@ private:
 	 */
 	void SpawnNewHLAObject(UHLAObjectData* ObjectClassData);
 
+	/**
+	 * Fills the SubscribedInteractionMap with data about the given interaction. Adds the interaction handle as a key and fills the value with the interaction's parameter data held in the HLA Registry.
+	 * @param InteractionHandle The handle of the interaction to add to the map.
+	 * @param InteractionClassName The full FOM name of the interaction to add to the map.
+	 * @returns Whether or not the data was successfully added to the map.
+	 */
+	bool UpdateSubscribedInteractionMap(const rti1516_2025::InteractionClassHandle& InteractionHandle, const FString& InteractionClassName);
+
 	/** Keyed off object class handles and points to their associated Unreal Engine actor. */
 	TMap<rti1516_2025::ObjectClassHandle, TSoftClassPtr<AActor>> SubscribedObjectHandleClassMap;
 	/** Keyed off object class handles and points to their attribute handles. */
@@ -280,10 +293,8 @@ private:
 	/** Keyed off object instance handles and points to their associated UHLAObjectData class. */
 	TMap<rti1516_2025::ObjectInstanceHandle, TObjectPtr<UHLAObjectData>> ObjectInstanceClassDataMap;
 
-	/** All interaction class handles that are subscribed to by this federate. */
-	TSet<rti1516_2025::InteractionClassHandle> SubscribedInteractionHandleSet;
-	/** Keyed off a pair of interaction class handles and parameter handles and points to their parameter data that is held in the HLA Registry. Prevents having to repeat registry lookups. */
-	TMap<TPair<rti1516_2025::InteractionClassHandle, rti1516_2025::ParameterHandle>, HLAInteractionParameter> ParameterHandleMap;
+	/** Keyed off of interaction class handles. Points to a struct that contains a map that contains parameter data keyed off of parameter handles. */
+	TMap<rti1516_2025::InteractionClassHandle, FParameterHandleMap> SubscribedInteractionMap;
 	/** Keyed off interaction class handles and points to their UHLAInteractionData class representation. */
 	TMap<rti1516_2025::InteractionClassHandle, TSubclassOf<UHLAInteractionData>> InteractionHandleUClassMap;
 

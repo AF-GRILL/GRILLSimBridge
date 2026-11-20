@@ -97,6 +97,64 @@ const HLAInteractionParameter* HLATypeRegistry::FindInteractionParameter(const F
 	return FindInheritedMember(Interactions, &HLAInteraction::DeclaredParameters, InteractionName, ParameterName);
 }
 
+/**
+ * Collects every member on a registry entry, walking up its parent chain and gathering the declared members at each level.
+ * Used to resolve all inherited object attributes and interaction parameters.
+ * If a parent declares a member with the same name as one already collected from a more derived entry, the derived one wins.
+ * @tparam TEntry The registry entry type (for example HLAObject). Must have a ParentFullName member.
+ * @tparam TMember The member type stored in the entry's map (for example HLAObjectAttribute).
+ * @param Entries The registry map of entries, keyed by full name.
+ * @param MembersPtr Pointer to the TEntry data member holding the entry's declared members, keyed by member name.
+ * @param EntryName The full name of the entry to start from.
+ * @param OutMembers Filled with pointers to all members found. Ordered most-derived entry first. Cleared before use.
+ * @return True if the starting entry was found. False if it was not found. A true return with an empty array means the chain has no members.
+ */
+template <HLARegistryTypeDeclaration TEntry, typename TMember>
+static bool GetAllInheritedMembers(const TMap<FString, TSharedPtr<TEntry>>& Entries, TMap<FString, TMember> TEntry::* MembersPtr, const FString& EntryName, TArray<const TMember*>& OutMembers)
+{
+	OutMembers.Reset();
+
+	if (!Entries.Contains(EntryName))
+	{
+		return false;
+	}
+
+	TSet<FString> SeenMemberNames;
+	const FString* Current = &EntryName;
+	//Cap at a depth of 64 in case of cyclic registry lookups
+	for (int32 Depth = 0; Depth < 64; ++Depth)
+	{
+		const TSharedPtr<TEntry>* Entry = Entries.Find(*Current);
+		if (!Entry || !Entry->IsValid())
+		{
+			break; //Reached the root (parent not in registry)
+		}
+
+		for (const TPair<FString, TMember>& Pair : ((*Entry).Get()->*MembersPtr))
+		{
+			bool bAlreadyInSet = false;
+			SeenMemberNames.Add(Pair.Key, &bAlreadyInSet);
+			if (!bAlreadyInSet)
+			{
+				OutMembers.Add(&Pair.Value);
+			}
+		}
+
+		Current = &(*Entry)->ParentFullName;
+	}
+	return true;
+}
+
+bool HLATypeRegistry::GetAllObjectAttributes(const FString& ObjectName, TArray<const HLAObjectAttribute*>& OutAttributes) const
+{
+	return GetAllInheritedMembers(Objects, &HLAObject::DeclaredAttributes, ObjectName, OutAttributes);
+}
+
+bool HLATypeRegistry::GetAllInteractionParameters(const FString& InteractionName, TArray<const HLAInteractionParameter*>& OutParameters) const
+{
+	return GetAllInheritedMembers(Interactions, &HLAInteraction::DeclaredParameters, InteractionName, OutParameters);
+}
+
 void HLATypeRegistry::ClearAllTypes()
 {
 	Objects.Empty();

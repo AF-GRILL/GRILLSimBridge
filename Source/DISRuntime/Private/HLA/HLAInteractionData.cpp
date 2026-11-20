@@ -71,7 +71,7 @@ void UHLAInteractionData::SendDirected(const UHLAObjectData* Target)
 	}
 }
 
-void UHLAInteractionData::EncodeParameterIntoValueMap(const FString& ParameterName, const UHLAValue* ParameterData, ParameterHandleValueMap& ParameterMap)
+void UHLAInteractionData::EncodeParameterIntoValueMap(const FString& ParameterName, const UHLAValue* ParameterValue, ParameterHandleValueMap& ParameterMap)
 {
 	if (!FomManager && !(FomManager = &FDISRuntimeModule::Get().GetFomManager()))
 	{
@@ -89,7 +89,7 @@ void UHLAInteractionData::EncodeParameterIntoValueMap(const FString& ParameterNa
 	{
 		if (const auto& handle = rtiSubsystem->FindParameterHandleByName(*HlaInteractionClassHandle, ParameterName); handle.isValid())
 		{
-			if (!ParameterData)
+			if (!ParameterValue)
 			{
 				UE_LOG(LogHLAInteractionData, Error, TEXT("Parameter %s was assigned a null UHLAValue object. Please assign one. Parameter skipped and not updated."), *ParameterName);
 				return;
@@ -98,7 +98,7 @@ void UHLAInteractionData::EncodeParameterIntoValueMap(const FString& ParameterNa
 			if (const auto* parameterData = GetParameterData(FomManager->GetRegistry(), ParameterName))
 			{
 				//Convert to VariableLengthData and add to ParameterMap
-				VariableLengthData newData = HLATypeEncoder::FindAndEncodeDataType(FomManager->GetRegistry(), parameterData->DataType, *ParameterData);
+				VariableLengthData newData = HLATypeEncoder::FindAndEncodeDataType(FomManager->GetRegistry(), parameterData->DataType, *ParameterValue);
 				if (newData.size() != 0)
 				{
 					ParameterMap[handle] = newData;

@@ -49,6 +49,20 @@ public:
 	 */
 	const HLAInteractionParameter* FindInteractionParameter(const FString& InteractionName, const FString& ParameterName) const;
 	/**
+	 * Gets every HLAObjectAttribute available on the provided object, including attributes inherited from all of its parent objects.
+	 * @param ObjectName The full name of the Object as listed in the FOM (Ex: "HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human").
+	 * @param OutAttributes Filled with pointers to the attributes. Ordered most-derived object first, ending at the root object.
+	 * @return True if the object was found in the registry (even if it has no attributes). False if the object was not found.
+	 */
+	bool GetAllObjectAttributes(const FString& ObjectName, TArray<const HLAObjectAttribute*>& OutAttributes) const;
+	/**
+	 * Gets every HLAInteractionParameter available on the provided interaction, including parameters inherited from all of its parent interactions.
+	 * @param InteractionName The full name of the Interaction as listed in the FOM (Ex: "HLAinteractionRoot.ActionRequestToObject.ActionRequestToObjectR").
+	 * @param OutParameters Filled with pointers to the parameters. Ordered most-derived interaction first, ending at the root interaction.
+	 * @return True if the interaction was found in the registry (even if it has no parameters). False if the interaction was not found.
+	 */
+	bool GetAllInteractionParameters(const FString& InteractionName, TArray<const HLAInteractionParameter*>& OutParameters) const;
+	/**
 	 * Empties all maps.
 	 */
 	void ClearAllTypes();

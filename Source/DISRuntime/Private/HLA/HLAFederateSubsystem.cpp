@@ -80,29 +80,23 @@ void UHLAFederateSubsystem::FederateResigned(FString ResignationReason)
 
 void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationExecution, FString FederateNameUsed)
 {
-	if (InFederationExecution)
+	if (InFederationExecution && !FederateReady)
 	{
-		if (ObjectHandleUClassMap.IsEmpty())
+		for (const auto& Pair : UHLAObjectFactory::Get().GetClassRegistry())
 		{
-			for (const auto& Pair : UHLAObjectFactory::Get().GetClassRegistry())
+			ObjectClassHandle Handle = RtiSubsystem->GetObjectClassHandle(Pair.Key);
+			if (Handle.isValid())
 			{
-				ObjectClassHandle Handle = RtiSubsystem->GetObjectClassHandle(Pair.Key);
-				if (Handle.isValid())
-				{
-					ObjectHandleUClassMap.Add(Handle, Pair.Value);
-				}
+				ObjectHandleUClassMap.Add(Handle, Pair.Value);
 			}
 		}
 
-		if (InteractionHandleUClassMap.IsEmpty())
+		for (const auto& Pair : UHLAInteractionFactory::Get().GetClassRegistry())
 		{
-			for (const auto& Pair : UHLAInteractionFactory::Get().GetClassRegistry())
+			InteractionClassHandle Handle = RtiSubsystem->GetInteractionClassHandle(Pair.Key);
+			if (Handle.isValid())
 			{
-				InteractionClassHandle Handle = RtiSubsystem->GetInteractionClassHandle(Pair.Key);
-				if (Handle.isValid())
-				{
-					InteractionHandleUClassMap.Add(Handle, Pair.Value);
-				}
+				InteractionHandleUClassMap.Add(Handle, Pair.Value);
 			}
 		}
 
@@ -112,19 +106,13 @@ void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationEx
 			UHLASubscriptionMappings* hlaSubscriptions = DistributedGameManager->HLASubscriptionMappings;
 			if (hlaSubscriptions)
 			{
-				if (SubscribedObjectHandleClassMap.IsEmpty())
+				for (const FHLAObjectSubscription& hlaObjectSubscription : hlaSubscriptions->HLAObjectSubscriptions)
 				{
-					for (const FHLAObjectSubscription& hlaObjectSubscription : hlaSubscriptions->HLAObjectSubscriptions)
-					{
-						AddAndSubscribeToObjectClass(hlaObjectSubscription);
-					}
+					AddAndSubscribeToObjectClass(hlaObjectSubscription);
 				}
-				if (SubscribedInteractionHandleSet.IsEmpty())
+				for (const FHLAInteractionSubscription& hlaInteractionSubscription : hlaSubscriptions->HLAInteractionSubscriptions)
 				{
-					for (const FHLAInteractionSubscription& hlaInteractionSubscription : hlaSubscriptions->HLAInteractionSubscriptions)
-					{
-						AddAndSubscribeToInteractionClass(hlaInteractionSubscription);
-					}
+					AddAndSubscribeToInteractionClass(hlaInteractionSubscription);
 				}
 			}
 			else
@@ -136,25 +124,27 @@ void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationEx
 		{
 			UE_LOG(LogFederateSubsystem, Warning, TEXT("Invalid DistributedGameManager. Please make sure one is in the world."));
 		}
+
+		FederateReady = InFederationExecution;
+		OnFederateReadyChanged.Broadcast(InFederationExecution);
 	}
-	else
+	else if (!InFederationExecution && FederateReady)
 	{
 		SubscribedObjectHandleClassMap.Empty();
 		SubscribedObjectAttributeHandleSetMap.Empty();
 		SubscribedAttributeHandleMap.Empty();
 		ObjectHandleUClassMap.Empty();
 
-		SubscribedInteractionHandleSet.Empty();
-		ParameterHandleMap.Empty();
+		SubscribedInteractionMap.Empty();
 		InteractionHandleUClassMap.Empty();
 		//Clear the whole map. Send actors get readded when a federation execution is rejoined.
 		ClearObjectClassDataMap();
 
 		WorkQueue->Empty();
-	}
 
-	FederateReady = InFederationExecution;
-	OnFederateReadyChanged.Broadcast(InFederationExecution);
+		FederateReady = InFederationExecution;
+		OnFederateReadyChanged.Broadcast(InFederationExecution);
+	}
 }
 
 void UHLAFederateSubsystem::ClearObjectClassDataMap()
@@ -250,7 +240,10 @@ void UHLAFederateSubsystem::AddAndSubscribeToObjectClass(FHLAObjectSubscription 
 					continue;
 				}
 
-				interactionClasses.insert(interactionHandle);
+				if (UpdateSubscribedInteractionMap(interactionHandle, interactionFomName))
+				{
+					interactionClasses.insert(interactionHandle);
+				}
 			}
 		}
 
@@ -290,37 +283,43 @@ void UHLAFederateSubsystem::AddAndSubscribeToInteractionClass(FHLAInteractionSub
 		return;
 	}
 
-	if (SubscribedInteractionHandleSet.Contains(interactionHandle))
+	if (UpdateSubscribedInteractionMap(interactionHandle, interactionClassName))
 	{
-		UE_LOG(LogFederateSubsystem, Warning, TEXT("Interaction %s is already subscribed to. The duplicate subscription entry for %s in the HLA Subscription Mappings file was ignored."),
-			*interactionClassName, *InteractionToSubscribeTo.FriendlyName);
-		return;
+		//Load interaction info from the registry
+		RtiSubsystem->SubscribeInteractionClass(interactionHandle);
+	}
+}
+
+bool UHLAFederateSubsystem::UpdateSubscribedInteractionMap(const rti1516_2025::InteractionClassHandle& InteractionHandle, const FString& InteractionClassName)
+{
+	if (SubscribedInteractionMap.Contains(InteractionHandle))
+	{
+		return true;
 	}
 
-	//Load interaction info from the registry
-	if (const TSharedPtr<HLAInteraction>* interactionData = FomManager->GetRegistry().Interactions.Find(*interactionClassName); interactionData && interactionData->IsValid())
+	TArray<const HLAInteractionParameter*> allInteractionParameters;
+	if (FomManager->GetRegistry().GetAllInteractionParameters(InteractionClassName, allInteractionParameters))
 	{
-		for (const auto& parameter : interactionData->Get()->DeclaredParameters)
+		FParameterHandleMap parameterHandles;
+		for (const auto& parameter : allInteractionParameters)
 		{
-			ParameterHandle newParameterHandle = RtiSubsystem->GetParameterHandle(interactionHandle, parameter.Key);
+			ParameterHandle newParameterHandle = RtiSubsystem->GetParameterHandle(InteractionHandle, parameter->Name);
 			if (!newParameterHandle.isValid())
 			{
-				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find a valid handle for parameter %s of interaction %s in the RTI. Mapping not added."), *parameter.Key, *interactionClassName);
+				UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find a valid handle for parameter %s of interaction %s in the RTI. Mapping not added."), *parameter->Name, *InteractionClassName);
 				continue;
 			}
 
-			TPair<InteractionClassHandle, ParameterHandle> parameterPair(interactionHandle, newParameterHandle);
-			ParameterHandleMap.Add(parameterPair, parameter.Value);
+			parameterHandles.ParameterHandleMap.Add(newParameterHandle, *parameter);
 		}
 
-		SubscribedInteractionHandleSet.Add(interactionHandle);
-
-		//Subscribe to interaction class
-		RtiSubsystem->SubscribeInteractionClass(interactionHandle);
+		SubscribedInteractionMap.Add(InteractionHandle, parameterHandles);
+		return true;
 	}
 	else
 	{
-		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find interaction %s in the registry. The interaction was not subscribed to."), *interactionClassName);
+		UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find interaction %s in the registry. The interaction was not subscribed to."), *InteractionClassName);
+		return false;
 	}
 }
 
@@ -556,7 +555,10 @@ UHLAObjectData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLAObjec
 				continue;
 			}
 
-			interactionClasses.insert(interactionHandle);
+			if (UpdateSubscribedInteractionMap(interactionHandle, interactionFomName))
+			{
+				interactionClasses.insert(interactionHandle);
+			}
 		}
 	}
 
@@ -675,23 +677,24 @@ UHLAInteractionData* UHLAFederateSubsystem::CreateInteractionClassData(TSubclass
 
 	//Iterate over all parameters
 	TArray<FHLAPropertyDataWithDataType> parametersToSet;
-	for (const auto& parameter : ParameterValues)
+	if (FParameterHandleMap* parameterHandles = SubscribedInteractionMap.Find(ClassHandle))
 	{
-		ParameterHandle pHandle = parameter.first;
-		const VariableLengthData& pData = parameter.second;
-
-		TPair<InteractionClassHandle, ParameterHandle> parameterPair(ClassHandle, pHandle);
-
-		if (const HLAInteractionParameter* parameterRegistryEntry = ParameterHandleMap.Find(parameterPair))
+		for (const auto& parameter : ParameterValues)
 		{
-			//Decode and add to parameter array
-			if (UHLAValue* decodedInteraction = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), parameterRegistryEntry->DataType, pData))
+			ParameterHandle pHandle = parameter.first;
+			const VariableLengthData& pData = parameter.second;
+
+			if (const HLAInteractionParameter* parameterRegistryEntry = parameterHandles->ParameterHandleMap.Find(pHandle))
 			{
-				parametersToSet.Add(FHLAPropertyDataWithDataType(parameterRegistryEntry->Name, parameterRegistryEntry->DataType, decodedInteraction));
-			}
-			else
-			{
-				UE_LOG(LogFederateSubsystem, Error, TEXT("Decode of interaction parameter for interaction %s failed. Skipping..."), *interactionData->FomClassName);
+				//Decode and add to parameter array
+				if (UHLAValue* decodedInteraction = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), parameterRegistryEntry->DataType, pData))
+				{
+					parametersToSet.Add(FHLAPropertyDataWithDataType(parameterRegistryEntry->Name, parameterRegistryEntry->DataType, decodedInteraction));
+				}
+				else
+				{
+					UE_LOG(LogFederateSubsystem, Error, TEXT("Decode of interaction parameter for interaction %s failed. Skipping..."), *interactionData->FomClassName);
+				}
 			}
 		}
 	}

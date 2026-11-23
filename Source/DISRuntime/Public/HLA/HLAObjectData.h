@@ -41,6 +41,10 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Object Data|Event")
 	FHLAObjectRemoved OnObjectRemoved;
 
+	/**
+	 * Handles dispatching the received directed interaction data to directed interaction event listeners.
+	 * @param ReceivedDirectedInteraction The received interaction data.
+	 */
 	void HandleDirectedInteractionReceived(UHLAInteractionData* ReceivedDirectedInteraction)
 	{
 		DirectedDispatcher.Dispatch(ReceivedDirectedInteraction);
@@ -63,14 +67,27 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Object Data")
 	void UpdateAllAttributesBeingPublished();
 
+	/**
+	 * Adds the given attribute data to the tracking maps.
+	 * @param Handle The attribute handle to track.
+	 * @param Data The data associated with the attribute handle.
+	 */
 	void AddNewHandledAttribute(const rti1516_2025::AttributeHandle& Handle, const HLAObjectAttribute& Data);
-
+	/**
+	 * Binds an event to the reception of a directed interaction from the RTI of a given class type.
+	 * @param InteractionClass The specific interaction class for this event to listen for.
+	 * @param Handler The event to call when this interaction is received.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Object Data")
 	void BindToDirectedInteraction(TSubclassOf<UHLAInteractionData> InteractionClass, const FHLAInteractionHandler& Handler)
 	{
 		DirectedDispatcher.Bind(InteractionClass, Handler);
 	}
-
+	/**
+	 * Unbinds an event from handling the reception of a directed interaction from the RTI of a given class type.
+	 * @param InteractionClass The specific interaction class this event is listening for.
+	 * @param Handler The event to unbind from.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Object Data")
 	void UnbindFromDirectedInteraction(TSubclassOf<UHLAInteractionData> InteractionClass, const FHLAInteractionHandler& Handler)
 	{

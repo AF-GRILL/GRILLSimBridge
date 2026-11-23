@@ -66,9 +66,9 @@ _**Additional info for all of these topics can be found in their respective sect
     - This actor can be searched for via the "Place Actors" window in Unreal Engine.
 4. On the Geo Referencing System, set the "Origin Location" variable to the geospatial location that the Unreal Engine origin is desired to be at.
 5. Make custom Unreal Engine actors for all DIS entities the project is expected to receive and handle.
-    - Attach a DIS Receive Component to all of the actors that are going to be DIS entities and set the parameters on the component accordingly.
+    - Attach a [DIS Receive Component](#dis-receive-actor-component) to all of the actors that are going to be DIS entities and set the parameters on the component accordingly.
         - This component contains events for handling incoming DIS information.
-6. Create a custom DIS Enumeration Mapping asset that maps DIS entity types to the custom Unreal Engine actors made in step 5.
+6. Create a custom [DIS Enumeration Mapping asset](#dis-enumeration-mappings) that maps DIS entity types to the custom Unreal Engine actors made in step 5.
 7. On the Distributed Game Manager, set the "DIS Enumeration Mapping" variable on it to the DIS Enumeration Mapping asset made in step 6.
 
 > **Sending DIS**
@@ -81,12 +81,12 @@ _**Additional info for all of these topics can be found in their respective sect
 3. Place a single Geo Referencing System actor into the level
 4. On the Geo Referencing System, set the "Origin Location" variable to the geospatial location that the Unreal Engine origin is desired to be at.
 5. Make custom Unreal Engine actors for all DIS entities the project is expected to receive and handle.
-    - Attach a DIS Send Component to all of the actors that are going to be DIS entities and set the parameters on the component accordingly.
+    - Attach a [DIS Send Component](#dis-send-actor-component) to all of the actors that are going to be DIS entities and set the parameters on the component accordingly.
         - This component will emit DIS PDUs using opened send sockets.
 
 > **HLA**
 
-1. Go to Edit -> Project Settings and then scroll down to the Plugins section and select 'GRILL DIS Settings'
+1. Go to Edit -> Project Settings and then scroll down to the Plugins section and select 'GRILL DIS Settings' ([**GRILL DIS for Unreal Project Settings**](#grill-dis-project-settings)).
 2. Add all FOMs that are going to be used into the FOM File Paths array.
 3. Click the 'Generate FOM Data Types' button to generate structs, enums, and classes for all of the objects, interactions, and data types listed in the FOMs.
 4. Close the project and recompile the plugin.
@@ -95,10 +95,15 @@ _**Additional info for all of these topics can be found in their respective sect
 6. Select the Distributed Game Manager and go to the GRILL DIS -> HLA section in the Details panel
     - Alter the network parameters according to the needs for the project.
 7. Make custom Unreal Engine actors for all HLA objects the project is expected to receive and handle.
-    - Attach an HLA Receive Component to all of the actors that are going to be HLA objects.
+    - Attach an [HLA Receive Component](#hla-receive-actor-component) to all of the actors that are going to be HLA objects.
         - This component contains events for handling incoming HLA information.
 8. Create a custom HLA Object Handle Mapping asset that maps HLA objects to the custom Unreal Engine actors made in step 7.
 9. On the Distributed Game Manager, set the "HLA Subscription Mapping" variable on it to the HLA Object Handle Mapping asset made in step 8.
+10. To send HLA, create Unreal Engine actors for each HLA object that is desired to be sent.
+    - **NOTE:** If an actor is not desired to represent an HLA object, an actor-less HLA Object class can be created via [HLA Federate Subsystem's](#hla-federate-subsystem) Register Owned Object function.
+    - Attach an [HLA Send Component](#hla-send-actor-component) to all of the actors and configure the component settings.
+        - Get the [HLA Object Data class](#hla-data-classes) from the HLA Send Component, update the attribute values on it as desired, and call its Update Attribute Values function to send data.
+            - **NOTE:** This class is not set until a Federation Execution is joined. The HLA Send Component has an event on it to notify when this occurs
 
 > **DIS General Flow**
 
@@ -117,8 +122,8 @@ _**Additional info for all of these topics can be found in their respective sect
 - These data classes store their attributes, parameters, and respective handles.
 - The data classes are generated from the data contained in the FOM(s), which Unreal Engine is told about via the [**GRILL DIS for Unreal Project Settings**](#grill-dis-project-settings).
 - When an object is discovered or an interaction is received:
-  - Objects get a data class created out of them and an actor spawned in if an actor representation was set up in the HLA Handle Mappings. An event is broadcast on the HLA Federate Subsystem notifying that an object was received.
-  - Interactions get a data class created out of them and then an event is broadcast on the HLA Federate Subsystem notifying that an interaction was received.
+  - Objects get a [data class](#hla-data-classes) created for them and an actor spawned in if an actor representation was set up in the HLA Handle Mappings. An event is broadcast on the HLA Federate Subsystem notifying that an object was received.
+  - Interactions get a [data class](#hla-data-classes) created for them and then an event is broadcast on the HLA Federate Subsystem notifying that an interaction was received.
   - Directed interactions broadcast an event on the object the interaction is directed to notifying that a directed interaction was received.
 - When an object attribute update is received:
   - Its data class is looked up in the mapping contained by the HLA Federate Subsystem and forwarded to it if one is found.
@@ -400,10 +405,7 @@ _**Additional info for all of these topics can be found in their respective sect
 
 - The HLA Receive Component is responsible for handling all receive HLA functionality and HLA attribute updates for its associated HLA object.
 - Notable functions:
-  - Bind to Directed Interaction
   - Get HLA Object Data
-  - Get Object Instance Name
-  - Unbind from Directed Interaction
 
 ![HLAReceiveComponentEvents](Resources/ReadMeImages/HLA/HLAReceiveComponentFunctions.png)
 
@@ -489,12 +491,7 @@ _**Additional info for all of these topics can be found in their respective sect
 - The HLA Send Component handles basic sending HLA functionality for its associated HLA object.
 - Contains various HLA related variables.
 - Notable functions:
-  - Bind to Directed Interaction
   - Get HLA Object Data
-  - Get Object Instance Name
-  - Unbind from Directed Interaction
-  - Update Attribute Values
-    - Sends new attribute values to the connected RTI.
 
 ![HLASendComponentFunctions](Resources/ReadMeImages/HLA/HLASendComponentFunctions.png)
 
@@ -634,7 +631,12 @@ _**Additional info for all of these topics can be found in their respective sect
 - A class is generated for each type of object detailed in the FOM given in the [**GRILL DIS for Unreal Project Settings**](#grill-dis-project-settings).
 
 - The base class contains functions for:
-  - Update Object Attributes
+  - Bind to Directed Interaction
+  - Unbind from Directed Interaction
+  - Update All Attributes Being Published
+    - Sends new attribute values for all attributes declared to be published on the object to the connected RTI.
+  - Update Attributes Values
+    - Sends new attribute values for the specified attribute(s) to the connected RTI.
 
 ![HLAObjectDataFunctions](Resources/ReadMeImages/HLA/HLAObjectDataFunctions.png)
 

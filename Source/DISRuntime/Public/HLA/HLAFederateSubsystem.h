@@ -294,12 +294,21 @@ public:
 	 */
 	bool IsFederateReady() const { return FederateReady; }
 
+	/**
+	 * Binds an event to the reception of an interaction from the RTI of a given class type.
+	 * @param InteractionClass The specific interaction class for this event to listen for.
+	 * @param Handler The event to call when this interaction is received.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Subsystem")
 	void BindToInteraction(TSubclassOf<UHLAInteractionData> InteractionClass, const FHLAInteractionHandler& Handler)
 	{
 		InteractionDispatcher.Bind(InteractionClass, Handler);
 	}
-
+	/**
+	 * Unbinds an event from handling the reception of an interaction from the RTI of a given class type.
+	 * @param InteractionClass The specific interaction class this event is listening for.
+	 * @param Handler The event to unbind from.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Federate Subsystem")
 	void UnbindFromInteraction(TSubclassOf<UHLAInteractionData> InteractionClass, const FHLAInteractionHandler& Handler)
 	{

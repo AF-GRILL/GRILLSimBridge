@@ -38,6 +38,11 @@ public:
 
 protected:
 
+	/**
+	 * Retrieves the value associated with the given class property name as an HLAValue.
+	 * @param PropertyName The name of the class property.
+	 * @return The HLAValue representation of the given property name.
+	 */
 	UHLAValue* GetValueFromPropertyName(const FString& PropertyName);
 
 	/**
@@ -62,6 +67,18 @@ private:
 	 * @param HLAValue The data to set the property with.
 	 */
 	void AssignValueToProperty(FProperty* Property, void* TargetMemory, UHLAValue* HLAValue);
+	/**
+	 * Retrieves the property and property memory for the given class property name.
+	 * @param PropertyName The name of a class property to get the property and memory for.
+	 * @param Property The property of the given name.
+	 * @param PropertyMemory The memory of the property.
+	 */
 	void GetPropertyAndPropertyMemory(const FString& PropertyName, FProperty*& Property, void*& PropertyMemory);
+	/**
+	 * Converts the given property to an HLAValue.
+	 * @param Property The property to convert to an HLAValue.
+	 * @param PropertyMemory The memory of the property to convert to an HLAValue.
+	 * @return The HLAValue representation of the given property.
+	 */
 	UHLAValue* AssignPropertToValue(FProperty* Property, void* PropertyMemory);
 };

@@ -19,7 +19,9 @@
 DECLARE_LOG_CATEGORY_EXTERN(LogFomManager, Log, All);
 
 /**
- *
+ * Manager for loading, storing, and generating information associated with HLA FOMs.
+ * 
+ * Parses given FOM XMLs, stores them in the HLA Registry, and notifies the Code Generator to create HLA classes for all needed info. 
  */
 class DISRUNTIME_API HLAFomManager
 {

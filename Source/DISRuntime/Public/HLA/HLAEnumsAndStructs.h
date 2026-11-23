@@ -15,38 +15,10 @@
 #include "HLAEnumsAndStructs.generated.h"
 
 /**
- * Container for attribute and parameter data in HLA Objects and Interactions.
- */
-USTRUCT(BlueprintType)
-struct FHLAPropertyData
-{
-	GENERATED_BODY()
-
-	/** The name of the attribute or parameter as it appears in the FOM. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs")
-	FString Name;
-	/** Generic holder for the data contained in the attribute or parameter. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs")
-	UHLAValue* Data;
-
-	FHLAPropertyData()
-	{
-		Name = FString();
-		Data = nullptr;
-	}
-
-	FHLAPropertyData(FString Name, UHLAValue* Data)
-	{
-		this->Name = Name;
-		this->Data = Data;
-	}
-};
-
-/**
  * Container for attribute and parameter data in HLA Objects and Interactions. Also contains the data's data type.
  */
 USTRUCT(BlueprintType)
-struct FHLAPropertyDataWithDataType
+struct FHLAPropertyData
 {
 	GENERATED_BODY()
 
@@ -60,21 +32,14 @@ struct FHLAPropertyDataWithDataType
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|Structs")
 	UHLAValue* Data;
 
-	FHLAPropertyDataWithDataType()
+	FHLAPropertyData()
 	{
 		Name = FString();
 		DataType = FString();
 		Data = nullptr;
 	}
 
-	FHLAPropertyDataWithDataType(FHLAPropertyData PropertyData, FString DataType)
-	{
-		this->Name = PropertyData.Name;
-		this->DataType = DataType;
-		this->Data = PropertyData.Data;
-	}
-
-	FHLAPropertyDataWithDataType(FString Name, FString DataType, UHLAValue* Data)
+	FHLAPropertyData(FString Name, FString DataType, UHLAValue* Data)
 	{
 		this->Name = Name;
 		this->DataType = DataType;

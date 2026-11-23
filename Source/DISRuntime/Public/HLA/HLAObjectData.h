@@ -4,6 +4,7 @@
 
 //Project headers
 #include "HLAEnumsAndStructs.h"
+#include "HLAInteractionData.h"
 #include "HLAMapHandleHashing.h"
 #include "HLASimElementData.h"
 #include "HLATypeRegistryDefs.h"
@@ -17,12 +18,8 @@
 //Generated header
 #include "HLAObjectData.generated.h"
 
-//Forward declarations
-class UHLAInteractionData;
-
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAObjectData, Log, All);
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHLADirectedInteraction, UHLAInteractionData*, ReceivedDirectedInteraction);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FHLAObjectRemoved);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FHLAAttributeChanged);
 
@@ -43,12 +40,11 @@ public:
 	 */
 	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Object Data|Event")
 	FHLAObjectRemoved OnObjectRemoved;
-	/**
-	 * Called when a directed interaction is received that is directed toward this object class.
-	 * Passes the class of the directed interaction as a parameter.
-	 */
-	UPROPERTY(BlueprintAssignable, Category = "GRILL DIS|HLA|Object Data|Event")
-	FHLADirectedInteraction OnReceivedDirectedInteraction;
+
+	void HandleDirectedInteractionReceived(UHLAInteractionData* ReceivedDirectedInteraction)
+	{
+		DirectedDispatcher.Dispatch(ReceivedDirectedInteraction);
+	}
 
 	/**
 	 * Provides the most recent attribute values to the RTI for the requested attributes.
@@ -56,11 +52,30 @@ public:
 	 */
 	void ProvideAttributeValueUpdates(const rti1516_2025::AttributeHandleSet& AttributesToUpdate);
 	/**
-	 * Sends new attribute values to the RTI.
+	 * Sends the values associated with the given attributes to the RTI.
 	 * @param AttributesToUpdate The attributes to send new values for.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Object Data")
-	void UpdateAttributeValues(const TArray<FHLAPropertyData>& AttributesToUpdate);
+	void UpdateAttributeValues(const TArray<FString>& AttributesToUpdate);
+	/**
+	 * Sends the values for all attributes this object is set to publish to the RTI.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Object Data")
+	void UpdateAllAttributesBeingPublished();
+
+	void AddNewHandledAttribute(const rti1516_2025::AttributeHandle& Handle, const HLAObjectAttribute& Data);
+
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Object Data")
+	void BindToDirectedInteraction(TSubclassOf<UHLAInteractionData> InteractionClass, const FHLAInteractionHandler& Handler)
+	{
+		DirectedDispatcher.Bind(InteractionClass, Handler);
+	}
+
+	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|Object Data")
+	void UnbindFromDirectedInteraction(TSubclassOf<UHLAInteractionData> InteractionClass, const FHLAInteractionHandler& Handler)
+	{
+		DirectedDispatcher.Unbind(InteractionClass, Handler);
+	}
 
 	TUniquePtr<rti1516_2025::ObjectClassHandle> HlaObjectClassHandle;
 	TUniquePtr<rti1516_2025::ObjectInstanceHandle> HlaObjectInstanceHandle;
@@ -68,12 +83,15 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "GRILL DIS|HLA|Object Data")
 	FString ObjectInstanceName;
 
-	TMap<FString, rti1516_2025::AttributeHandle> AttributeNameToHandleMap;
-	TMap<FString, HLAObjectAttribute> AttributeNameToDataMap;
-	TMap<rti1516_2025::AttributeHandle, rti1516_2025::VariableLengthData> MostRecentAttributeValues;
-
 	bool LocallyOwned = false;
 
 protected:
-	void OnPropertyDecoded(const FHLAPropertyDataWithDataType& Decoded) override;
+	void OnPropertyDecoded(const FHLAPropertyData& Decoded) override;
+
+private:
+	FHLAInteractionDispatcher DirectedDispatcher;
+
+	TMap<FString, rti1516_2025::AttributeHandle> AttributeNameToHandleMap;
+	TMap<FString, HLAObjectAttribute> AttributeNameToDataMap;
+	TMap<rti1516_2025::AttributeHandle, rti1516_2025::VariableLengthData> MostRecentAttributeValues;
 };

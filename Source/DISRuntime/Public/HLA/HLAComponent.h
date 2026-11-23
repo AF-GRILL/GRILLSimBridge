@@ -2,9 +2,6 @@
 
 #pragma once
 
-//Project headers
-#include "HLAInteractionData.h"
-
 //Unreal Engine headers
 #include "Components/ActorComponent.h"
 #include "CoreMinimal.h"
@@ -13,8 +10,6 @@
 #include "HLAComponent.generated.h"
 
 //Forward declarations
-class UHLAValue;
-class UHLAInteractionData;
 class UHLAObjectData;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogHLAComponent, Log, All);
@@ -33,42 +28,13 @@ public:
 	UHLAComponent();
 
 	/**
-	 * Dispatcher passthrough for handling interactions directed to this object.
-	 * @param DirectedInteraction The directed interaction.
-	 */
-	UFUNCTION()
-	void HandleDirectedInteraction(UHLAInteractionData* DirectedInteraction);
-
-	/**
-	 * Gets the HLA Object Instance Name represented by this component.
-	 * @return The HLA Object Instance Name.
-	 */
-	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Component")
-	FString GetObjectInstanceName();
-
-	/**
 	 * Gets the HLA Object Data representing this component.
 	 * @return The HLA Object Data.
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL DIS|HLA|HLA Component")
 	UHLAObjectData* GetHLAObjectData();
 
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|HLA Component")
-	void BindToDirectedInteraction(TSubclassOf<UHLAInteractionData> InteractionClass, const FHLAInteractionHandler& Handler)
-	{
-		DirectedDispatcher.Bind(InteractionClass, Handler);
-	}
-
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|HLA Component")
-	void UnbindFromDirectedInteraction(TSubclassOf<UHLAInteractionData> InteractionClass, const FHLAInteractionHandler& Handler)
-	{
-		DirectedDispatcher.Unbind(InteractionClass, Handler);
-	}
-
 	/** The object instance of the generated HLA Object class that represents this HLA Object */
 	UPROPERTY()
 	TObjectPtr<UHLAObjectData> HlaObjectData;
-
-private:
-	FHLAInteractionDispatcher DirectedDispatcher;
 };

@@ -49,7 +49,7 @@ namespace
 	}
 }
 
-void UHLAObjectData::OnPropertyDecoded(const FHLAPropertyDataWithDataType& Decoded)
+void UHLAObjectData::OnPropertyDecoded(const FHLAPropertyData& Decoded)
 {
 	if (LocallyOwned)
 	{
@@ -110,7 +110,7 @@ void UHLAObjectData::ProvideAttributeValueUpdates(const AttributeHandleSet& Attr
 	}
 }
 
-void UHLAObjectData::UpdateAttributeValues(const TArray<FHLAPropertyData>& AttributesToUpdate)
+void UHLAObjectData::UpdateAttributeValues(const TArray<FString>& AttributesToUpdate)
 {
 	if (!LocallyOwned)
 	{
@@ -127,53 +127,108 @@ void UHLAObjectData::UpdateAttributeValues(const TArray<FHLAPropertyData>& Attri
 	const HLATypeRegistry& registry = FDISRuntimeModule::Get().GetFomManager().GetRegistry();
 
 	AttributeHandleValueMap attributeValuesToSend;
-	TArray<FHLAPropertyDataWithDataType> updatedAttributes;
-	for (auto& attribute : AttributesToUpdate)
+	for (const FString& attributeName : AttributesToUpdate)
 	{
 		//Make sure this is an attribute that the component was configured to emit
-		if (const auto* handle = AttributeNameToHandleMap.Find(attribute.Name))
+		if (const auto* handle = AttributeNameToHandleMap.Find(attributeName))
 		{
-			if (!attribute.Data)
+			if (const auto* attributeData = AttributeNameToDataMap.Find(attributeName))
 			{
-				UE_LOG(LogHLAObjectData, Error, TEXT("Attribute %s was assigned a null UHLAValue object. Please assign one. Attribute skipped and not updated."), *attribute.Name);
-				continue;
-			}
+				UHLAValue* attributeValue = GetValueFromPropertyName(attributeName);
 
-			if (const auto* attributeData = AttributeNameToDataMap.Find(attribute.Name))
-			{
 				//Convert to VariableLengthData and add to emissions
-				VariableLengthData newData = HLATypeEncoder::FindAndEncodeDataType(registry, attributeData->DataType, *attribute.Data);
+				VariableLengthData newData = HLATypeEncoder::FindAndEncodeDataType(registry, attributeData->DataType, *attributeValue);
 				if (newData.size() != 0)
 				{
 					attributeValuesToSend[*handle] = newData;
 					MostRecentAttributeValues.Add(*handle, newData);
-					updatedAttributes.Add(FHLAPropertyDataWithDataType(attribute, attributeData->DataType));
 				}
 				else
 				{
-					UE_LOG(LogHLAObjectData, Error, TEXT("Attribute encoding for %s resulted in an empty VariableLengthData. Skipping..."), *attribute.Name);
+					UE_LOG(LogHLAObjectData, Error, TEXT("Attribute encoding for %s resulted in an empty VariableLengthData. Skipping..."), *attributeName);
 				}
 			}
 			else
 			{
-				UE_LOG(LogHLAObjectData, Error, TEXT("No data exists in attribute map for attribute %s. Skipping..."), *attribute.Name);
+				UE_LOG(LogHLAObjectData, Error, TEXT("No data exists in attribute map for attribute %s. Skipping..."), *attributeName);
 			}
 		}
 		else
 		{
-			UE_LOG(LogHLAObjectData, Error, TEXT("Attribute %s was not found in the list of attributes that should be handled. Skipping..."), *attribute.Name);
+			UE_LOG(LogHLAObjectData, Error, TEXT("Attribute %s was not found in the list of attributes that should be handled. Skipping..."), *attributeName);
 		}
 	}
 
 	if (!attributeValuesToSend.empty())
 	{
-		//Update the data class attributes with the values being sent
-		PostDecode(updatedAttributes);
-
 		if (UHLARTISubsystem* rtiSubsystem = GetRtiSubsystem())
 		{
 			VariableLengthData userTag;
 			rtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
 		}
+	}
+}
+
+void UHLAObjectData::UpdateAllAttributesBeingPublished()
+{
+	if (!LocallyOwned)
+	{
+		UE_LOG(LogHLAObjectData, Error, TEXT("HLA Object Data for FOM class %s is not owned, so cannot update attributes of it."), *FomClassName);
+		return;
+	}
+
+	if (!HlaObjectInstanceHandle.IsValid() || !HlaObjectInstanceHandle->isValid())
+	{
+		UE_LOG(LogHLAObjectData, Error, TEXT("HLA Object Class Instance Handle is not valid on HLA Object Data for FOM class %s. Cannot provide attribute value updates."), *FomClassName);
+		return;
+	}
+
+	const HLATypeRegistry& registry = FDISRuntimeModule::Get().GetFomManager().GetRegistry();
+
+	AttributeHandleValueMap attributeValuesToSend;
+	for (const auto& attributeHandle : AttributeNameToHandleMap)
+	{
+		if (const auto* attributeData = AttributeNameToDataMap.Find(attributeHandle.Key))
+		{
+			UHLAValue* attributeValue = GetValueFromPropertyName(attributeHandle.Key);
+
+			//Convert to VariableLengthData and add to emissions
+			VariableLengthData newData = HLATypeEncoder::FindAndEncodeDataType(registry, attributeData->DataType, *attributeValue);
+			if (newData.size() != 0)
+			{
+				attributeValuesToSend[attributeHandle.Value] = newData;
+				MostRecentAttributeValues.Add(attributeHandle.Value, newData);
+			}
+			else
+			{
+				UE_LOG(LogHLAObjectData, Error, TEXT("Attribute encoding for %s resulted in an empty VariableLengthData. Skipping..."), *attributeHandle.Key);
+			}
+		}
+		else
+		{
+			UE_LOG(LogHLAObjectData, Error, TEXT("No data exists in attribute map for attribute %s. Skipping..."), *attributeHandle.Key);
+		}
+	}
+
+	if (!attributeValuesToSend.empty())
+	{
+		if (UHLARTISubsystem* rtiSubsystem = GetRtiSubsystem())
+		{
+			VariableLengthData userTag;
+			rtiSubsystem->UpdateAttributeValues(*HlaObjectInstanceHandle, attributeValuesToSend, userTag);
+		}
+	}
+}
+
+void UHLAObjectData::AddNewHandledAttribute(const rti1516_2025::AttributeHandle& Handle, const HLAObjectAttribute& Data)
+{
+	if (!AttributeNameToHandleMap.Contains(Data.Name))
+	{
+		AttributeNameToHandleMap.Add(Data.Name, Handle);
+	}
+
+	if (!AttributeNameToDataMap.Contains(Data.Name))
+	{
+		AttributeNameToDataMap.Add(Data.Name, Data);
 	}
 }

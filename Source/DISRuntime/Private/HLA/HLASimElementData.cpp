@@ -51,9 +51,41 @@ namespace
 	}
 }
 
-void UHLASimElementData::PostDecode(const TArray<FHLAPropertyDataWithDataType>& DataToDecode)
+void UHLASimElementData::GetPropertyAndPropertyMemory(const FString& PropertyName, FProperty*& Property, void*& PropertyMemory)
 {
+	Property = nullptr;
+	PropertyMemory = nullptr;
 	FPropertyMap& properties = GetPropertyMap(GetClass());
+
+	//Quick lookup if this property has been cached before
+	if (FProperty** cachedProp = properties.Find(PropertyName))
+	{
+		Property = *cachedProp;
+	}
+	else
+	{
+		//If not cached, use Unreal Engine's reflection system to locate a property of this class with the given name
+		Property = GetClass()->FindPropertyByName(FName(*PropertyName));
+		properties.Add(PropertyName, Property);
+
+		if (!Property)
+		{
+			//Log a miss. Only printed once per property miss.
+			UE_LOG(LogHLAData, Warning, TEXT("Property %s not found on class %s"), *PropertyName, *GetClass()->GetName());
+		}
+	}
+
+	if (!Property)
+	{
+		return;
+	}
+
+	//Get the property's memory
+	PropertyMemory = Property->ContainerPtrToValuePtr<void>(this);
+}
+
+void UHLASimElementData::PostDecode(const TArray<FHLAPropertyData>& DataToDecode)
+{
 
 	//Iterate over all of the data given
 	for (const auto& data : DataToDecode)
@@ -63,35 +95,12 @@ void UHLASimElementData::PostDecode(const TArray<FHLAPropertyDataWithDataType>& 
 			continue;
 		}
 
-		//Quick lookup if this property has been cached before
 		FProperty* property = nullptr;
-		if (FProperty** cachedProp = properties.Find(data.Name))
+		void* targetMemory = nullptr;
+		GetPropertyAndPropertyMemory(data.Name, property, targetMemory);
+		if (!property || !targetMemory)
 		{
-			property = *cachedProp;
-		}
-		else
-		{
-			//If not cached, use Unreal Engine's reflection system to locate a property of this class with the given name
-			property = GetClass()->FindPropertyByName(FName(*data.Name));
-			properties.Add(data.Name, property);
-
-			if (!property)
-			{
-				//Log a miss. Only printed once per property miss.
-				UE_LOG(LogHLAData, Warning, TEXT("Property %s not found on class %s"), *data.Name, *GetClass()->GetName());
-			}
-		}
-
-		if (!property)
-		{
-			continue;
-		}
-
-		//Get the property's memory
-		void* targetMemory = property->ContainerPtrToValuePtr<void>(this);
-		if (!targetMemory)
-		{
-			continue;
+			return;
 		}
 
 		//Safely assign the incoming UHLAValue data into the native property memory
@@ -137,8 +146,8 @@ void UHLASimElementData::AssignValueToProperty(FProperty* Property, void* Target
 	}
 	else if (FEnumProperty* enumProp = CastField<FEnumProperty>(Property))
 	{
-		uint64 Val = HLAValue->AsUInt64();
-		enumProp->GetUnderlyingProperty()->SetIntPropertyValue(TargetMemory, Val);
+		uint64 val = HLAValue->AsUInt64();
+		enumProp->GetUnderlyingProperty()->SetIntPropertyValue(TargetMemory, val);
 	}
 	else if (FStructProperty* structProp = CastField<FStructProperty>(Property))
 	{
@@ -168,6 +177,89 @@ void UHLASimElementData::AssignValueToProperty(FProperty* Property, void* Target
 			}
 		}
 	}
+}
+
+UHLAValue* UHLASimElementData::GetValueFromPropertyName(const FString& PropertyName)
+{
+	FProperty* property = nullptr;
+	void* targetMemory = nullptr;
+	GetPropertyAndPropertyMemory(PropertyName, property, targetMemory);
+
+	if (!property || !targetMemory)
+	{
+		return nullptr;
+	}
+
+	return AssignPropertToValue(property, targetMemory);
+}
+
+UHLAValue* UHLASimElementData::AssignPropertToValue(FProperty* Property, void* PropertyMemory)
+{
+	if (!Property || !PropertyMemory)
+	{
+		return nullptr;
+	}
+
+	UHLAValue* newPropertyValue = NewObject<UHLAValue>();
+	//Use proper getter from UHLAValue based on the data the property is expecting
+	if (FNumericProperty* numProp = CastField<FNumericProperty>(Property))
+	{
+		if (numProp->IsFloatingPoint())
+		{
+			double val = numProp->GetFloatingPointPropertyValue(PropertyMemory);
+			newPropertyValue->SetFromDouble(val);
+		}
+		else if (CastField<FUInt64Property>(Property) || CastField<FUInt32Property>(Property)
+			|| CastField<FUInt16Property>(Property) || CastField<FByteProperty>(Property))
+		{
+			uint64 val = numProp->GetUnsignedIntPropertyValue(PropertyMemory);
+			newPropertyValue->SetFromUInt64(val);
+		}
+		else
+		{
+			int64 val = numProp->GetSignedIntPropertyValue(PropertyMemory);
+			newPropertyValue->SetFromInt64(val);
+		}
+	}
+	else if (FBoolProperty* boolProp = CastField<FBoolProperty>(Property))
+	{
+		bool val = boolProp->GetPropertyValue(PropertyMemory);
+		newPropertyValue->SetFromBool(val);
+	}
+	else if (FStrProperty* strProp = CastField<FStrProperty>(Property))
+	{
+		FString val = strProp->GetPropertyValue(PropertyMemory);
+		newPropertyValue->SetFromString(val);
+	}
+	else if (FEnumProperty* enumProp = CastField<FEnumProperty>(Property))
+	{
+		uint64 val = enumProp->GetUnderlyingProperty()->GetUnsignedIntPropertyValue(PropertyMemory);
+		newPropertyValue->SetFromUInt64(val);
+	}
+	else if (FStructProperty* structProp = CastField<FStructProperty>(Property))
+	{
+		const UHLAStructFactory& structFactory = UHLAStructFactory::Get();
+
+		//This class should always be used for generated HLA FOM types. Locate struct in the struct factory and use its AssignFromValue function
+		const auto& structInfo = structFactory.GetStructScriptRegistry().Find(structProp->Struct);
+		if (structInfo && structInfo->AssignFromValue)
+		{
+			newPropertyValue = structInfo->ToHLAValue(PropertyMemory);
+		}
+	}
+	else if (FArrayProperty* arrayProp = CastField<FArrayProperty>(Property))
+	{
+		FScriptArrayHelper arrayHelper(arrayProp, PropertyMemory);
+
+		for (int32 i = 0; i < arrayHelper.Num(); ++i)
+		{
+			uint8* ElementPtr = arrayHelper.GetElementPtr(i);
+			UHLAValue* arrayProperty = AssignPropertToValue(arrayProp->Inner, ElementPtr);
+			newPropertyValue->ArrayElements.Add(arrayProperty);
+		}
+	}
+
+	return newPropertyValue;
 }
 
 UHLARTISubsystem* UHLASimElementData::GetRtiSubsystem()

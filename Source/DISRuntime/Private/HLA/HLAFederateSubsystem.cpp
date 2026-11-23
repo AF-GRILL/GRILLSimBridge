@@ -131,8 +131,7 @@ void UHLAFederateSubsystem::HandleFederationExecutionUpdated(bool InFederationEx
 	else if (!InFederationExecution && FederateReady)
 	{
 		SubscribedObjectHandleClassMap.Empty();
-		SubscribedObjectAttributeHandleSetMap.Empty();
-		SubscribedAttributeHandleMap.Empty();
+		SubscribedObjectAttributeMap.Empty();
 		ObjectHandleUClassMap.Empty();
 
 		SubscribedInteractionMap.Empty();
@@ -202,7 +201,7 @@ void UHLAFederateSubsystem::AddAndSubscribeToObjectClass(FHLAObjectSubscription 
 		}
 
 		//Get all attribute handles that need subscribed to, keeping any pre-existing attributes
-		AttributeHandleSet attributeHandlesSet = SubscribedObjectAttributeHandleSetMap.FindRef(objectHandle);
+		FAttributeHandleInfo attributeHandles = SubscribedObjectAttributeMap.FindRef(objectHandle);
 		for (const FString& attributeName : ObjectToSubscribeTo.AttributesToSubscribeTo)
 		{
 			AttributeHandle newAttributeHandle = RtiSubsystem->GetAttributeHandle(objectHandle, attributeName);
@@ -212,13 +211,12 @@ void UHLAFederateSubsystem::AddAndSubscribeToObjectClass(FHLAObjectSubscription 
 				continue;
 			}
 
-			attributeHandlesSet.insert(newAttributeHandle);
 
 			//Look up attribute in registry and store in map for future decoding 
 			if (const HLAObjectAttribute* attributeRegistryEntry = FomManager->GetRegistry().FindObjectAttribute(objectClassName, attributeName))
 			{
 				TPair<ObjectClassHandle, AttributeHandle> attributePair(objectHandle, newAttributeHandle);
-				SubscribedAttributeHandleMap.Add(attributePair, *attributeRegistryEntry);
+				attributeHandles.AddNewAttribute(newAttributeHandle, *attributeRegistryEntry);
 			}
 			else
 			{
@@ -247,11 +245,11 @@ void UHLAFederateSubsystem::AddAndSubscribeToObjectClass(FHLAObjectSubscription 
 			}
 		}
 
+		SubscribedObjectAttributeMap.Add(objectHandle, attributeHandles);
 		SubscribedObjectHandleClassMap.Add(objectHandle, ObjectToSubscribeTo.HLAObject);
-		SubscribedObjectAttributeHandleSetMap.Add(objectHandle, attributeHandlesSet);
 
 		//Subscribe to object attributes and directed interactions
-		RtiSubsystem->SubscribeObjectClassAttributes(objectHandle, attributeHandlesSet);
+		RtiSubsystem->SubscribeObjectClassAttributes(objectHandle, attributeHandles.GetAttributeHandleSet());
 		RtiSubsystem->SubscribeObjectClassDirectedInteractions(objectHandle, interactionClasses);
 	}
 	else
@@ -300,7 +298,7 @@ bool UHLAFederateSubsystem::UpdateSubscribedInteractionMap(const rti1516_2025::I
 	TArray<const HLAInteractionParameter*> allInteractionParameters;
 	if (FomManager->GetRegistry().GetAllInteractionParameters(InteractionClassName, allInteractionParameters))
 	{
-		FParameterHandleMap parameterHandles;
+		FParameterHandleInfo parameterHandles;
 		for (const auto& parameter : allInteractionParameters)
 		{
 			ParameterHandle newParameterHandle = RtiSubsystem->GetParameterHandle(InteractionHandle, parameter->Name);
@@ -310,7 +308,7 @@ bool UHLAFederateSubsystem::UpdateSubscribedInteractionMap(const rti1516_2025::I
 				continue;
 			}
 
-			parameterHandles.ParameterHandleMap.Add(newParameterHandle, *parameter);
+			parameterHandles.AddNewParameter(newParameterHandle, *parameter);
 		}
 
 		SubscribedInteractionMap.Add(InteractionHandle, parameterHandles);
@@ -345,29 +343,23 @@ void UHLAFederateSubsystem::HandleAttributeUpdates(const ObjectInstanceHandle& O
 	}
 
 	//Iterate over all attributes that need updated
-	TArray<FHLAPropertyDataWithDataType> attributesToSet;
-	for (const auto& pair : attributeValues)
+	TArray<FHLAPropertyData> attributesToSet;
+	if (FAttributeHandleInfo* attributeHandles = SubscribedObjectAttributeMap.Find(*instance->HlaObjectClassHandle))
 	{
-		const HLAObjectAttribute* attribute = SubscribedAttributeHandleMap.Find({ *instance->HlaObjectClassHandle, pair.first });
-		if (!attribute)
+		for (const auto& pair : attributeValues)
 		{
-			continue;
-		}
-
-		//Decode and store in attribute array
-		if (UHLAValue* decodedAttribute = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), attribute->DataType, pair.second))
-		{
-			if (!instance->AttributeNameToHandleMap.Contains(attribute->Name))
+			const HLAObjectAttribute* attribute = attributeHandles->GetAttributeData(pair.first);
+			if (!attribute)
 			{
-				instance->AttributeNameToHandleMap.Add(attribute->Name, pair.first);
+				continue;
 			}
 
-			if (!instance->AttributeNameToDataMap.Contains(attribute->Name))
+			//Decode and store in attribute array
+			if (UHLAValue* decodedAttribute = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), attribute->DataType, pair.second))
 			{
-				instance->AttributeNameToDataMap.Add(attribute->Name, *attribute);
+				instance->AddNewHandledAttribute(pair.first, *attribute);
+				attributesToSet.Add(FHLAPropertyData(attribute->Name, attribute->DataType, decodedAttribute));
 			}
-
-			attributesToSet.Add(FHLAPropertyDataWithDataType(attribute->Name, attribute->DataType, decodedAttribute));
 		}
 	}
 
@@ -415,10 +407,10 @@ void UHLAFederateSubsystem::HandleNewHLAEntity(const ObjectInstanceHandle& NewOb
 	//Request all attributes after spawning that are subscribed to for the object class
 	//TODO: Investigate only requesting if no update has occurred after a period of time. Always requesting can cause duplicate attribute handling calls if the object also initialize values on spawn. 
 	//(i.e. Both ProvideAttributeValueUpdates and UpdateAttributeValues occur back to back in HLAObjectData.)
-	if (const auto* objectAttributes = SubscribedObjectAttributeHandleSetMap.Find(ObjectClass))
+	if (FAttributeHandleInfo* objectAttributes = SubscribedObjectAttributeMap.Find(ObjectClass))
 	{
 		VariableLengthData userTag;
-		RtiSubsystem->RequestAttributeValueUpdate(NewObjectInstance, *objectAttributes, userTag);
+		RtiSubsystem->RequestAttributeValueUpdate(NewObjectInstance, objectAttributes->GetAttributeHandleSet(), userTag);
 	}
 
 	if (instance)
@@ -513,9 +505,7 @@ UHLAObjectData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLAObjec
 		return nullptr;
 	}
 
-	TMap<FString, AttributeHandle> attributeNameToHandleMapLocal;
-	TMap<FString, HLAObjectAttribute> attributeNameToDataMapLocal;
-	AttributeHandleSet attributeHandlesSet = AttributeHandleSet();
+	FAttributeHandleInfo attributeHandleInfo;
 	//Get the registry data and attribute handles for each attribute to be published by this object
 	for (const FString& attributeName : AttributesToPublish)
 	{
@@ -528,19 +518,16 @@ UHLAObjectData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLAObjec
 
 		if (const auto* attributeData = FomManager->GetRegistry().FindObjectAttribute(objectClassName, attributeName))
 		{
-			attributeNameToDataMapLocal.Add(attributeName, *attributeData);
+			attributeHandleInfo.AddNewAttribute(newAttributeHandle, *attributeData);
 		}
 		else
 		{
 			UE_LOG(LogFederateSubsystem, Error, TEXT("Failed to find data in the registry pertaining to attribute %s. Skipping..."), *attributeName);
 			continue;
 		}
-
-		attributeNameToHandleMapLocal.Add(attributeName, newAttributeHandle);
-		attributeHandlesSet.insert(newAttributeHandle);
 	}
 
-	RtiSubsystem->PublishObjectClassAttributes(objectHandle, attributeHandlesSet);
+	RtiSubsystem->PublishObjectClassAttributes(objectHandle, attributeHandleInfo.GetAttributeHandleSet());
 
 	InteractionClassHandleSet interactionClasses;
 	for (const auto& directedInteraction : DirectedInteractionsToSubscribeTo)
@@ -574,10 +561,12 @@ UHLAObjectData* UHLAFederateSubsystem::RegisterOwnedObject(TSubclassOf<UHLAObjec
 		UHLAObjectData* hlaObjectData = CreateObjectClassData(ObjectClass, hlaObjectInstanceHandle, objectHandle, RtiSubsystem->GetObjectInstanceName(hlaObjectInstanceHandle));
 		if (hlaObjectData)
 		{
-			//Set its variables with those built locally
-			hlaObjectData->AttributeNameToHandleMap = attributeNameToHandleMapLocal;
-			hlaObjectData->AttributeNameToDataMap = attributeNameToDataMapLocal;
 			hlaObjectData->LocallyOwned = true;
+
+			for (const auto& handleInfo : attributeHandleInfo.GetAttributeHandleMap())
+			{
+				hlaObjectData->AddNewHandledAttribute(handleInfo.Key, handleInfo.Value);
+			}
 		}
 		return hlaObjectData;
 	}
@@ -650,7 +639,7 @@ void UHLAFederateSubsystem::ReceiveDirectedInteraction(const InteractionClassHan
 		{
 			if (UHLAInteractionData* interactionData = CreateInteractionClassData(*classData, ClassHandle, ParameterValues))
 			{
-				(*associatedDataClass)->OnReceivedDirectedInteraction.Broadcast(interactionData);
+				(*associatedDataClass)->HandleDirectedInteractionReceived(interactionData);
 			}
 		}
 		else
@@ -676,20 +665,20 @@ UHLAInteractionData* UHLAFederateSubsystem::CreateInteractionClassData(TSubclass
 	interactionData->HlaInteractionClassHandle = MakeUnique<InteractionClassHandle>(ClassHandle);
 
 	//Iterate over all parameters
-	TArray<FHLAPropertyDataWithDataType> parametersToSet;
-	if (FParameterHandleMap* parameterHandles = SubscribedInteractionMap.Find(ClassHandle))
+	TArray<FHLAPropertyData> parametersToSet;
+	if (FParameterHandleInfo* parameterHandles = SubscribedInteractionMap.Find(ClassHandle))
 	{
 		for (const auto& parameter : ParameterValues)
 		{
 			ParameterHandle pHandle = parameter.first;
 			const VariableLengthData& pData = parameter.second;
 
-			if (const HLAInteractionParameter* parameterRegistryEntry = parameterHandles->ParameterHandleMap.Find(pHandle))
+			if (const HLAInteractionParameter* parameterRegistryEntry = parameterHandles->GetParameterData(pHandle))
 			{
 				//Decode and add to parameter array
 				if (UHLAValue* decodedInteraction = HLATypeDecoder::FindAndDecodeDataType(FomManager->GetRegistry(), parameterRegistryEntry->DataType, pData))
 				{
-					parametersToSet.Add(FHLAPropertyDataWithDataType(parameterRegistryEntry->Name, parameterRegistryEntry->DataType, decodedInteraction));
+					parametersToSet.Add(FHLAPropertyData(parameterRegistryEntry->Name, parameterRegistryEntry->DataType, decodedInteraction));
 				}
 				else
 				{

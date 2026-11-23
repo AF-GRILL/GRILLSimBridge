@@ -38,7 +38,6 @@ void UHLAReceiveComponent::InitializeComponent()
 			if (HlaObjectData)
 			{
 				HlaObjectData->OnObjectRemoved.AddDynamic(this, &UHLAReceiveComponent::HandleObjectRemoved);
-				HlaObjectData->OnReceivedDirectedInteraction.AddDynamic(this, &UHLAReceiveComponent::HandleDirectedInteraction);
 			}
 		}
 	}
@@ -63,7 +62,6 @@ void UHLAReceiveComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (HlaObjectData)
 	{
 		HlaObjectData->OnObjectRemoved.RemoveDynamic(this, &UHLAReceiveComponent::HandleObjectRemoved);
-		HlaObjectData->OnReceivedDirectedInteraction.RemoveDynamic(this, &UHLAReceiveComponent::HandleDirectedInteraction);
 	}
 }
 

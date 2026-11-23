@@ -45,9 +45,62 @@ struct FInitialHLAConditions
 	{}
 };
 
-struct FParameterHandleMap
+struct FParameterHandleInfo
 {
+public:
+	HLAInteractionParameter* GetParameterData(rti1516_2025::ParameterHandle Handle)
+	{
+		return ParameterHandleMap.Find(Handle);
+	}
+
+	TMap<rti1516_2025::ParameterHandle, HLAInteractionParameter> GetParameterHandleMap()
+	{
+		return ParameterHandleMap;
+	}
+
+	rti1516_2025::ParameterHandleSet GetParameterHandleSet()
+	{
+		return HandleSet;
+	}
+
+	void AddNewParameter(rti1516_2025::ParameterHandle NewHandle, HLAInteractionParameter NewData)
+	{
+		ParameterHandleMap.Add(NewHandle, NewData);
+		HandleSet.insert(NewHandle);
+	}
+
+private:
+	rti1516_2025::ParameterHandleSet HandleSet;
 	TMap<rti1516_2025::ParameterHandle, HLAInteractionParameter> ParameterHandleMap;
+};
+
+struct FAttributeHandleInfo
+{
+public:
+	HLAObjectAttribute* GetAttributeData(rti1516_2025::AttributeHandle Handle)
+	{
+		return AttributeHandleMap.Find(Handle);
+	}
+
+	TMap<rti1516_2025::AttributeHandle, HLAObjectAttribute> GetAttributeHandleMap()
+	{
+		return AttributeHandleMap;
+	}
+
+	rti1516_2025::AttributeHandleSet GetAttributeHandleSet()
+	{
+		return HandleSet;
+	}
+
+	void AddNewAttribute(rti1516_2025::AttributeHandle NewHandle, HLAObjectAttribute NewData)
+	{
+		AttributeHandleMap.Add(NewHandle, NewData);
+		HandleSet.insert(NewHandle);
+	}
+
+private:
+	rti1516_2025::AttributeHandleSet HandleSet;
+	TMap<rti1516_2025::AttributeHandle, HLAObjectAttribute> AttributeHandleMap;
 };
 
 /**
@@ -285,16 +338,14 @@ private:
 	/** Keyed off object class handles and points to their associated Unreal Engine actor. */
 	TMap<rti1516_2025::ObjectClassHandle, TSoftClassPtr<AActor>> SubscribedObjectHandleClassMap;
 	/** Keyed off object class handles and points to their attribute handles. */
-	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandleSet> SubscribedObjectAttributeHandleSetMap;
+	TMap<rti1516_2025::ObjectClassHandle, FAttributeHandleInfo> SubscribedObjectAttributeMap;
 	/** Keyed off object class handles and points to their UHLAObjectData class representation. */
 	TMap<rti1516_2025::ObjectClassHandle, TSubclassOf<UHLAObjectData>> ObjectHandleUClassMap;
-	/** Keyed off a pair of object class handles and attribute handles and points to their attribute data that is held in the HLA Registry. Prevents having to repeat registry lookups. */
-	TMap<TPair<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandle>, HLAObjectAttribute> SubscribedAttributeHandleMap;
 	/** Keyed off object instance handles and points to their associated UHLAObjectData class. */
 	TMap<rti1516_2025::ObjectInstanceHandle, TObjectPtr<UHLAObjectData>> ObjectInstanceClassDataMap;
 
 	/** Keyed off of interaction class handles. Points to a struct that contains a map that contains parameter data keyed off of parameter handles. */
-	TMap<rti1516_2025::InteractionClassHandle, FParameterHandleMap> SubscribedInteractionMap;
+	TMap<rti1516_2025::InteractionClassHandle, FParameterHandleInfo> SubscribedInteractionMap;
 	/** Keyed off interaction class handles and points to their UHLAInteractionData class representation. */
 	TMap<rti1516_2025::InteractionClassHandle, TSubclassOf<UHLAInteractionData>> InteractionHandleUClassMap;
 

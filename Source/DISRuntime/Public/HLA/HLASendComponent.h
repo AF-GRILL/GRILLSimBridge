@@ -4,7 +4,7 @@
 
 //Project headers
 #include "HLAComponent.h"
-#include "HLAEnumsAndStructs.h"
+#include "HLAInteractionData.h"
 
 //Unreal Engine headers
 #include "Components/ActorComponent.h"
@@ -39,13 +39,6 @@ public:
 
 	// Sets default values for this component's properties
 	UHLASendComponent();
-
-	/**
-	 * Blueprint passthrough for sending HLA Attribute updates.
-	 * @param AttributesToUpdate The attributes to send an update for.
-	 */
-	UFUNCTION(BlueprintCallable, Category = "GRILL DIS|HLA|HLA Send Component")
-	void UpdateAttributeValues(TArray<FHLAPropertyData> AttributesToUpdate);
 
 	/** The generated HLA Object class that is to represent this HLA Object. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL DIS|HLA|HLA Send Component|HLA Settings")

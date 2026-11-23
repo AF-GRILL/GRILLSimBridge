@@ -49,11 +49,6 @@ void UHLASendComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		FederateSubsystem->ReleaseOwnedObject(HlaObjectData);
 		FederateSubsystem->OnFederateReadyChanged.RemoveDynamic(this, &UHLASendComponent::HandleFederateReadyChanged);
-
-		if (HlaObjectData)
-		{
-			HlaObjectData->OnReceivedDirectedInteraction.RemoveDynamic(this, &UHLASendComponent::HandleDirectedInteraction);
-		}
 	}
 }
 
@@ -68,7 +63,6 @@ void UHLASendComponent::HandleFederateReadyChanged(bool FederateReady)
 
 		//Register this object with the Federate Subsystem so it is tracked
 		HlaObjectData = FederateSubsystem->RegisterOwnedObject(ObjectClass, AttributesToPublish, DirectedInteractionsToSubscribeTo);
-		HlaObjectData->OnReceivedDirectedInteraction.AddDynamic(this, &UHLASendComponent::HandleDirectedInteraction);
 
 		OnFederationJoined.Broadcast();
 	}
@@ -76,19 +70,6 @@ void UHLASendComponent::HandleFederateReadyChanged(bool FederateReady)
 	{
 		FederateSubsystem->ReleaseOwnedObject(HlaObjectData);
 
-		if (HlaObjectData)
-		{
-			HlaObjectData->OnReceivedDirectedInteraction.RemoveDynamic(this, &UHLASendComponent::HandleDirectedInteraction);
-		}
-
 		HlaObjectData = nullptr;
-	}
-}
-
-void UHLASendComponent::UpdateAttributeValues(TArray<FHLAPropertyData> AttributesToUpdate)
-{
-	if (HlaObjectData)
-	{
-		HlaObjectData->UpdateAttributeValues(AttributesToUpdate);
 	}
 }

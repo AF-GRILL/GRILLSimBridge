@@ -27,15 +27,22 @@ class DISRUNTIME_API UDISPluginSettings : public UDeveloperSettings
 public:
 	void SettingsApplied();
 
-	/** 
-	 * The file paths for the FOMs that this HLA Federate should know about. FOMs are loaded in array order. 
-	 * Duplicate data type entries are ignored. 
-	 * Duplicate Objects and Interactions have their attributes and parameters unioned. 
+	/**
+	 * Gets all of the FOM full file paths.
+	 * @return All of the FOM full file paths.
 	 */
-	UPROPERTY(Config, EditAnywhere, Category = "HLA", meta = (FilePathFilter = "xml", DisplayName = "FOM File Paths"))
-	TArray<FFilePath> FOMFilePaths;
+	TArray<FFilePath> GetFullFOMFilePaths() const;
 
-	bool FilePathUpdated = false;
+	/**
+	 * Converts the given file path to a full file path.
+	 * @param FilePath The file path to convert to a full file path.
+	 */
+	static FFilePath ToFullPath(const FFilePath& FilePath);
+
+	bool GetFilePathsUpdated()
+	{
+		return FilePathUpdated;
+	}
 
 #if WITH_EDITORONLY_DATA
 	// Dummy parameters used to hook the editor UI
@@ -46,4 +53,15 @@ public:
 	UPROPERTY(EditAnywhere, AdvancedDisplay, transient, Category = "HLA")
 	FString GenerateFomDataTypesButton;
 #endif
+
+private:
+	/**
+	 * The file paths for the FOMs that this HLA Federate should know about. FOMs are loaded in array order.
+	 * Duplicate data type entries are ignored.
+	 * Duplicate Objects and Interactions have their attributes and parameters unioned.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "HLA", meta = (FilePathFilter = "xml", RelativeToGameDir, DisplayName = "FOM File Paths"))
+	TArray<FFilePath> FOMFilePaths;
+
+	bool FilePathUpdated = false;
 };

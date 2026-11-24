@@ -6,8 +6,7 @@
 #define LOCTEXT_NAMESPACE "DISPluginSettings"
 
 UDISPluginSettings::UDISPluginSettings(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
-{
-}
+{}
 
 FName UDISPluginSettings::GetCategoryName() const
 {
@@ -38,6 +37,30 @@ void UDISPluginSettings::PostEditChangeProperty(FPropertyChangedEvent& PropertyC
 void UDISPluginSettings::SettingsApplied()
 {
 	FilePathUpdated = false;
+}
+
+FFilePath UDISPluginSettings::ToFullPath(const FFilePath& FilePath)
+{
+	// If StoredPath is already absolute, it is returned unchanged
+	FString fullFilePath = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir(), FilePath.FilePath);
+	FPaths::NormalizeFilename(fullFilePath);
+	return FFilePath(fullFilePath);
+}
+
+TArray<FFilePath> UDISPluginSettings::GetFullFOMFilePaths() const
+{
+	TArray<FFilePath> fullFomPaths;
+	fullFomPaths.Reserve(FOMFilePaths.Num());
+	for (const FFilePath& filePath : FOMFilePaths)
+	{
+		if (filePath.FilePath.IsEmpty())
+		{
+			continue;
+		}
+
+		fullFomPaths.Add(FFilePath(ToFullPath(filePath)));
+	}
+	return fullFomPaths;
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -2028,9 +2028,9 @@ FString HLACodeGenerator::HashFile(const FFilePath& FilePath)
 	return FMD5::HashAnsiString(*content);
 }
 
-TMap<FString, FString> HLACodeGenerator::ReadStoredHashes()
+TArray<FString> HLACodeGenerator::ReadStoredHashes()
 {
-	TMap<FString, FString> hashMap;
+	TArray<FString> hashList;
 	//Get the location of the GRILL DIS Plugin folder
 	TSharedPtr<IPlugin> GrillDIS = IPluginManager::Get().FindPlugin("GRILLDISForUnreal");
 
@@ -2041,7 +2041,7 @@ TMap<FString, FString> HLACodeGenerator::ReadStoredHashes()
 		FString content;
 		if (!FFileHelper::LoadFileToString(content, *metaPath))
 		{
-			return hashMap;
+			return hashList;
 		}
 
 		//Regex pattern to matching individual hashed file entries:
@@ -2050,46 +2050,32 @@ TMap<FString, FString> HLACodeGenerator::ReadStoredHashes()
 
 		while (matcher.FindNext())
 		{
-			FString Path = matcher.GetCaptureGroup(1);
-			FString Hash = matcher.GetCaptureGroup(2);
-			hashMap.Add(Path, Hash);
+			hashList.Add(matcher.GetCaptureGroup(2));
 		}
 	}
 
-	return hashMap;
+	return hashList;
 }
 
 bool HLACodeGenerator::CompareStoredHashes(const TArray<FFilePath>& FilePathsToCompare)
 {
-	TMap<FString, FString> storedHashes = ReadStoredHashes();
+	const TArray<FString> storedHashes = ReadStoredHashes();
 
-	// If counts don't match, something was added or removed
 	if (storedHashes.Num() != FilePathsToCompare.Num())
 	{
 		return false;
 	}
 
-	// Check each file's hash against the stored version
-	for (const FFilePath& filePath : FilePathsToCompare)
+	//Order of FOMs matters. Compare hashes in array order
+	for (int32 i = 0; i < FilePathsToCompare.Num(); ++i)
 	{
-		FString normalizedPath = filePath.FilePath;
-		FPaths::NormalizeFilename(normalizedPath); // Ensures slashes match what you saved
+		const FString currentHash = HashFile(FilePathsToCompare[i]);
 
-		const FString* foundHash = storedHashes.Find(normalizedPath);
-		if (!foundHash)
+		if (currentHash.IsEmpty() || currentHash != storedHashes[i])
 		{
-			// File is brand new to the list
-			return false;
-		}
-
-		FString currentHash = HashFile(filePath);
-		if (currentHash != *foundHash)
-		{
-			// File content changed
 			return false;
 		}
 	}
 
-	// All files match their stored hashes
 	return true;
 }

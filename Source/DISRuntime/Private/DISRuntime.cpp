@@ -51,18 +51,19 @@ void FDISRuntimeModule::StartupModule()
 		StructFactory->AddToRoot();
 		StructFactory->FlushPendingRegistrations();
 
-		if (!disSettings->FOMFilePaths.IsEmpty())
+		TArray<FFilePath> fomFilePaths = disSettings->GetFullFOMFilePaths();
+		if (!fomFilePaths.IsEmpty())
 		{
 			FomManager->ClearAllFomTypesFromRegistry();
 
-			for (FFilePath fomToLoad : disSettings->FOMFilePaths)
+			for (FFilePath fomToLoad : fomFilePaths)
 			{
 				FomManager->LoadFomXmlIntoRegistry(fomToLoad.FilePath);
 			}
 
-			if (!HLACodeGenerator::CompareStoredHashes(disSettings->FOMFilePaths))
+			if (!HLACodeGenerator::CompareStoredHashes(fomFilePaths))
 			{
-				FomManager->GenerateFomCode(disSettings->FOMFilePaths);
+				FomManager->GenerateFomCode(fomFilePaths);
 			}
 		}
 	}

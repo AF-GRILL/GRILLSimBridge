@@ -26,10 +26,11 @@ public:
 	UHLAStructFactory& GetStructFactory();
 
 protected:
-	void* DisDllHandle;
-	void* HlaRtiDllHandle;
-	void* HlaFedDllHandle;
-	void* HlaShimHandle;
+	void* DisDllHandle = nullptr;
+	void* HlaProtobufDllHandle = nullptr;
+	void* HlaRtiDllHandle = nullptr;
+	void* HlaFedDllHandle = nullptr;
+	void* HlaShimHandle = nullptr;
 	TUniquePtr<HLAFomManager> FomManager;
 	TWeakObjectPtr<UHLAInteractionFactory> InteractionFactory;
 	TWeakObjectPtr<UHLAObjectFactory> ObjectClassFactory;

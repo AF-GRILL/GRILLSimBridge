@@ -15,6 +15,20 @@
 
 #define LOCTEXT_NAMESPACE "FDISRuntime"
 
+namespace
+{
+	void* LoadRequiredDll(const FString& Dir, const TCHAR* Name)
+	{
+		const FString FullPath = FPaths::Combine(Dir, Name);
+		void* Handle = FPlatformProcess::GetDllHandle(*FullPath);
+
+		UE_CLOG(!Handle, LogTemp, Fatal, TEXT("DISRuntime: failed to load required DLL %s (exists=%d, GetLastError=%u)"),
+			*FullPath, FPaths::FileExists(FullPath), FPlatformMisc::GetLastError());
+
+		return Handle;
+	}
+}
+
 void FDISRuntimeModule::StartupModule()
 {
 	// This code will execute after your module is loaded into memory; the exact timing is specified in the .uplugin file per-module
@@ -24,20 +38,23 @@ void FDISRuntimeModule::StartupModule()
 	if (grillDIS)
 	{
 		//Get the path to the DIS binaries folder and add it to DLL search path
-		FString disBinariesDir = grillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\dis");
-		FPlatformProcess::PushDllDirectory(*disBinariesDir);
+		const FString binariesDir = grillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64");
+		const FString disDir = FPaths::Combine(binariesDir, TEXT("dis"));
+		const FString hlaDir = FPaths::Combine(binariesDir, TEXT("hla"));
 
+		FPlatformProcess::PushDllDirectory(*disDir);
 		//Load the DIS DLLs
-		DisDllHandle = FPlatformProcess::GetDllHandle(TEXT("OpenDIS6.dll"));
+		DisDllHandle = LoadRequiredDll(disDir, TEXT("OpenDIS6.dll"));
+		FPlatformProcess::PopDllDirectory(*disDir);
 
 		//Get the path to the HLA binaries folder and add it to DLL search path
-		FString hlaBinariesDir = grillDIS->GetBaseDir().Append("\\Source\\ThirdParty\\Binaries\\Win64\\hla");
-		FPlatformProcess::PushDllDirectory(*hlaBinariesDir);
-
+		FPlatformProcess::PushDllDirectory(*hlaDir);
 		//Load HLA DLLs
-		HlaRtiDllHandle = FPlatformProcess::GetDllHandle(TEXT("librti1516_2025vc143.dll"));
-		HlaFedDllHandle = FPlatformProcess::GetDllHandle(TEXT("libfedtime1516_2025vc143.dll"));
-		HlaShimHandle = FPlatformProcess::GetDllHandle(TEXT("HLAShim.dll"));
+		HlaProtobufDllHandle = LoadRequiredDll(hlaDir, TEXT("libprotobuf.dll"));
+		HlaFedDllHandle = LoadRequiredDll(hlaDir, TEXT("libfedtime1516_2025vc143.dll"));
+		HlaRtiDllHandle = LoadRequiredDll(hlaDir, TEXT("librti1516_2025vc143.dll"));
+		HlaShimHandle = LoadRequiredDll(hlaDir, TEXT("HLAShim.dll"));
+		FPlatformProcess::PopDllDirectory(*hlaDir);
 
 		const UDISPluginSettings* disSettings = GetDefault<UDISPluginSettings>();
 		FomManager = MakeUnique<HLAFomManager>();
@@ -61,10 +78,13 @@ void FDISRuntimeModule::StartupModule()
 				FomManager->LoadFomXmlIntoRegistry(fomToLoad.FilePath);
 			}
 
+#if WITH_EDITOR
+			//Only generate code in editor. Don't in packaged builds.
 			if (!HLACodeGenerator::CompareStoredHashes(fomFilePaths))
 			{
 				FomManager->GenerateFomCode(fomFilePaths);
 			}
+#endif
 		}
 	}
 }
@@ -92,12 +112,12 @@ void FDISRuntimeModule::ShutdownModule()
 		StructFactory = nullptr;
 	}
 
-	//Free the loaded OpenDIS6 DLL
-	FPlatformProcess::FreeDllHandle(DisDllHandle);
 	//Free the loaded HLA DLLs
+	FPlatformProcess::FreeDllHandle(HlaShimHandle);
 	FPlatformProcess::FreeDllHandle(HlaRtiDllHandle);
 	FPlatformProcess::FreeDllHandle(HlaFedDllHandle);
-	FPlatformProcess::FreeDllHandle(HlaShimHandle);
+	//Free the loaded OpenDIS6 DLL
+	FPlatformProcess::FreeDllHandle(DisDllHandle);
 }
 
 FDISRuntimeModule& FDISRuntimeModule::Get()

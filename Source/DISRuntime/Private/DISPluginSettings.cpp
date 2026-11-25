@@ -39,6 +39,17 @@ void UDISPluginSettings::SettingsApplied()
 	FilePathUpdated = false;
 }
 
+static FString StagedName(int32 Index, const FString& FullPath)
+{
+	return FString::Printf(TEXT("%02d_%s"), Index, *FPaths::GetCleanFilename(FullPath));
+}
+
+static FString GetStagedFomDir() 
+{
+	//The location FOM XMLs are staged by Build.cs.
+	return FPaths::Combine(FPaths::ProjectContentDir(), TEXT("FOMXMLs"));
+}
+
 FFilePath UDISPluginSettings::ToFullPath(const FFilePath& FilePath)
 {
 	// If StoredPath is already absolute, it is returned unchanged
@@ -51,6 +62,7 @@ TArray<FFilePath> UDISPluginSettings::GetFullFOMFilePaths() const
 {
 	TArray<FFilePath> fullFomPaths;
 	fullFomPaths.Reserve(FOMFilePaths.Num());
+
 	for (const FFilePath& filePath : FOMFilePaths)
 	{
 		if (filePath.FilePath.IsEmpty())
@@ -58,8 +70,15 @@ TArray<FFilePath> UDISPluginSettings::GetFullFOMFilePaths() const
 			continue;
 		}
 
-		fullFomPaths.Add(FFilePath(ToFullPath(filePath)));
+#if WITH_EDITOR
+		//Read the originals as is
+		fullFomPaths.Add(ToFullPath(filePath));
+#else
+		//Packaged builds: read the copy staged by Build.cs.
+		fullFomPaths.Add(FFilePath(FPaths::Combine(GetStagedFomDir(), StagedName(fullFomPaths.Num(), filePath.FilePath))));
+#endif
 	}
+
 	return fullFomPaths;
 }
 

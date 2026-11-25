@@ -95,6 +95,7 @@ public class DISRuntime : ModuleRules
 
     private void StageFomFiles(ReadOnlyTargetRules Target)
     {
+        if (Target.Type == TargetType.Editor) { return; }
         if (Target.ProjectFile == null) { return; }
 
         DirectoryReference ProjectDir = Target.ProjectFile.Directory;

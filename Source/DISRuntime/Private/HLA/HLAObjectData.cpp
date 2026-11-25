@@ -76,7 +76,7 @@ void UHLAObjectData::OnPropertyDecoded(const FHLAPropertyData& Decoded)
 	{
 		if (const FMulticastScriptDelegate* scriptDelegate = delegateProp->GetMulticastDelegate(delegateProp->ContainerPtrToValuePtr<void>(this)))
 		{
-			scriptDelegate->ProcessMulticastDelegate<UObject>(nullptr);
+			scriptDelegate->ProcessDelegate<UObject>(nullptr);
 		}
 	}
 }

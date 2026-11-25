@@ -11,6 +11,7 @@
 
 //Unreal Engine headers
 #include "CoreMinimal.h"
+#include "Templates/SubclassOf.h"
 
 //Third party headers
 #include <RTI/TypeDefs.h>

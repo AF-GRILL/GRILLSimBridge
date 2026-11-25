@@ -7,6 +7,7 @@
 #include "HLA/HLARTISubsystem.h"
 
 //Unreal Engine headers
+#include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 

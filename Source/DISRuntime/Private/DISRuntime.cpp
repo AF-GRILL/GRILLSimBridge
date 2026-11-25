@@ -9,6 +9,7 @@
 
 //Unreal Engine headers
 #include "Interfaces/IPluginManager.h"
+#include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
 #include "UObject/SoftObjectPath.h"
 #include "Windows/WindowsPlatformProcess.h"

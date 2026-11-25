@@ -3,6 +3,9 @@
 //Header file
 #include "DISPluginSettings.h"
 
+//Unreal Engine headers
+#include "Misc/Paths.h"
+
 #define LOCTEXT_NAMESPACE "DISPluginSettings"
 
 UDISPluginSettings::UDISPluginSettings(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)

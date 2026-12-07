@@ -4,7 +4,6 @@
 #include "DIS/DISReceiveComponent.h"
 
 //Project headers
-#include "DIS/DeadReckoning_BPFL.h"
 #include "DIS/DISEntityManager.h"
 #include "DIS/DIS_BPFL.h"
 
@@ -200,7 +199,7 @@ void UDISReceiveComponent::DoDeadReckoning(float DeltaTime)
 			}
 		}
 
-		if (UDeadReckoning_BPFL::DeadReckoning(MostRecentEntityStatePDU, DeltaTimeSinceLastPDU, MostRecentDeadReckonedEntityStatePDU))
+		if (UDIS_BPFL::DeadReckonEntityStatePDU(MostRecentEntityStatePDU, DeltaTimeSinceLastPDU, MostRecentDeadReckonedEntityStatePDU))
 		{
 			//If more than one PDU has been received and we're still in the smoothing period, then smooth
 			if (PerformDeadReckoningSmoothing && NumberEntityStatePDUsReceived > 1 && DeltaTimeSinceLastPDU <= DeadReckoningSmoothingPeriodSeconds)

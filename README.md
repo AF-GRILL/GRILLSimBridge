@@ -593,12 +593,24 @@ _**Additional info for all of these topics can be found in their respective sect
 
 ![HLAHandleMappingsSettings](Resources/ReadMeImages/HLA/HLAHandleMappingsSettings.png)
 
+# Dead Reckoning Blueprint Function Library
+
+- Contains functions for performing Dead Reckoning
+
+![DeadReckoningBPFL](Resources/ReadMeImages/DeadReckoningBPFL.png)
+
 # DIS Blueprint Function Library
+
+- Contains functions for dead reckoning Entity State PDUs and for converting Entity State PDUs to Unreal Engine coordinates.
+
+![DISBPFLFunctions](Resources/ReadMeImages/DIS/DISBPFLFunctions.png)
+
+# Geospatial Blueprint Function Library
 
 - Contains functions for converting between geospatial coordinates and Unreal Engine coordinates.
 - Utilizes the GeoReferencing plugin made by Epic Games for conversions to and from Unreal Engine coordinates.
 
-![DISBPFLFunctions](Resources/ReadMeImages/DIS/DISBPFLFunctions.png)
+![GeospatialBPFLFunctions](Resources/ReadMeImages/GeospatialBPFLFunctions.png)
 
 # HLA Blueprint Function Library
 
@@ -613,12 +625,6 @@ _**Additional info for all of these topics can be found in their respective sect
   - This allows for sending of the PDUs for example.
 
 ![PDUConversions](Resources/ReadMeImages/DIS/PDUConversions.png)
-
-# Dead Reckoning Blueprint Function Library
-
-- Contains functions for performing Dead Reckoning
-
-![DeadReckoningBPFL](Resources/ReadMeImages/DIS/DeadReckoningBPFL.png)
 
 # HLA Data Classes
 

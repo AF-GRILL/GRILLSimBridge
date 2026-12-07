@@ -3,7 +3,7 @@
 #pragma once
 
 //Project headers
-#include "EnumsAndStructs/DISEnumsAndStructs.h"
+#include "DIS/EnumsAndStructs/DISEnumsAndStructs.h"
 
 //Unreal Engine headers
 #include "CoreMinimal.h"
@@ -28,26 +28,35 @@ class DISRUNTIME_API UDeadReckoning_BPFL : public UBlueprintFunctionLibrary
 public:
 	/**
 	 * Performs dead reckoning on the given Entity PDU.
-	 * @param EntityPDUToDeadReckon The Entity State PDU to perform dead reckoning on.
+	 * @param EcefLocation The current ECEF location.
+	 * @param PsiThetaPhiRadians The current Psi, Theta, Phi roation in radians.
+	 * @param LinearVelocity The current linear velocity.
+	 * @param DeadReckoningParameters The dead reckoning parameters to use.
 	 * @param DeltaTime The time elapsed in seconds that dead reckoning should be calculated for.
-	 * @param DeadReckonedEntityPDU The resulting dead reckoned EntityStatePDU that contains all of the dead reckoning information.
-	*/
-	UFUNCTION(BlueprintPure, Category = "GRILL DIS|DIS|Dead Reckoning")
-		static bool DeadReckoning(FEntityStatePDU EntityPDUToDeadReckon, float DeltaTime, FEntityStatePDU& DeadReckonedEntityPDU);
+	 * @param DeadReckonedEcefLocation The resulting ECEF location after performing dead reckoning.
+	 * @param DeadReckonedPsiThetaPhiRadians The resulting Psi, Theta, Phi rotation in radians after performing dead reckoning.
+	 * @param DeadReckonedEntityLinearVelocity The resulting linear velocity after performing dead reckoning.
+	 * @return Returns whether or not dead reckoning was successfully performed.
+	 */
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|Dead Reckoning")
+		static bool PerformDeadReckoning(const FVector& EcefLocation, const FRotator& PsiThetaPhiRadians, const FVector& LinearVelocity, const FDeadReckoningParameters& DeadReckoningParameters, const float& DeltaTime,
+			FVector& DeadReckonedEcefLocation, FRotator& DeadReckonedPsiThetaPhiRadians, FVector& DeadReckonedEntityLinearVelocity);
 
 	/**
 	 * Forms the Other Parameters section utilized in Dead Reckoning Parameters.
 	 * @param DeadReckoningAlgorithm The dead reckoning algorithm being used.
 	 * @param EntityPsiThetaPhiRadians The Psi, Theta, Phi orientation of the entity.
 	 * @param EntityECEFLocation The ECEF location of the entity.
-	*/
-	UFUNCTION(BlueprintPure, Category = "GRILL DIS|DIS|Dead Reckoning")
+	 * @return Returns the byte array representation of Other Parameters.
+	 */
+	UFUNCTION(BlueprintPure, Category = "GRILL DIS|Dead Reckoning")
 		static TArray<uint8> FormOtherParameters(EDeadReckoningAlgorithm DeadReckoningAlgorithm, FRotator EntityPsiThetaPhiRadians, FVector EntityECEFLocation);
 
 	/**
 	 * Calculates and returns the dead reckoning matrix used for calculating entity rotation
 	 * @param AngularVelocityVector The angular velocity vector in body coordinates
 	 * @param DeltaTime The time increment for dead reckoning calculations
+	 * @return The dead reckoning matrix
 	 */
 	static glm::dmat3 CreateDeadReckoningMatrix(glm::dvec3 AngularVelocityVector, double DeltaTime);
 
@@ -55,6 +64,7 @@ public:
 	 * Calculates and returns the dead reckoning quaternion used for calculating entity rotation
 	 * @param AngularVelocityVector The angular velocity vector in body coordinates
 	 * @param DeltaTime The time increment for dead reckoning calculations
+	 * @return The dead reckoning quaternion
 	 */
 	static FQuat CreateDeadReckoningQuaternion(glm::dvec3 AngularVelocityVector, double DeltaTime);
 
@@ -63,6 +73,7 @@ public:
 	 * @param PsiRadians The rotation about the Z axis in radians
 	 * @param ThetaRadians The rotation about the Y axis in radians
 	 * @param PhiRadians The rotation about the X axis in radians
+	 * @return The entity orientation matrix
 	 */
 	static glm::dmat3 GetEntityOrientationMatrix(double PsiRadians, double ThetaRadians, double PhiRadians);
 
@@ -71,6 +82,7 @@ public:
 	 * @param PsiRadians The rotation about the Z axis in radians
 	 * @param ThetaRadians The rotation about the Y axis in radians
 	 * @param PhiRadians The rotation about the X axis in radians
+	 * @return The entity orientation quaternion
 	 */
 	static FQuat GetEntityOrientationQuaternion(double PsiRadians, double ThetaRadians, double PhiRadians);
 
@@ -79,8 +91,9 @@ private:
 	static const double MIN_ROTATION_RATE;
 
 	/**
-	 *Checks if the machine is in Little Endian.Returns true if Little Endian or false if Big Endian.
-	*/
+	 * Checks if the machine is in Little Endian.Returns true if Little Endian or false if Big Endian.
+	 * @return Whether the machine is in Little Endian or not.
+	 */
 	static bool IsMachineLittleEndian();
 
 	/**
@@ -88,13 +101,15 @@ private:
 	 * @param AngularVelocityVector The angular velocity of the entity
 	 * @param EntityRotationQuaternion The orientation quaternion to use to calculate the Psi, Theta, Phi orientation
 	 * @param DeltaTime The time increment for dead reckoning calculation
-	*/
+	 * @return The dead reckoning euler angles
+	 */
 	static FRotator CalculateDeadReckonedEulerAnglesFromQuaternion(glm::dvec3 AngularVelocityVector, FQuat EntityRotationQuaternion, float DeltaTime);
 
 	/**
 	 * Gets the local yaw, pitch, and roll from the other parameters structure. The yaw, pitch, and roll act on the entity's local North, East, Down vectors.
 	 * @param OtherDeadReckoningParameters The 120 bits sent as part of the dead reckoning parameters marked as other parameters sent as an array of bytes
 	 * @param LocalRotator The local yaw, pitch, and roll of the entity in radians. Yaw is the heading from true north, positive to the right. Pitch is the elevation angle above or below the local horizon, positive up. Roll is the bank angle from the local horizontal, positive tile to the right.
+	 * @return Whether or not the euler angles were successfully calculated
 	 */
 	static bool GetLocalEulerAngles(TArray<uint8> OtherDeadReckoningParameters, FRotator& LocalRotator);
 
@@ -102,6 +117,7 @@ private:
 	 * Gets the local entity orientation as a quaternion from the dead reckoning other parameters
 	 * @param OtherDeadReckoningParameters The 120 bits sent as part of the dead reckoning parameters marked as other parameters sent as an array of bytes
 	 * @param EntityOrientation The four-valued unit quaternion that represents the entity's orientation
+	 * @return Whether or not the quaternion angles were successfully calculated
 	 */
 	static bool GetLocalQuaternionAngles(TArray<uint8> OtherDeadReckoningParameters, FQuat& EntityOrientation);
 
@@ -111,6 +127,7 @@ private:
 	 * @param VelocityVector The initial velocity in world coordinates
 	 * @param AccelerationVector The initial acceleration in world coordinates
 	 * @param DeltaTime The time increment for dead reckoning calculation
+	 * @return The dead reckoning position
 	 */
 	static glm::dvec3 CalculateDeadReckonedPosition(glm::dvec3 PositionVector, glm::dvec3 VelocityVector, glm::dvec3 AccelerationVector, double DeltaTime);
 
@@ -123,6 +140,7 @@ private:
 	 * @param EntityOrientation The orientation of the entity (Psi[Yaw]/Theta[Pitch]/Phi[Roll]) in radians
 	 * @param DeltaTime The time increment for dead reckoning calculation
 	 * @param IncludeAcceleration Whether or not acceleration should be included in the body position calculation. Acceleration is typically not used for FPB and RPB dead reckoning formulas.
+	 * @return The entity body dead reckoning position
 	 */
 	static glm::dvec3 GetEntityBodyDeadReckonedPosition(glm::dvec3 InitialPositionVector, glm::dvec3 BodyVelocityVector, glm::dvec3 BodyLinearAccelerationVector, glm::dvec3 BodyAngularVelocityVector, glm::dvec3 EntityOrientation, double DeltaTime, bool IncludeAcceleration);
 
@@ -144,6 +162,6 @@ private:
 	 * @param ECEFLocation The ECEF location of the entity.
 	 * @param LocalRotatorRadians The local heading, pitch, roll rotator in radians
 	 * @param PsiThetaPhiRadians The world space psi, theta, phi rotator in radians
-	*/
+	 */
 	static void ConvertLocalRotatorToPsiThetaPhiRadians(FVector ECEFLocation, FRotator LocalRotatorRadians, FPsiThetaPhi& PsiThetaPhiRadians);
 };

@@ -4,10 +4,11 @@
 #include "DIS/DISSendComponent.h"
 
 //Project headers
+#include "DeadReckoning_BPFL.h"
 #include "DistributedGameManager.h"
-#include "DIS/DeadReckoning_BPFL.h"
 #include "DIS/DIS_BPFL.h"
 #include "DIS/PDUConversions_BPFL.h"
+#include "Geospatial_BPFL.h"
 #include "UDPSubsystem.h"
 
 //Unreal Engine headers
@@ -168,7 +169,7 @@ FEntityStatePDU UDISSendComponent::FormEntityStatePDU()
 	{
 		//Calculate the position of the entity in ECEF
 		FVector ecefLocation;
-		UDIS_BPFL::GetEcefXYZFromUnrealLocation(GetOwner()->GetActorLocation(), GeoReferencingSystem, ecefLocation);
+		UGeospatial_BPFL::GetEcefXYZFromUnrealLocation(GetOwner()->GetActorLocation(), GeoReferencingSystem, ecefLocation);
 
 		newEntityStatePDU.EcefLocation = FVector(ecefLocation.X, ecefLocation.Y, ecefLocation.Z);
 
@@ -176,9 +177,9 @@ FEntityStatePDU UDISSendComponent::FormEntityStatePDU()
 		FGeographicCoordinates latLonAltDegreesMeters;
 		FHeadingPitchRoll headingPitchRollDegrees;
 		FPsiThetaPhi psiThetaPhiRadians;
-		UDIS_BPFL::GetLatLonAltitudeFromUnrealLocation(GetOwner()->GetActorLocation(), GeoReferencingSystem, latLonAltDegreesMeters);
-		UDIS_BPFL::GetHeadingPitchRollFromUnrealRotation(GetOwner()->GetActorRotation(), GetOwner()->GetActorLocation(), GeoReferencingSystem, headingPitchRollDegrees);
-		UDIS_BPFL::CalculatePsiThetaPhiRadiansFromHeadingPitchRollDegreesAtLatLon(headingPitchRollDegrees, latLonAltDegreesMeters, psiThetaPhiRadians);
+		UGeospatial_BPFL::GetLatLonAltitudeFromUnrealLocation(GetOwner()->GetActorLocation(), GeoReferencingSystem, latLonAltDegreesMeters);
+		UGeospatial_BPFL::GetHeadingPitchRollFromUnrealRotation(GetOwner()->GetActorRotation(), GetOwner()->GetActorLocation(), GeoReferencingSystem, headingPitchRollDegrees);
+		UGeospatial_BPFL::CalculatePsiThetaPhiRadiansFromHeadingPitchRollDegreesAtLatLon(headingPitchRollDegrees, latLonAltDegreesMeters, psiThetaPhiRadians);
 
 		newEntityStatePDU.EntityOrientation = FRotator(psiThetaPhiRadians.Theta, psiThetaPhiRadians.Psi, psiThetaPhiRadians.Phi);
 	}
@@ -215,7 +216,7 @@ bool UDISSendComponent::CheckDeadReckoningThresholds()
 {
 	bool outsideThreshold = false;
 
-	if (UDeadReckoning_BPFL::DeadReckoning(MostRecentEntityStatePDU, DeltaTimeSinceLastPDU, MostRecentDeadReckonedEntityStatePDU))
+	if (UDIS_BPFL::DeadReckonEntityStatePDU(MostRecentEntityStatePDU, DeltaTimeSinceLastPDU, MostRecentDeadReckonedEntityStatePDU))
 	{
 		//Check if the ECEF position threshold or the orientation threshold has been exceeded
 		if (CheckEcefPositionThreshold() || CheckOrientationQuaternionThreshold())
@@ -233,7 +234,7 @@ bool UDISSendComponent::CheckEcefPositionThreshold()
 
 	//Get the actual position of the entity
 	FVector actualEcefLocation;
-	UDIS_BPFL::GetEcefXYZFromUnrealLocation(GetOwner()->GetActorLocation(), GeoReferencingSystem, actualEcefLocation);
+	UGeospatial_BPFL::GetEcefXYZFromUnrealLocation(GetOwner()->GetActorLocation(), GeoReferencingSystem, actualEcefLocation);
 
 	//If Dead Reckoning algorithm is set to static, compare actual location to the last location that was sent out in a PDU. Otherwise, continue with where DR thinks entity is at
 	FVector ecefLocationToCompareTo = (DeadReckoningAlgorithm == EDeadReckoningAlgorithm::Static) ? MostRecentEntityStatePDU.EcefLocation : MostRecentDeadReckonedEntityStatePDU.EcefLocation;
@@ -281,9 +282,9 @@ bool UDISSendComponent::CheckOrientationQuaternionThreshold()
 		FHeadingPitchRoll headingPitchRollDegrees;
 		FPsiThetaPhi psiThetaPhiRadians;
 
-		UDIS_BPFL::GetLatLonAltitudeFromUnrealLocation(GetOwner()->GetActorLocation(), GeoReferencingSystem, latLonAltDegreesMeters);
-		UDIS_BPFL::GetHeadingPitchRollFromUnrealRotation(GetOwner()->GetActorRotation(), GetOwner()->GetActorLocation(), GeoReferencingSystem, headingPitchRollDegrees);
-		UDIS_BPFL::CalculatePsiThetaPhiRadiansFromHeadingPitchRollDegreesAtLatLon(headingPitchRollDegrees, latLonAltDegreesMeters, psiThetaPhiRadians);
+		UGeospatial_BPFL::GetLatLonAltitudeFromUnrealLocation(GetOwner()->GetActorLocation(), GeoReferencingSystem, latLonAltDegreesMeters);
+		UGeospatial_BPFL::GetHeadingPitchRollFromUnrealRotation(GetOwner()->GetActorRotation(), GetOwner()->GetActorLocation(), GeoReferencingSystem, headingPitchRollDegrees);
+		UGeospatial_BPFL::CalculatePsiThetaPhiRadiansFromHeadingPitchRollDegreesAtLatLon(headingPitchRollDegrees, latLonAltDegreesMeters, psiThetaPhiRadians);
 
 		// Get the entity's current orientation quaternion
 		actualOrientationQuaternion = UDeadReckoning_BPFL::GetEntityOrientationQuaternion(psiThetaPhiRadians.Psi, psiThetaPhiRadians.Theta, psiThetaPhiRadians.Phi);
@@ -327,9 +328,9 @@ bool UDISSendComponent::CheckOrientationMatrixThreshold()
 		FHeadingPitchRoll headingPitchRollDegrees;
 		FPsiThetaPhi psiThetaPhiRadians;
 
-		UDIS_BPFL::GetLatLonAltitudeFromUnrealLocation(GetOwner()->GetActorLocation(), GeoReferencingSystem, latLonAltDegreesMeters);
-		UDIS_BPFL::GetHeadingPitchRollFromUnrealRotation(GetOwner()->GetActorRotation(), GetOwner()->GetActorLocation(), GeoReferencingSystem, headingPitchRollDegrees);
-		UDIS_BPFL::CalculatePsiThetaPhiRadiansFromHeadingPitchRollDegreesAtLatLon(headingPitchRollDegrees, latLonAltDegreesMeters, psiThetaPhiRadians);
+		UGeospatial_BPFL::GetLatLonAltitudeFromUnrealLocation(GetOwner()->GetActorLocation(), GeoReferencingSystem, latLonAltDegreesMeters);
+		UGeospatial_BPFL::GetHeadingPitchRollFromUnrealRotation(GetOwner()->GetActorRotation(), GetOwner()->GetActorLocation(), GeoReferencingSystem, headingPitchRollDegrees);
+		UGeospatial_BPFL::CalculatePsiThetaPhiRadiansFromHeadingPitchRollDegreesAtLatLon(headingPitchRollDegrees, latLonAltDegreesMeters, psiThetaPhiRadians);
 
 		// Get the entity's current orientation matrix
 		ActualOrientationMatrix = UDeadReckoning_BPFL::GetEntityOrientationMatrix(psiThetaPhiRadians.Psi, psiThetaPhiRadians.Theta, psiThetaPhiRadians.Phi);
@@ -399,8 +400,8 @@ void UDISSendComponent::CalculateECEFLinearVelocityAndAcceleration(FVector& ECEF
 	{
 		FVector curECEFLocation;
 		FVector lastECEFLocation;
-		UDIS_BPFL::GetEcefXYZFromUnrealLocation(GetOwner()->GetActorLocation(), GeoReferencingSystem, curECEFLocation);
-		UDIS_BPFL::GetEcefXYZFromUnrealLocation(LastCalculatedUnrealLocation, GeoReferencingSystem, lastECEFLocation);
+		UGeospatial_BPFL::GetEcefXYZFromUnrealLocation(GetOwner()->GetActorLocation(), GeoReferencingSystem, curECEFLocation);
+		UGeospatial_BPFL::GetEcefXYZFromUnrealLocation(LastCalculatedUnrealLocation, GeoReferencingSystem, lastECEFLocation);
 
 		FVector lastECEFLinVel = LastCalculatedECEFLinearVelocity;
 		ECEFLinearVelocity = (curECEFLocation - lastECEFLocation) / DeltaTimeSinceLastCalculationUpdate;
@@ -428,7 +429,7 @@ void UDISSendComponent::CalculateBodyLinearVelocityAndAcceleration(FVector Angul
 
 		//Calculate the centripetal acceleration in body space
 		glm::dvec3 dvecAngularVelocity = glm::dvec3(AngularVelocity.X, AngularVelocity.Y, AngularVelocity.Z);
-		glm::dmat3x3 SkewMatrix = UDIS_BPFL::CreateNCrossXMatrix(dvecAngularVelocity);
+		glm::dmat3x3 SkewMatrix = UGeospatial_BPFL::CreateNCrossXMatrix(dvecAngularVelocity);
 		glm::dvec3 dvecBodyVelocityVector = glm::dvec3(BodyLinearVelocity.X, BodyLinearVelocity.Y, BodyLinearVelocity.Z);
 		glm::dvec3 dvecCentripetalAcceleration = (SkewMatrix * dvecBodyVelocityVector);
 

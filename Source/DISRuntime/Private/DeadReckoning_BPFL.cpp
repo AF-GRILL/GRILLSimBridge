@@ -1,10 +1,10 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 //Header file
-#include "DIS/DeadReckoning_BPFL.h"
+#include "DeadReckoning_BPFL.h"
 
 //Project headers
-#include "DIS/DIS_BPFL.h"
+#include "Geospatial_BPFL.h"
 
 //Unreal Engine headers
 #include "Algo/Reverse.h"
@@ -28,13 +28,13 @@ FRotator UDeadReckoning_BPFL::CalculateDeadReckonedEulerAnglesFromQuaternion(glm
 	FQuat finalDeadReckonedQuat = EntityRotationQuaternion * deadReckonedQuaternion;
 
 	//Convert quaternion to Psi, Thet, Phi
-	float psi = FMath::Atan2(2 * (finalDeadReckonedQuat.X * finalDeadReckonedQuat.Y + finalDeadReckonedQuat.W * finalDeadReckonedQuat.Z),
+	double psi = FMath::Atan2(2 * (finalDeadReckonedQuat.X * finalDeadReckonedQuat.Y + finalDeadReckonedQuat.W * finalDeadReckonedQuat.Z),
 		(FMath::Square(finalDeadReckonedQuat.W) + FMath::Square(finalDeadReckonedQuat.X) - FMath::Square(finalDeadReckonedQuat.Y) - FMath::Square(finalDeadReckonedQuat.Z)));
-	float theta = FMath::Asin(-2 * (finalDeadReckonedQuat.X * finalDeadReckonedQuat.Z - finalDeadReckonedQuat.W * finalDeadReckonedQuat.Y));
-	float phi = FMath::Atan2(2 * (finalDeadReckonedQuat.Y * finalDeadReckonedQuat.Z + finalDeadReckonedQuat.W * finalDeadReckonedQuat.X),
+	double theta = FMath::Asin(-2 * (finalDeadReckonedQuat.X * finalDeadReckonedQuat.Z - finalDeadReckonedQuat.W * finalDeadReckonedQuat.Y));
+	double phi = FMath::Atan2(2 * (finalDeadReckonedQuat.Y * finalDeadReckonedQuat.Z + finalDeadReckonedQuat.W * finalDeadReckonedQuat.X),
 		(FMath::Square(finalDeadReckonedQuat.W) - FMath::Square(finalDeadReckonedQuat.X) - FMath::Square(finalDeadReckonedQuat.Y) + FMath::Square(finalDeadReckonedQuat.Z)));
 
-	if (theta == glm::pi<float>() / 2)
+	if (theta == glm::pi<double>() / 2)
 	{
 		theta = 1e-5;
 	}
@@ -62,8 +62,8 @@ TArray<uint8> UDeadReckoning_BPFL::FormOtherParameters(EDeadReckoningAlgorithm D
 		FGeographicCoordinates lla;
 		FHeadingPitchRoll hprRadians;
 		FPsiThetaPhi psiThetaPhiRadians = FPsiThetaPhi(EntityPsiThetaPhiRadians.Yaw, EntityPsiThetaPhiRadians.Pitch, EntityPsiThetaPhiRadians.Roll);
-		UDIS_BPFL::CalculateLatLonAltitudeFromEcefXYZ(EntityECEFLocation, lla);
-		UDIS_BPFL::CalculateHeadingPitchRollRadiansFromPsiThetaPhiRadiansAtLatLon(psiThetaPhiRadians, lla, hprRadians);
+		UGeospatial_BPFL::CalculateLatLonAltitudeFromEcefXYZ(EntityECEFLocation, lla);
+		UGeospatial_BPFL::CalculateHeadingPitchRollRadiansFromPsiThetaPhiRadiansAtLatLon(psiThetaPhiRadians, lla, hprRadians);
 
 		//Convert the floats to unsigned char arrays
 		memcpy(charHeading, &hprRadians.Heading, sizeof(hprRadians.Heading));
@@ -182,10 +182,10 @@ void UDeadReckoning_BPFL::ConvertLocalRotatorToPsiThetaPhiRadians(FVector ECEFLo
 {
 	//Convert Local Rotator from Heading, Pitch, Roll to Psi, Theta, Phi
 	FGeographicCoordinates lla;
-	UDIS_BPFL::CalculateLatLonAltitudeFromEcefXYZ(ECEFLocation, lla);
+	UGeospatial_BPFL::CalculateLatLonAltitudeFromEcefXYZ(ECEFLocation, lla);
 
 	FHeadingPitchRoll hprRadians = FHeadingPitchRoll(LocalRotatorRadians.Yaw, LocalRotatorRadians.Pitch, LocalRotatorRadians.Roll);
-	UDIS_BPFL::CalculatePsiThetaPhiRadiansFromHeadingPitchRollRadiansAtLatLon(hprRadians, lla, PsiThetaPhiRadians);
+	UGeospatial_BPFL::CalculatePsiThetaPhiRadiansFromHeadingPitchRollRadiansAtLatLon(hprRadians, lla, PsiThetaPhiRadians);
 }
 
 bool UDeadReckoning_BPFL::GetLocalQuaternionAngles(TArray<uint8> OtherDeadReckoningParameters, FQuat& EntityOrientation)
@@ -203,7 +203,7 @@ bool UDeadReckoning_BPFL::GetLocalQuaternionAngles(TArray<uint8> OtherDeadReckon
 	unsigned char charQuX[sizeof(float)] = { OtherDeadReckoningParameters[3], OtherDeadReckoningParameters[4], OtherDeadReckoningParameters[5], OtherDeadReckoningParameters[6] };
 	unsigned char charQuY[sizeof(float)] = { OtherDeadReckoningParameters[7], OtherDeadReckoningParameters[8], OtherDeadReckoningParameters[9], OtherDeadReckoningParameters[10] };
 	unsigned char charQuZ[sizeof(float)] = { OtherDeadReckoningParameters[11], OtherDeadReckoningParameters[12], OtherDeadReckoningParameters[13], OtherDeadReckoningParameters[14] };
-	
+
 	if (IsMachineLittleEndian())
 	{
 		Algo::Reverse(charQuX);
@@ -251,7 +251,7 @@ glm::dmat3 UDeadReckoning_BPFL::CreateDeadReckoningMatrix(glm::dvec3 AngularVelo
 
 	glm::dmat3 DeadReckoningMatrix = (((1 - CosOmega) / glm::pow(AngularVelocityMagnitude, 2)) * AngularVelocity) +
 		(CosOmega * glm::dmat3(1)) -
-		(SinOmega / AngularVelocityMagnitude * UDIS_BPFL::CreateNCrossXMatrix(AngularVelocityVector));
+		(SinOmega / AngularVelocityMagnitude * UGeospatial_BPFL::CreateNCrossXMatrix(AngularVelocityVector));
 
 	return DeadReckoningMatrix;
 }
@@ -358,7 +358,7 @@ void UDeadReckoning_BPFL::CalculateDeadReckonedOrientation(const double PsiRadia
 
 glm::dvec3 UDeadReckoning_BPFL::GetEntityBodyDeadReckonedPosition(const glm::dvec3 InitialPositionVector, const glm::dvec3 BodyVelocityVector, const glm::dvec3 BodyLinearAccelerationVector, const glm::dvec3 BodyAngularVelocityVector, const glm::dvec3 EntityOrientation, const double DeltaTime, const bool IncludeAcceleration)
 {
-	const auto SkewMatrix = UDIS_BPFL::CreateNCrossXMatrix(BodyAngularVelocityVector);
+	const auto SkewMatrix = UGeospatial_BPFL::CreateNCrossXMatrix(BodyAngularVelocityVector);
 	const auto BodyAccelerationVector = (IncludeAcceleration) ? BodyLinearAccelerationVector - (SkewMatrix * BodyVelocityVector) : glm::dvec3(0);
 
 	// Get the entity's current orientation matrix
@@ -391,291 +391,275 @@ glm::dvec3 UDeadReckoning_BPFL::GetEntityBodyDeadReckonedPosition(const glm::dve
 	return InitialPositionVector + InverseInitialOrientationMatrix * ((R1 * BodyVelocityVector) + (R2 * BodyAccelerationVector));
 }
 
-bool UDeadReckoning_BPFL::DeadReckoning(FEntityStatePDU EntityPDUToDeadReckon, float DeltaTime, FEntityStatePDU& DeadReckonedEntityPDU)
+bool UDeadReckoning_BPFL::PerformDeadReckoning(const FVector& EcefLocation, const FRotator& PsiThetaPhiRadians, const FVector& LinearVelocity, const FDeadReckoningParameters& DeadReckoningParameters, const float& DeltaTime,
+	FVector& DeadReckonedEcefLocation, FRotator& DeadReckonedPsiThetaPhiRadians, FVector& DeadReckonedEntityLinearVelocity)
 {
-	DeadReckonedEntityPDU = EntityPDUToDeadReckon;
-	DeadReckonedEntityPDU.Timestamp.IncrementTimestamp(DeltaTime);
 	bool bSupported = true;
 
-	//If the entity is frozen, don't update dead reckoning
-	if (EntityPDUToDeadReckon.EntityAppearance.IsFrozen)
-	{
-		return false;
-	}
-
-	switch (EntityPDUToDeadReckon.DeadReckoningParameters.DeadReckoningAlgorithm)
+	switch (DeadReckoningParameters.DeadReckoningAlgorithm)
 	{
 	case EDeadReckoningAlgorithm::Static: // Static
 	{
 		FRotator LocalRotator;
-		bool bUseOtherParams = GetLocalEulerAngles(EntityPDUToDeadReckon.DeadReckoningParameters.OtherParameters, LocalRotator);
+		bool bUseOtherParams = GetLocalEulerAngles(DeadReckoningParameters.OtherParameters, LocalRotator);
 
 		if (bUseOtherParams)
 		{
 			FPsiThetaPhi psiThetaPhiRadians;
-			ConvertLocalRotatorToPsiThetaPhiRadians(EntityPDUToDeadReckon.EcefLocation, LocalRotator, psiThetaPhiRadians);
-			DeadReckonedEntityPDU.EntityOrientation = FRotator(psiThetaPhiRadians.Theta, psiThetaPhiRadians.Psi, psiThetaPhiRadians.Phi);
+			ConvertLocalRotatorToPsiThetaPhiRadians(EcefLocation, LocalRotator, psiThetaPhiRadians);
+			DeadReckonedPsiThetaPhiRadians = FRotator(psiThetaPhiRadians.Theta, psiThetaPhiRadians.Psi, psiThetaPhiRadians.Phi);
 		}
 
 		break;
 	}
-
 	case EDeadReckoningAlgorithm::FPW: // Fixed Position World (FPW)
 	{
 		// Set entity orientation
 		FRotator LocalRotator;
-		bool bUseOtherParams = GetLocalEulerAngles(EntityPDUToDeadReckon.DeadReckoningParameters.OtherParameters, LocalRotator);
+		bool bUseOtherParams = GetLocalEulerAngles(DeadReckoningParameters.OtherParameters, LocalRotator);
 
 		// Calculate and set entity location
-		glm::dvec3 PositionVector = glm::dvec3(EntityPDUToDeadReckon.EcefLocation.X, EntityPDUToDeadReckon.EcefLocation.Y, EntityPDUToDeadReckon.EcefLocation.Z);
-		glm::dvec3 VelocityVector = glm::dvec3(EntityPDUToDeadReckon.EntityLinearVelocity.X, EntityPDUToDeadReckon.EntityLinearVelocity.Y, EntityPDUToDeadReckon.EntityLinearVelocity.Z);
+		glm::dvec3 PositionVector = glm::dvec3(EcefLocation.X, EcefLocation.Y, EcefLocation.Z);
+		glm::dvec3 VelocityVector = glm::dvec3(LinearVelocity.X, LinearVelocity.Y, LinearVelocity.Z);
 
 		auto CalculatedPositionVector = CalculateDeadReckonedPosition(PositionVector, VelocityVector, glm::dvec3(0), DeltaTime);
 
-		DeadReckonedEntityPDU.EcefLocation.X = CalculatedPositionVector.x;
-		DeadReckonedEntityPDU.EcefLocation.Y = CalculatedPositionVector.y;
-		DeadReckonedEntityPDU.EcefLocation.Z = CalculatedPositionVector.z;
+		DeadReckonedEcefLocation.X = CalculatedPositionVector.x;
+		DeadReckonedEcefLocation.Y = CalculatedPositionVector.y;
+		DeadReckonedEcefLocation.Z = CalculatedPositionVector.z;
 
 		if (bUseOtherParams)
 		{
 			FPsiThetaPhi psiThetaPhiRadians;
-			ConvertLocalRotatorToPsiThetaPhiRadians(EntityPDUToDeadReckon.EcefLocation, LocalRotator, psiThetaPhiRadians);
-			DeadReckonedEntityPDU.EntityOrientation = FRotator(psiThetaPhiRadians.Theta, psiThetaPhiRadians.Psi, psiThetaPhiRadians.Phi);
+			ConvertLocalRotatorToPsiThetaPhiRadians(EcefLocation, LocalRotator, psiThetaPhiRadians);
+			DeadReckonedPsiThetaPhiRadians = FRotator(psiThetaPhiRadians.Theta, psiThetaPhiRadians.Psi, psiThetaPhiRadians.Phi);
 		}
 		break;
 	}
-
 	case EDeadReckoningAlgorithm::RPW: // Rotation Position World (RPW)
 	{
 		FQuat EntityRotationQuaternion;
-		bool bUseOtherParams = GetLocalQuaternionAngles(DeadReckonedEntityPDU.DeadReckoningParameters.OtherParameters, EntityRotationQuaternion);
+		bool bUseOtherParams = GetLocalQuaternionAngles(DeadReckoningParameters.OtherParameters, EntityRotationQuaternion);
 
 		// Calculate and set entity location
-		glm::dvec3 PositionVector = glm::dvec3(EntityPDUToDeadReckon.EcefLocation.X, EntityPDUToDeadReckon.EcefLocation.Y, EntityPDUToDeadReckon.EcefLocation.Z);
-		glm::dvec3 VelocityVector = glm::dvec3(EntityPDUToDeadReckon.EntityLinearVelocity.X, EntityPDUToDeadReckon.EntityLinearVelocity.Y, EntityPDUToDeadReckon.EntityLinearVelocity.Z);
+		glm::dvec3 PositionVector = glm::dvec3(EcefLocation.X, EcefLocation.Y, EcefLocation.Z);
+		glm::dvec3 VelocityVector = glm::dvec3(LinearVelocity.X, LinearVelocity.Y, LinearVelocity.Z);
 
 		auto CalculatedPositionVector = CalculateDeadReckonedPosition(PositionVector, VelocityVector, glm::dvec3(0), DeltaTime);
 
-		DeadReckonedEntityPDU.EcefLocation.X = CalculatedPositionVector.x;
-		DeadReckonedEntityPDU.EcefLocation.Y = CalculatedPositionVector.y;
-		DeadReckonedEntityPDU.EcefLocation.Z = CalculatedPositionVector.z;
+		DeadReckonedEcefLocation.X = CalculatedPositionVector.x;
+		DeadReckonedEcefLocation.Y = CalculatedPositionVector.y;
+		DeadReckonedEcefLocation.Z = CalculatedPositionVector.z;
 
 		if (bUseOtherParams)
 		{
-			auto AngularVelocityVector = glm::dvec3(EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.X,
-				EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.Y, EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.Z);
+			auto AngularVelocityVector = glm::dvec3(DeadReckoningParameters.EntityAngularVelocity.X,
+				DeadReckoningParameters.EntityAngularVelocity.Y, DeadReckoningParameters.EntityAngularVelocity.Z);
 
-			DeadReckonedEntityPDU.EntityOrientation = CalculateDeadReckonedEulerAnglesFromQuaternion(AngularVelocityVector, EntityRotationQuaternion, DeltaTime);
+			DeadReckonedPsiThetaPhiRadians = CalculateDeadReckonedEulerAnglesFromQuaternion(AngularVelocityVector, EntityRotationQuaternion, DeltaTime);
 		}
 		else
 		{
-			glm::dvec3 AngularVelocityVector = glm::dvec3(EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.X,
-				EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.Y, EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.Z);
+			glm::dvec3 AngularVelocityVector = glm::dvec3(DeadReckoningParameters.EntityAngularVelocity.X,
+				DeadReckoningParameters.EntityAngularVelocity.Y, DeadReckoningParameters.EntityAngularVelocity.Z);
 			//NOTE: Roll=Phi, Pitch=Theta, Yaw=Psi
 			double PsiRadians, ThetaRadians, PhiRadians;
-			CalculateDeadReckonedOrientation(EntityPDUToDeadReckon.EntityOrientation.Yaw,
-				EntityPDUToDeadReckon.EntityOrientation.Pitch, EntityPDUToDeadReckon.EntityOrientation.Roll, AngularVelocityVector, DeltaTime, PsiRadians, ThetaRadians, PhiRadians);
+			CalculateDeadReckonedOrientation(PsiThetaPhiRadians.Yaw,
+				PsiThetaPhiRadians.Pitch, PsiThetaPhiRadians.Roll, AngularVelocityVector, DeltaTime, PsiRadians, ThetaRadians, PhiRadians);
 
-			DeadReckonedEntityPDU.EntityOrientation = FRotator(ThetaRadians, PsiRadians, PhiRadians);
+			DeadReckonedPsiThetaPhiRadians = FRotator(ThetaRadians, PsiRadians, PhiRadians);
 		}
 		break;
 	}
-
 	case EDeadReckoningAlgorithm::RVW: // Rotation Velocity World (RVW)
 	{
 		FQuat EntityRotationQuaternion;
-		bool bUseOtherParams = GetLocalQuaternionAngles(DeadReckonedEntityPDU.DeadReckoningParameters.OtherParameters, EntityRotationQuaternion);
+		bool bUseOtherParams = GetLocalQuaternionAngles(DeadReckoningParameters.OtherParameters, EntityRotationQuaternion);
 
 		// Calculate and set entity location
-		glm::dvec3 PositionVector = glm::dvec3(EntityPDUToDeadReckon.EcefLocation.X, EntityPDUToDeadReckon.EcefLocation.Y, EntityPDUToDeadReckon.EcefLocation.Z);
-		glm::dvec3 VelocityVector = glm::dvec3(EntityPDUToDeadReckon.EntityLinearVelocity.X, EntityPDUToDeadReckon.EntityLinearVelocity.Y, EntityPDUToDeadReckon.EntityLinearVelocity.Z);
-		glm::dvec3 AccelerationVector = glm::dvec3(EntityPDUToDeadReckon.DeadReckoningParameters.EntityLinearAcceleration.X,
-			EntityPDUToDeadReckon.DeadReckoningParameters.EntityLinearAcceleration.Y, EntityPDUToDeadReckon.DeadReckoningParameters.EntityLinearAcceleration.Z);
+		glm::dvec3 PositionVector = glm::dvec3(EcefLocation.X, EcefLocation.Y, EcefLocation.Z);
+		glm::dvec3 VelocityVector = glm::dvec3(LinearVelocity.X, LinearVelocity.Y, LinearVelocity.Z);
+		glm::dvec3 AccelerationVector = glm::dvec3(DeadReckoningParameters.EntityLinearAcceleration.X,
+			DeadReckoningParameters.EntityLinearAcceleration.Y, DeadReckoningParameters.EntityLinearAcceleration.Z);
 
 		auto CalculatedPositionVector = CalculateDeadReckonedPosition(PositionVector, VelocityVector, AccelerationVector, DeltaTime);
 
-		DeadReckonedEntityPDU.EcefLocation.X = CalculatedPositionVector.x;
-		DeadReckonedEntityPDU.EcefLocation.Y = CalculatedPositionVector.y;
-		DeadReckonedEntityPDU.EcefLocation.Z = CalculatedPositionVector.z;
+		DeadReckonedEcefLocation.X = CalculatedPositionVector.x;
+		DeadReckonedEcefLocation.Y = CalculatedPositionVector.y;
+		DeadReckonedEcefLocation.Z = CalculatedPositionVector.z;
 
 		if (bUseOtherParams)
 		{
-			auto AngularVelocityVector = glm::dvec3(EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.X,
-				EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.Y, EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.Z);
+			auto AngularVelocityVector = glm::dvec3(DeadReckoningParameters.EntityAngularVelocity.X,
+				DeadReckoningParameters.EntityAngularVelocity.Y, DeadReckoningParameters.EntityAngularVelocity.Z);
 
-			DeadReckonedEntityPDU.EntityOrientation = CalculateDeadReckonedEulerAnglesFromQuaternion(AngularVelocityVector, EntityRotationQuaternion, DeltaTime);
+			DeadReckonedPsiThetaPhiRadians = CalculateDeadReckonedEulerAnglesFromQuaternion(AngularVelocityVector, EntityRotationQuaternion, DeltaTime);
 		}
 		else
 		{
-			glm::dvec3 AngularVelocityVector = glm::dvec3(EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.X,
-				EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.Y, EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.Z);
+			glm::dvec3 AngularVelocityVector = glm::dvec3(DeadReckoningParameters.EntityAngularVelocity.X,
+				DeadReckoningParameters.EntityAngularVelocity.Y, DeadReckoningParameters.EntityAngularVelocity.Z);
 			//NOTE: Roll=Phi, Pitch=Theta, Yaw=Psi
 			double PsiRadians, ThetaRadians, PhiRadians;
-			CalculateDeadReckonedOrientation(EntityPDUToDeadReckon.EntityOrientation.Yaw, EntityPDUToDeadReckon.EntityOrientation.Pitch,
-				EntityPDUToDeadReckon.EntityOrientation.Roll, AngularVelocityVector, DeltaTime, PsiRadians, ThetaRadians, PhiRadians);
+			CalculateDeadReckonedOrientation(PsiThetaPhiRadians.Yaw, PsiThetaPhiRadians.Pitch,
+				PsiThetaPhiRadians.Roll, AngularVelocityVector, DeltaTime, PsiRadians, ThetaRadians, PhiRadians);
 
-			DeadReckonedEntityPDU.EntityOrientation = FRotator(ThetaRadians, PsiRadians, PhiRadians);
+			DeadReckonedPsiThetaPhiRadians = FRotator(ThetaRadians, PsiRadians, PhiRadians);
 		}
 		break;
 	}
-
 	case EDeadReckoningAlgorithm::FVW: // Fixed Velocity World (FVW)
 	{
 		FRotator LocalRotator;
-		bool bUseOtherParams = GetLocalEulerAngles(EntityPDUToDeadReckon.DeadReckoningParameters.OtherParameters, LocalRotator);
+		bool bUseOtherParams = GetLocalEulerAngles(DeadReckoningParameters.OtherParameters, LocalRotator);
 
 		// Calculate and set entity location
-		glm::dvec3 PositionVector = glm::dvec3(EntityPDUToDeadReckon.EcefLocation.X, EntityPDUToDeadReckon.EcefLocation.Y, EntityPDUToDeadReckon.EcefLocation.Z);
-		glm::dvec3 VelocityVector = glm::dvec3(EntityPDUToDeadReckon.EntityLinearVelocity.X, EntityPDUToDeadReckon.EntityLinearVelocity.Y, EntityPDUToDeadReckon.EntityLinearVelocity.Z);
-		glm::dvec3 AccelerationVector = glm::dvec3(EntityPDUToDeadReckon.DeadReckoningParameters.EntityLinearAcceleration.X,
-			EntityPDUToDeadReckon.DeadReckoningParameters.EntityLinearAcceleration.Y, EntityPDUToDeadReckon.DeadReckoningParameters.EntityLinearAcceleration.Z);
+		glm::dvec3 PositionVector = glm::dvec3(EcefLocation.X, EcefLocation.Y, EcefLocation.Z);
+		glm::dvec3 VelocityVector = glm::dvec3(LinearVelocity.X, LinearVelocity.Y, LinearVelocity.Z);
+		glm::dvec3 AccelerationVector = glm::dvec3(DeadReckoningParameters.EntityLinearAcceleration.X,
+			DeadReckoningParameters.EntityLinearAcceleration.Y, DeadReckoningParameters.EntityLinearAcceleration.Z);
 
 		auto CalculatedPositionVector = CalculateDeadReckonedPosition(PositionVector, VelocityVector, AccelerationVector, DeltaTime);
 
-		DeadReckonedEntityPDU.EcefLocation.X = CalculatedPositionVector.x;
-		DeadReckonedEntityPDU.EcefLocation.Y = CalculatedPositionVector.y;
-		DeadReckonedEntityPDU.EcefLocation.Z = CalculatedPositionVector.z;
+		DeadReckonedEcefLocation.X = CalculatedPositionVector.x;
+		DeadReckonedEcefLocation.Y = CalculatedPositionVector.y;
+		DeadReckonedEcefLocation.Z = CalculatedPositionVector.z;
 
 		if (bUseOtherParams)
 		{
 			FPsiThetaPhi psiThetaPhiRadians;
-			ConvertLocalRotatorToPsiThetaPhiRadians(EntityPDUToDeadReckon.EcefLocation, LocalRotator, psiThetaPhiRadians);
-			DeadReckonedEntityPDU.EntityOrientation = FRotator(psiThetaPhiRadians.Theta, psiThetaPhiRadians.Psi, psiThetaPhiRadians.Phi);
+			ConvertLocalRotatorToPsiThetaPhiRadians(EcefLocation, LocalRotator, psiThetaPhiRadians);
+			DeadReckonedPsiThetaPhiRadians = FRotator(psiThetaPhiRadians.Theta, psiThetaPhiRadians.Psi, psiThetaPhiRadians.Phi);
 		}
 		break;
 	}
-
 	case EDeadReckoningAlgorithm::FPB: // Fixed Position Body (FPB)
 	{
 		FRotator LocalRotator;
-		bool bUseOtherParams = GetLocalEulerAngles(EntityPDUToDeadReckon.DeadReckoningParameters.OtherParameters, LocalRotator);
+		bool bUseOtherParams = GetLocalEulerAngles(DeadReckoningParameters.OtherParameters, LocalRotator);
 
-		auto InitialPosition = glm::dvec3(EntityPDUToDeadReckon.EcefLocation.X, EntityPDUToDeadReckon.EcefLocation.Y, EntityPDUToDeadReckon.EcefLocation.Z);
-		auto BodyVelocityVector = glm::dvec3(EntityPDUToDeadReckon.EntityLinearVelocity.X, EntityPDUToDeadReckon.EntityLinearVelocity.Y, EntityPDUToDeadReckon.EntityLinearVelocity.Z);
+		auto InitialPosition = glm::dvec3(EcefLocation.X, EcefLocation.Y, EcefLocation.Z);
+		auto BodyVelocityVector = glm::dvec3(LinearVelocity.X, LinearVelocity.Y, LinearVelocity.Z);
 		auto BodyAngularVelocityVector = glm::dvec3(0);
-		auto EntityOrientation = glm::dvec3(EntityPDUToDeadReckon.EntityOrientation.Yaw, EntityPDUToDeadReckon.EntityOrientation.Pitch, EntityPDUToDeadReckon.EntityOrientation.Roll);
+		auto EntityOrientation = glm::dvec3(PsiThetaPhiRadians.Yaw, PsiThetaPhiRadians.Pitch, PsiThetaPhiRadians.Roll);
 
 		glm::dvec3 CalculatedPositionVector = GetEntityBodyDeadReckonedPosition(InitialPosition, BodyVelocityVector, glm::dvec3(0),
 			BodyAngularVelocityVector, EntityOrientation, DeltaTime, false);
 
-		DeadReckonedEntityPDU.EcefLocation.X = CalculatedPositionVector.x;
-		DeadReckonedEntityPDU.EcefLocation.Y = CalculatedPositionVector.y;
-		DeadReckonedEntityPDU.EcefLocation.Z = CalculatedPositionVector.z;
+		DeadReckonedEcefLocation.X = CalculatedPositionVector.x;
+		DeadReckonedEcefLocation.Y = CalculatedPositionVector.y;
+		DeadReckonedEcefLocation.Z = CalculatedPositionVector.z;
 
 		if (bUseOtherParams)
 		{
 			FPsiThetaPhi psiThetaPhiRadians;
-			ConvertLocalRotatorToPsiThetaPhiRadians(EntityPDUToDeadReckon.EcefLocation, LocalRotator, psiThetaPhiRadians);
-			DeadReckonedEntityPDU.EntityOrientation = FRotator(psiThetaPhiRadians.Theta, psiThetaPhiRadians.Psi, psiThetaPhiRadians.Phi);
+			ConvertLocalRotatorToPsiThetaPhiRadians(EcefLocation, LocalRotator, psiThetaPhiRadians);
+			DeadReckonedPsiThetaPhiRadians = FRotator(psiThetaPhiRadians.Theta, psiThetaPhiRadians.Psi, psiThetaPhiRadians.Phi);
 		}
 
 		break;
 	}
-
 	case EDeadReckoningAlgorithm::RPB: // Rotation Position Body (RPB)
 	{
 		FQuat EntityRotationQuaternion;
-		bool bUseOtherParams = GetLocalQuaternionAngles(DeadReckonedEntityPDU.DeadReckoningParameters.OtherParameters, EntityRotationQuaternion);
+		bool bUseOtherParams = GetLocalQuaternionAngles(DeadReckoningParameters.OtherParameters, EntityRotationQuaternion);
 
-		auto InitialPosition = glm::dvec3(EntityPDUToDeadReckon.EcefLocation.X, EntityPDUToDeadReckon.EcefLocation.Y, EntityPDUToDeadReckon.EcefLocation.Z);
-		auto BodyVelocityVector = glm::dvec3(EntityPDUToDeadReckon.EntityLinearVelocity.X, EntityPDUToDeadReckon.EntityLinearVelocity.Y, EntityPDUToDeadReckon.EntityLinearVelocity.Z);
+		auto InitialPosition = glm::dvec3(EcefLocation.X, EcefLocation.Y, EcefLocation.Z);
+		auto BodyVelocityVector = glm::dvec3(LinearVelocity.X, LinearVelocity.Y, LinearVelocity.Z);
 		auto BodyAngularVelocityVector = glm::dvec3(0);
-		auto EntityOrientation = glm::dvec3(EntityPDUToDeadReckon.EntityOrientation.Yaw, EntityPDUToDeadReckon.EntityOrientation.Pitch, EntityPDUToDeadReckon.EntityOrientation.Roll);
+		auto EntityOrientation = glm::dvec3(PsiThetaPhiRadians.Yaw, PsiThetaPhiRadians.Pitch, PsiThetaPhiRadians.Roll);
 
 		glm::dvec3 CalculatedPositionVector = GetEntityBodyDeadReckonedPosition(InitialPosition, BodyVelocityVector, glm::dvec3(0),
 			BodyAngularVelocityVector, EntityOrientation, DeltaTime, false);
 
-		DeadReckonedEntityPDU.EcefLocation.X = CalculatedPositionVector.x;
-		DeadReckonedEntityPDU.EcefLocation.Y = CalculatedPositionVector.y;
-		DeadReckonedEntityPDU.EcefLocation.Z = CalculatedPositionVector.z;
+		DeadReckonedEcefLocation.X = CalculatedPositionVector.x;
+		DeadReckonedEcefLocation.Y = CalculatedPositionVector.y;
+		DeadReckonedEcefLocation.Z = CalculatedPositionVector.z;
 
 		if (bUseOtherParams)
 		{
-			auto AngularVelocityVector = glm::dvec3(EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.X,
-				EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.Y, EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.Z);
+			auto AngularVelocityVector = glm::dvec3(DeadReckoningParameters.EntityAngularVelocity.X,
+				DeadReckoningParameters.EntityAngularVelocity.Y, DeadReckoningParameters.EntityAngularVelocity.Z);
 
-			DeadReckonedEntityPDU.EntityOrientation = CalculateDeadReckonedEulerAnglesFromQuaternion(AngularVelocityVector, EntityRotationQuaternion, DeltaTime);
+			DeadReckonedPsiThetaPhiRadians = CalculateDeadReckonedEulerAnglesFromQuaternion(AngularVelocityVector, EntityRotationQuaternion, DeltaTime);
 		}
 		else
 		{
 			//NOTE: Roll=Phi, Pitch=Theta, Yaw=Psi
 			double PsiRadians, ThetaRadians, PhiRadians;
-			CalculateDeadReckonedOrientation(EntityPDUToDeadReckon.EntityOrientation.Yaw, EntityPDUToDeadReckon.EntityOrientation.Pitch,
-				EntityPDUToDeadReckon.EntityOrientation.Roll, BodyAngularVelocityVector, DeltaTime, PsiRadians, ThetaRadians, PhiRadians);
+			CalculateDeadReckonedOrientation(PsiThetaPhiRadians.Yaw, PsiThetaPhiRadians.Pitch,
+				PsiThetaPhiRadians.Roll, BodyAngularVelocityVector, DeltaTime, PsiRadians, ThetaRadians, PhiRadians);
 
-			DeadReckonedEntityPDU.EntityOrientation = FRotator(ThetaRadians, PsiRadians, PhiRadians);
+			DeadReckonedPsiThetaPhiRadians = FRotator(ThetaRadians, PsiRadians, PhiRadians);
 		}
 
 		break;
 	}
-
 	case EDeadReckoningAlgorithm::RVB: // Rotation Velocity Body (RVB)
 	{
 		FQuat EntityRotationQuaternion;
-		bool bUseOtherParams = GetLocalQuaternionAngles(DeadReckonedEntityPDU.DeadReckoningParameters.OtherParameters, EntityRotationQuaternion);
+		bool bUseOtherParams = GetLocalQuaternionAngles(DeadReckoningParameters.OtherParameters, EntityRotationQuaternion);
 
-		auto InitialPosition = glm::dvec3(EntityPDUToDeadReckon.EcefLocation.X, EntityPDUToDeadReckon.EcefLocation.Y, EntityPDUToDeadReckon.EcefLocation.Z);
-		auto BodyVelocityVector = glm::dvec3(EntityPDUToDeadReckon.EntityLinearVelocity.X, EntityPDUToDeadReckon.EntityLinearVelocity.Y, EntityPDUToDeadReckon.EntityLinearVelocity.Z);
-		auto BodyLinearAccelerationVector = glm::dvec3(EntityPDUToDeadReckon.DeadReckoningParameters.EntityLinearAcceleration.X,
-			EntityPDUToDeadReckon.DeadReckoningParameters.EntityLinearAcceleration.Y, EntityPDUToDeadReckon.DeadReckoningParameters.EntityLinearAcceleration.Z);
-		auto BodyAngularVelocityVector = glm::dvec3(EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.X,
-			EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.Y, EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.Z);
-		auto EntityOrientation = glm::dvec3(EntityPDUToDeadReckon.EntityOrientation.Yaw, EntityPDUToDeadReckon.EntityOrientation.Pitch, EntityPDUToDeadReckon.EntityOrientation.Roll);
+		auto InitialPosition = glm::dvec3(EcefLocation.X, EcefLocation.Y, EcefLocation.Z);
+		auto BodyVelocityVector = glm::dvec3(LinearVelocity.X, LinearVelocity.Y, LinearVelocity.Z);
+		auto BodyLinearAccelerationVector = glm::dvec3(DeadReckoningParameters.EntityLinearAcceleration.X,
+			DeadReckoningParameters.EntityLinearAcceleration.Y, DeadReckoningParameters.EntityLinearAcceleration.Z);
+		auto BodyAngularVelocityVector = glm::dvec3(DeadReckoningParameters.EntityAngularVelocity.X,
+			DeadReckoningParameters.EntityAngularVelocity.Y, DeadReckoningParameters.EntityAngularVelocity.Z);
+		auto EntityOrientation = glm::dvec3(PsiThetaPhiRadians.Yaw, PsiThetaPhiRadians.Pitch, PsiThetaPhiRadians.Roll);
 
 		glm::dvec3 CalculatedPositionVector = GetEntityBodyDeadReckonedPosition(InitialPosition, BodyVelocityVector, BodyLinearAccelerationVector,
 			BodyAngularVelocityVector, EntityOrientation, DeltaTime, true);
 
-		DeadReckonedEntityPDU.EcefLocation.X = CalculatedPositionVector.x;
-		DeadReckonedEntityPDU.EcefLocation.Y = CalculatedPositionVector.y;
-		DeadReckonedEntityPDU.EcefLocation.Z = CalculatedPositionVector.z;
+		DeadReckonedEcefLocation.X = CalculatedPositionVector.x;
+		DeadReckonedEcefLocation.Y = CalculatedPositionVector.y;
+		DeadReckonedEcefLocation.Z = CalculatedPositionVector.z;
 
 		if (bUseOtherParams)
 		{
-			DeadReckonedEntityPDU.EntityOrientation = CalculateDeadReckonedEulerAnglesFromQuaternion(BodyAngularVelocityVector, EntityRotationQuaternion, DeltaTime);
+			DeadReckonedPsiThetaPhiRadians = CalculateDeadReckonedEulerAnglesFromQuaternion(BodyAngularVelocityVector, EntityRotationQuaternion, DeltaTime);
 		}
 		else
 		{
 			//NOTE: Roll=Phi, Pitch=Theta, Yaw=Psi
 			double PsiRadians, ThetaRadians, PhiRadians;
-			CalculateDeadReckonedOrientation(EntityPDUToDeadReckon.EntityOrientation.Yaw, EntityPDUToDeadReckon.EntityOrientation.Pitch,
-				EntityPDUToDeadReckon.EntityOrientation.Roll, BodyAngularVelocityVector, DeltaTime, PsiRadians, ThetaRadians, PhiRadians);
+			CalculateDeadReckonedOrientation(PsiThetaPhiRadians.Yaw, PsiThetaPhiRadians.Pitch,
+				PsiThetaPhiRadians.Roll, BodyAngularVelocityVector, DeltaTime, PsiRadians, ThetaRadians, PhiRadians);
 
-			DeadReckonedEntityPDU.EntityOrientation = FRotator(ThetaRadians, PsiRadians, PhiRadians);
+			DeadReckonedPsiThetaPhiRadians = FRotator(ThetaRadians, PsiRadians, PhiRadians);
 		}
 
 		break;
 	}
-
 	case EDeadReckoningAlgorithm::FVB: // Fixed Velocity Body (FVB)
 	{
 		FRotator LocalRotator;
-		bool bUseOtherParams = GetLocalEulerAngles(EntityPDUToDeadReckon.DeadReckoningParameters.OtherParameters, LocalRotator);
+		bool bUseOtherParams = GetLocalEulerAngles(DeadReckoningParameters.OtherParameters, LocalRotator);
 
-		auto InitialPosition = glm::dvec3(EntityPDUToDeadReckon.EcefLocation.X, EntityPDUToDeadReckon.EcefLocation.Y, EntityPDUToDeadReckon.EcefLocation.Z);
-		auto BodyVelocityVector = glm::dvec3(EntityPDUToDeadReckon.EntityLinearVelocity.X, EntityPDUToDeadReckon.EntityLinearVelocity.Y, EntityPDUToDeadReckon.EntityLinearVelocity.Z);
-		auto BodyLinearAccelerationVector = glm::dvec3(EntityPDUToDeadReckon.DeadReckoningParameters.EntityLinearAcceleration.X,
-			EntityPDUToDeadReckon.DeadReckoningParameters.EntityLinearAcceleration.Y, EntityPDUToDeadReckon.DeadReckoningParameters.EntityLinearAcceleration.Z);
-		auto BodyAngularVelocityVector = glm::dvec3(EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.X,
-			EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.Y, EntityPDUToDeadReckon.DeadReckoningParameters.EntityAngularVelocity.Z);
-		auto EntityOrientation = glm::dvec3(EntityPDUToDeadReckon.EntityOrientation.Yaw, EntityPDUToDeadReckon.EntityOrientation.Pitch, EntityPDUToDeadReckon.EntityOrientation.Roll);
+		auto InitialPosition = glm::dvec3(EcefLocation.X, EcefLocation.Y, EcefLocation.Z);
+		auto BodyVelocityVector = glm::dvec3(LinearVelocity.X, LinearVelocity.Y, LinearVelocity.Z);
+		auto BodyLinearAccelerationVector = glm::dvec3(DeadReckoningParameters.EntityLinearAcceleration.X,
+			DeadReckoningParameters.EntityLinearAcceleration.Y, DeadReckoningParameters.EntityLinearAcceleration.Z);
+		auto BodyAngularVelocityVector = glm::dvec3(DeadReckoningParameters.EntityAngularVelocity.X,
+			DeadReckoningParameters.EntityAngularVelocity.Y, DeadReckoningParameters.EntityAngularVelocity.Z);
+		auto EntityOrientation = glm::dvec3(PsiThetaPhiRadians.Yaw, PsiThetaPhiRadians.Pitch, PsiThetaPhiRadians.Roll);
 
 		glm::dvec3 CalculatedPositionVector = GetEntityBodyDeadReckonedPosition(InitialPosition, BodyVelocityVector, BodyLinearAccelerationVector,
 			BodyAngularVelocityVector, EntityOrientation, DeltaTime, true);
 
-		DeadReckonedEntityPDU.EcefLocation.X = CalculatedPositionVector.x;
-		DeadReckonedEntityPDU.EcefLocation.Y = CalculatedPositionVector.y;
-		DeadReckonedEntityPDU.EcefLocation.Z = CalculatedPositionVector.z;
+		DeadReckonedEcefLocation.X = CalculatedPositionVector.x;
+		DeadReckonedEcefLocation.Y = CalculatedPositionVector.y;
+		DeadReckonedEcefLocation.Z = CalculatedPositionVector.z;
 
 		if (bUseOtherParams)
 		{
 			FPsiThetaPhi psiThetaPhiRadians;
-			ConvertLocalRotatorToPsiThetaPhiRadians(EntityPDUToDeadReckon.EcefLocation, LocalRotator, psiThetaPhiRadians);
-			DeadReckonedEntityPDU.EntityOrientation = FRotator(psiThetaPhiRadians.Theta, psiThetaPhiRadians.Psi, psiThetaPhiRadians.Phi);
+			ConvertLocalRotatorToPsiThetaPhiRadians(EcefLocation, LocalRotator, psiThetaPhiRadians);
+			DeadReckonedPsiThetaPhiRadians = FRotator(psiThetaPhiRadians.Theta, psiThetaPhiRadians.Psi, psiThetaPhiRadians.Phi);
 		}
 
 		break;
 	}
-
 	default: // Unknown
 	{
 		bSupported = false;
@@ -685,7 +669,7 @@ bool UDeadReckoning_BPFL::DeadReckoning(FEntityStatePDU EntityPDUToDeadReckon, f
 
 	if (bSupported)
 	{
-		DeadReckonedEntityPDU.EntityLinearVelocity += EntityPDUToDeadReckon.DeadReckoningParameters.EntityLinearAcceleration * DeltaTime;
+		DeadReckonedEntityLinearVelocity += DeadReckoningParameters.EntityLinearAcceleration * DeltaTime;
 	}
 
 	return bSupported;

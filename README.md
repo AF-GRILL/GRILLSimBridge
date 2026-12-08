@@ -593,6 +593,13 @@ _**Additional info for all of these topics can be found in their respective sect
 
 ![HLAHandleMappingsSettings](Resources/ReadMeImages/HLA/HLAHandleMappingsSettings.png)
 
+# Core Utilities Blueprint Function Library
+
+- Stores general functions that can be used across the plugin such as data type conversions.
+- Contains functions for converting between FStrings and byte arrays representations of the FStrings.
+
+![CoreUtilitiesBPFLFunctions](Resources/ReadMeImages/CoreUtilitiesBPFLFunctions.png)
+
 # Dead Reckoning Blueprint Function Library
 
 - Contains functions for performing Dead Reckoning

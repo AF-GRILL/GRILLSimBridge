@@ -1,10 +1,10 @@
 // Copyright 2022 Gaming Research Integration for Learning Lab. All Rights Reserved.
 
 //Header file
-#include "DeadReckoning_BPFL.h"
 #include "DIS/DIS_BPFL.h"
 
 //Unreal Engine headers
+#include "DeadReckoning_BPFL.h"
 #include "GeoReferencingSystem.h"
 #include "Geospatial_BPFL.h"
 

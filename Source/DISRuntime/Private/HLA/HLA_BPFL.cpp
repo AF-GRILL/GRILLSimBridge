@@ -107,19 +107,3 @@ UHLAValue* UHLA_BPFL::MakeHLAValueFromUInt64Array(const TArray<uint64> UIntArray
 	newObj->SetFromUInt64Array(UIntArray);
 	return newObj;
 }
-
-TArray<uint8> UHLA_BPFL::MakeByteArrayFromString(const FString StringToConvert)
-{
-	TArray<uint8> ByteArray;
-
-	FTCHARToUTF8 Converter(*StringToConvert);
-	ByteArray.Append(reinterpret_cast<const uint8*>(Converter.Get()), Converter.Length());
-
-	return ByteArray;
-}
-
-FString UHLA_BPFL::MakeStringFromByteArray(const TArray<uint8> ByteArray)
-{ 
-	FUTF8ToTCHAR converter(reinterpret_cast<const ANSICHAR*>(ByteArray.GetData()), ByteArray.Num());
-	return FString(converter.Length(), converter.Get());
-}

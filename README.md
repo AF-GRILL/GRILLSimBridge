@@ -1,4 +1,4 @@
-[![DISPluginLogo](Resources/Icon128.png)](https://www.af-grill.com/)
+[![SimBridgeLogo](Resources/Icon128.png)](https://www.af-grill.com/)
 
 # Getting Started
 
@@ -7,7 +7,7 @@
 - Put the unpacked plugin folder in the 'Plugins' folder for the desired project.
   - The plugins folder should be located in the root directory of the project. If not, create one.
 - Launch the project and allow Unreal to rebuild needed modules.
-- The GRILL DIS for Unreal plugin should be enabled upon the project opening.
+- The GRILL SimBridge plugin should be enabled upon the project opening.
 
 # Required Actors
 
@@ -16,20 +16,20 @@
 
 ![GeoReferencingSystemActor](Resources/ReadMeImages/GeoReferencingSystemActor.png)
 
-- The GeoReferencingSystem actor is required in a level and can be found from the GeoReference Plugin by Epic Games. This plugin should be included when the GRILL DIS for Unreal plugin is installed and it should be enabled by default.
+- The GeoReferencingSystem actor is required in a level and can be found from the GeoReference Plugin by Epic Games. This plugin should be included when the GRILL SimBridge plugin is installed and it should be enabled by default.
   - This actor stores the Origin Location in real world coordinates in either LLA or in Projected CRS. This is used for conversions between real world coordinated and Unreal Engine coordinates.
     - The website <http://epsg.io/> can be used for getting Projected CRS locations.
     - More information on the actor itself can be retrieved at [Unreal Engine's Georeferencing Documentation](https://docs.unrealengine.com/4.27/en-US/BuildingWorlds/Georeferencing/)
 
-![DistributedGameManagerActor](Resources/ReadMeImages/DistributedGameManagerActor.png)
+![SimBridgeGameManagerActor](Resources/ReadMeImages/SimBridgeGameManagerActor.png)
 
-- The Distributed Game Manager actor is also required in the level and is built into the GRILL DIS for Unreal plugin.
+- The SimBridge Game Manager actor is also required in the level and is built into the GRILL SimBridge plugin.
   - This actor stores the DIS Enumeration to class mappings, the HLA object subscription mappings, and other various DIS and HLA information.
-  - More information on the actor itself can be found in the [**Distributed Game Manager section**](#distributed-game-manager) below
+  - More information on the actor itself can be found in the [**SimBridge Game Manager section**](#simbridge-game-manager) below
 
 # Implemented DIS PDUs
 
-The GRILL DIS for Unreal plugin currently supports the below PDUs:
+The GRILL SimBridge plugin currently supports the below PDUs:
 
 - Designator
 - Detonation
@@ -47,21 +47,21 @@ If additional PDU support is desired a few steps need to be taken:
 1. Make a new Unreal Engine C++ class to contain the PDU information
     - This class will act as a container for the OpenDIS library version of the PDU. It will allow for interoperability between the PDUs and Unreal Engine.
 2. In the PDU Processor class, add in a new case into the "ProcessDISPacket" function for processing the new PDU type.
-3. In the Distributed Game Manager class, add in a new function for handling logic the received PDU needs to perform.
+3. In the SimBridge Game Manager class, add in a new function for handling logic the received PDU needs to perform.
 
 # Setting Up an Empty Project
 
-If creating a new project using the GRILL DIS for Unreal plugin, the following steps can be performed to set it up with DIS and HLA capabilities.
+If creating a new project using the GRILL SimBridge plugin, the following steps can be performed to set it up with DIS and HLA capabilities.
 _**Additional info for all of these topics can be found in their respective sections below.**_
 
 > **Receiving DIS**
 
-1. Place a single Distributed Game Manager actor into the level
+1. Place a single SimBridge Game Manager actor into the level
     - This actor can be searched for via the "Place Actors" window in Unreal Engine.
-2. Select the Distributed Game Manager and go to the GRILL DIS -> DIS section in the Details panel
+2. Select the SimBridge Game Manager and go to the GRILL SimBridge -> DIS section in the Details panel
     - Alter the network parameters according to the needs for the project.
     - The receive sockets are utilized to handle incoming DIS network packets.
-        - **NOTE:** These receive sockets can be opened through the Distributed Game Manager or manually via the UDP Subsystem.
+        - **NOTE:** These receive sockets can be opened through the SimBridge Game Manager or manually via the UDP Subsystem.
 3. Place a single Geo Referencing System actor into the level
     - This actor can be searched for via the "Place Actors" window in Unreal Engine.
 4. On the Geo Referencing System, set the "Origin Location" variable to the geospatial location that the Unreal Engine origin is desired to be at.
@@ -69,15 +69,15 @@ _**Additional info for all of these topics can be found in their respective sect
     - Attach a [DIS Receive Component](#dis-receive-actor-component) to all of the actors that are going to be DIS entities and set the parameters on the component accordingly.
         - This component contains events for handling incoming DIS information.
 6. Create a custom [DIS Enumeration Mapping asset](#dis-enumeration-mappings) that maps DIS entity types to the custom Unreal Engine actors made in step 5.
-7. On the Distributed Game Manager, set the "DIS Enumeration Mapping" variable on it to the DIS Enumeration Mapping asset made in step 6.
+7. On the SimBridge Game Manager, set the "DIS Enumeration Mapping" variable on it to the DIS Enumeration Mapping asset made in step 6.
 
 > **Sending DIS**
 
-1. Place a single Distributed Game Manager actor into the level
-2. Select the Distributed Game Manager and go to the GRILL DIS -> DIS section in the Details panel
+1. Place a single SimBridge Game Manager actor into the level
+2. Select the SimBridge Game Manager and go to the GRILL SimBridge -> DIS section in the Details panel
     - Alter the network parameters according to the needs for the project.
     - The send sockets are utilized to emit DIS network packets.
-        - **NOTE:** These send sockets can be opened through the Distributed Game Manager or manually via the UDP Subsystem.
+        - **NOTE:** These send sockets can be opened through the SimBridge Game Manager or manually via the UDP Subsystem.
 3. Place a single Geo Referencing System actor into the level
 4. On the Geo Referencing System, set the "Origin Location" variable to the geospatial location that the Unreal Engine origin is desired to be at.
 5. Make custom Unreal Engine actors for all DIS entities the project is expected to receive and handle.
@@ -86,19 +86,19 @@ _**Additional info for all of these topics can be found in their respective sect
 
 > **HLA**
 
-1. Go to Edit -> Project Settings and then scroll down to the Plugins section and select 'GRILL DIS Settings' ([**GRILL DIS for Unreal Project Settings**](#grill-dis-project-settings)).
+1. Go to Edit -> Project Settings and then scroll down to the Plugins section and select 'GRILL SimBridge Settings' ([**GRILL SimBridge Project Settings**](#grill-simbridge-project-settings)).
 2. Add all FOMs that are going to be used into the FOM File Paths array.
 3. Click the 'Generate FOM Data Types' button to generate structs, enums, and classes for all of the objects, interactions, and data types listed in the FOMs.
 4. Close the project and recompile the plugin.
-    - **NOTE:** This can be done manually through the project's Visual Studio solution or forced to be done on next project open through deleting the Binaries and Intermediate folder within the GRILL DIS for Unreal plugin folder.
-5. Place a single Distributed Game Manager actor into the level
-6. Select the Distributed Game Manager and go to the GRILL DIS -> HLA section in the Details panel
+    - **NOTE:** This can be done manually through the project's Visual Studio solution or forced to be done on next project open through deleting the Binaries and Intermediate folder within the GRILL SimBridge plugin folder.
+5. Place a single SimBridge Game Manager actor into the level
+6. Select the SimBridge Game Manager and go to the GRILL SimBridge -> HLA section in the Details panel
     - Alter the network parameters according to the needs for the project.
 7. Make custom Unreal Engine actors for all HLA objects the project is expected to receive and handle.
     - Attach an [HLA Receive Component](#hla-receive-actor-component) to all of the actors that are going to be HLA objects.
         - This component contains events for handling incoming HLA information.
 8. Create a custom HLA Object Handle Mapping asset that maps HLA objects to the custom Unreal Engine actors made in step 7.
-9. On the Distributed Game Manager, set the "HLA Subscription Mapping" variable on it to the HLA Object Handle Mapping asset made in step 8.
+9. On the SimBridge Game Manager, set the "HLA Subscription Mapping" variable on it to the HLA Object Handle Mapping asset made in step 8.
 10. To send HLA, create Unreal Engine actors for each HLA object that is desired to be sent.
     - **NOTE:** If an actor is not desired to represent an HLA object, an actor-less HLA Object class can be created via [HLA Federate Subsystem's](#hla-federate-subsystem) Register Owned Object function.
     - Attach an [HLA Send Component](#hla-send-actor-component) to all of the actors and configure the component settings.
@@ -112,7 +112,7 @@ _**Additional info for all of these topics can be found in their respective sect
   - If a match is found:
     - An actor for the EntityStatePDU already exists in the level and is notified about the new information.
   - If a match is not found:
-    - The Distributed Game Manager looks in the DIS Enumeration Mapping asset attached to it for what actor should represent this new entity.
+    - The SimBridge Game Manager looks in the DIS Enumeration Mapping asset attached to it for what actor should represent this new entity.
       - If an entity type is found in the DIS Enumeration Mapping asset that matches the entity type contained in the EntityStatePDU, the corresponding actor is spawned.
       - Otherwise nothing is done.
 
@@ -120,7 +120,7 @@ _**Additional info for all of these topics can be found in their respective sect
 
 - The HLA side of the plugin maintains mappings within the HLA Federate Subsystem (see the [**HLA Federate Subsystem section**](#hla-federate-subsystem) below) that maps HLA object and interaction handles to their Unreal data classes.
 - These data classes store their attributes, parameters, and respective handles.
-- The data classes are generated from the data contained in the FOM(s), which Unreal Engine is told about via the [**GRILL DIS for Unreal Project Settings**](#grill-dis-project-settings).
+- The data classes are generated from the data contained in the FOM(s), which Unreal Engine is told about via the [**GRILL SimBridge Project Settings**](#grill-simbridge-project-settings).
 - When an object is discovered or an interaction is received:
   - Objects get a [data class](#hla-data-classes) created for them and an actor spawned in if an actor representation was set up in the HLA Handle Mappings. An event is broadcast on the HLA Federate Subsystem notifying that an object was received.
   - Interactions get a [data class](#hla-data-classes) created for them and then an event is broadcast on the HLA Federate Subsystem notifying that an interaction was received.
@@ -128,10 +128,10 @@ _**Additional info for all of these topics can be found in their respective sect
 - When an object attribute update is received:
   - Its data class is looked up in the mapping contained by the HLA Federate Subsystem and forwarded to it if one is found.
 
-# GRILL DIS Project Settings
+# GRILL SimBridge Project Settings
 
-- The GRILL DIS for Unreal plugin has project settings that are used when setting up HLA.
-- Open Unreal Engine's Project Settings and go to Plugins -> GRILL DIS Settings to access them.
+- The GRILL SimBridge plugin has project settings that are used when setting up HLA.
+- Open Unreal Engine's Project Settings and go to Plugins -> GRILL SimBridge Settings to access them.
 - The current HLA settings are:
   - FOM File Paths
     - The file paths for the FOMs that this HLA Federate should know about.
@@ -142,8 +142,8 @@ _**Additional info for all of these topics can be found in their respective sect
     - Structs will be generated for Fixed and Variant Records. Also generates structs for Array Types that store arrays, Fixed Records, or Variant Records.
     - Enums will be generated for each list Enum data type.
     - All classes, structs, and enums are Unreal Engine blueprint friendly.
-    - The generated files get placed in the GRILL DIS plugin folder under ./Source/DISRuntime/Generated.
-    - **NOTE:** After generating the code for the FOM, the code will need to be built. This can be done manually through the project's Visual Studio solution or forced to be done on next project open through deleting the Binaries and Intermediate folder within the GRILL DIS for Unreal plugin folder.
+    - The generated files get placed in the GRILL SimBridge plugin folder under ./Source/SimBridgeRuntime/Generated.
+    - **NOTE:** After generating the code for the FOM, the code will need to be built. This can be done manually through the project's Visual Studio solution or forced to be done on next project open through deleting the Binaries and Intermediate folder within the GRILL SimBridge plugin folder.
 
 ![ProjectSettings](Resources/ReadMeImages/ProjectSettings.png)
 
@@ -188,7 +188,8 @@ _**Additional info for all of these topics can be found in their respective sect
 
 # DIS Entity Manager Subsystem
 
-- The DIS Entity Manager Subsystem is what is used to keep track of DIS entities in the sim and to delegate received PDUs to the associated entity.
+- The DIS Entity Manager Subsystem is responsible for creating/removing DIS entities as packets are processed by the PDU Processor Subsystem. It also informs the appropriate DIS Entities when DIS packets are received that impact them. This is done through notifying their associated DIS Component.
+  - It also handles broadcasting events for received PDUs that are not associated with a specific entity (Ex: Detonation PDUs with NO_SPECIFIC_ENTITY set as the Munition ID).
 - It can be accessed via blueprints through getting the 'DISEntityManager'
 - Notable functions:
   - Add DIS Entity to Map
@@ -250,13 +251,12 @@ _**Additional info for all of these topics can be found in their respective sect
 
 ![RTISubsystemEvents](Resources/ReadMeImages/HLA/RTISubsystemEvents.png)
 
-# Distributed Game Manager
+# SimBridge Game Manager
 
-- The Distributed Game Manager is responsible for creating/removing DIS entities as packets are processed by the PDU Processor Subsystem. It also informs the appropriate DIS Entities when DIS packets are received that impact them. This is done through notifying their associated DIS Component.
-  - It also handles broadcasting events for received PDUs that are not associated with a specific entity (Ex: Detonation PDUs with NO_SPECIFIC_ENTITY set as the Munition ID).
-- The Distributed Game Manager has the following settings:
+- The SimBridge Game Manager is responsible for holding data for DIS and HLA connections. It also contains mapping files connecting received data to Unreal Engine entities.
+- The SimBridge Game Manager has the following settings:
   - **DIS Enumeration Mappings**: Contains desired actor to DIS Enumeration mappings.
-    - _**NOTE:**_ The actors tied to DIS Enumerations have to implement the DIS Interface supplied by the GRILL DIS for Unreal plugin and also should have a DIS Receive Component attached to them. Implement the DIS Interface functions to return the associated DIS component of the actor. Refer to the [_**DIS Interface**_](#dis-interface) section below.
+    - _**NOTE:**_ The actors tied to DIS Enumerations have to implement the DIS Interface supplied by the GRILL SimBridge plugin and also should have a DIS Receive Component attached to them. Implement the DIS Interface functions to return the associated DIS component of the actor. Refer to the [_**DIS Interface**_](#dis-interface) section below.
   - **Exercise ID**: The exercise ID of the DIS sim this project will be associated with.
   - **Site ID**: The site ID of this DIS sim.
   - **Application ID**: The application ID of this DIS sim.
@@ -293,7 +293,7 @@ _**Additional info for all of these topics can be found in their respective sect
       - Whether or not this socket should receive data on the game thread. Will receive on its own thread if set to false.
 
   - **HLA Handle Mappings**: Contains settings for HLA objects and interactions that will be handled by this Federate.
-    - _**NOTE:**_ The actors tied to HLA objects have to implement the HLA Interface supplied by the GRILL DIS for Unreal plugin and also should have an HLA Receive Component attached to them. Implement the HLA Interface functions to return the associated HLA component of the actor. Refer to the [_**HLA Interface**_](#hla-interface) section below.
+    - _**NOTE:**_ The actors tied to HLA objects have to implement the HLA Interface supplied by the GRILL SimBridge plugin and also should have an HLA Receive Component attached to them. Implement the HLA Interface functions to return the associated HLA component of the actor. Refer to the [_**HLA Interface**_](#hla-interface) section below.
   - **Auto Connect RTI**: Whether or not the RTI should be auto connected to.
   - **Federate Name**: The unique identifier name to give to this Unreal Engine Federate. Non-unique names will be attempted to make unique on connecting to the RTI.
   - **Federate Type**: The name for the type of Federate this is.
@@ -303,13 +303,13 @@ _**Additional info for all of these topics can be found in their respective sect
   - **RTI Address**: RTI address, in whatever format the RTI expects (ex: "host:port").
   - **Additional Settings**: RTI-specific additional settings. Format is defined by the RTI implementation.
 
-![DistributedGameManagerSettings](Resources/ReadMeImages/DistributedGameManagerSettings.png)
+![SimBridgeGameManagerSettings](Resources/ReadMeImages/SimBridgeGameManagerSettings.png)
 
-- The Distributed Game Manager can be accessed via a static function called 'GetDistributedGameManager'.
+- The SimBridge Game Manager can be accessed via a static function called 'GetSimBridgeGameManager'.
   - _**NOTE**_: This function performs a 'Get All Actors of Class' behind the scenes. Perform this function as little as possible.
-  - This function returns the Distributed Game Manager in the current level if one is found. If none or multiple are found, null is returned and an appropriate message is logged.
-- The Distributed Game Manager contains:
-  - Listing of DIS Entities and their associated enumeration. This is loaded from the DIS Class Enum Mappings that needs to be set on the Distributed Game Manager once it is placed in the level.
+  - This function returns the SimBridge Game Manager in the current level if one is found. If none or multiple are found, null is returned and an appropriate message is logged.
+- The SimBridge Game Manager contains:
+  - Listing of DIS Entities and their associated enumeration. This is loaded from the DIS Class Enum Mappings that needs to be set on the SimBridge Game Manager once it is placed in the level.
   - Listing of Entity IDs and their active DIS Entities in the world. This is a living list that is added to/removed from as new packets are received.
   - The DIS exercise, site, and application IDs.
 - Notable functions:
@@ -320,14 +320,14 @@ _**Additional info for all of these topics can be found in their respective sect
   - Set Exercise ID
   - Set Site ID
 
-![DistributedGameManagerFunctions](Resources/ReadMeImages/DistributedGameManagerFunctions.png)
+![SimBridgeGameManagerFunctions](Resources/ReadMeImages/SimBridgeGameManagerFunctions.png)
 
 - Contains event bindings for:
   - Application ID Updated
   - Exercise ID Updated
   - Site ID Updated
 
-![DistributedGameManagerEvents](Resources/ReadMeImages/DistributedGameManagerEvents.png)
+![SimBridgeGameManagerEvents](Resources/ReadMeImages/SimBridgeGameManagerEvents.png)
 
 # DIS Receive Actor Component
 
@@ -445,7 +445,7 @@ _**Additional info for all of these topics can be found in their respective sect
     - This value should be set on the component and will be used when sending automatic PDU updates.
     - _**NOTE**_: The checkbox to the left of the Entity Type fields has no functionality in the DIS Send component outside of being able to edit the variable. This checkbox is used for Entity Type wildcards and only has functionality when receiving Entity Type info.
   - Entity ID
-    - This record specifies the ID of the associated entity fields. When sending, this can be combined with the Site ID and Application ID stored in the Distributed Game Manager to form the unique identifier of the entity in the exercise.
+    - This record specifies the ID of the associated entity fields. When sending, this can be combined with the Site ID and Application ID stored in the SimBridge Game Manager to form the unique identifier of the entity in the exercise.
     - This value should be set on the component and will be used when sending automatic PDU updates.
   - Entity Force ID
     - This field distinguishes the different teams or sides in a DIS exercise.
@@ -579,7 +579,7 @@ _**Additional info for all of these topics can be found in their respective sect
       - _**NOTE:**_ In order for actors to appear in this section, they need to implement the HLA Interface. See the [_**HLA Interface**_](#hla-interface) section above.
     - Object Class
       - The object class that represents this HLA object.
-      - _**NOTE**_: These classes get generated from the objects listed in the FOM provided in the GRILL DIS Settings Project Settings.
+      - _**NOTE**_: These classes get generated from the objects listed in the FOM provided in the GRILL SimBridge Settings Project Settings.
     - Attributes to Subscribe to
       - The attributes of the given object that should be handled. The name of the attribute should be listed as it appears in the FOM (Ex: Health, Spatial, etc.)
     - Directed Interactions to Subscribe to
@@ -589,7 +589,7 @@ _**Additional info for all of these topics can be found in their respective sect
       - Friendly name of this mapping for easy user lookup
     - Interaction Class
       - The interaction class that represents this HLA interaction.
-      - _**NOTE**_: These classes get generated from the interactions listed in the FOM provided in the GRILL DIS Settings Project Settings.
+      - _**NOTE**_: These classes get generated from the interactions listed in the FOM provided in the GRILL SimBridge Settings Project Settings.
 
 ![HLAHandleMappingsSettings](Resources/ReadMeImages/HLA/HLAHandleMappingsSettings.png)
 
@@ -641,7 +641,7 @@ _**Additional info for all of these topics can be found in their respective sect
 
 > **HLA Object Data Class**
 
-- A class is generated for each type of object detailed in the FOM given in the [**GRILL DIS for Unreal Project Settings**](#grill-dis-project-settings).
+- A class is generated for each type of object detailed in the FOM given in the [**GRILL SimBridge Project Settings**](#grill-simbridge-project-settings).
 
 - The base class contains functions for:
   - Bind to Directed Interaction
@@ -662,7 +662,7 @@ _**Additional info for all of these topics can be found in their respective sect
 
 > **HLA Interaction Data Class**
 
-- A class is generated for each type of interaction detailed in the FOM given in the [**GRILL DIS for Unreal Project Settings**](#grill-dis-project-settings).
+- A class is generated for each type of interaction detailed in the FOM given in the [**GRILL SimBridge Project Settings**](#grill-simbridge-project-settings).
 
 - The base class contains functions for:
   - Send Directed Interaction

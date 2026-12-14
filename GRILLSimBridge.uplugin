@@ -1,0 +1,38 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "GRILL SimBridge",
+	"Description": "Utilities for implementing and interacting with interoperability protocols within Unreal Engine.",
+	"Category": "Networking",
+	"CreatedBy": "GRILL",
+	"CreatedByURL": "https://www.af-grill.com/",
+	"DocsURL": "",
+	"MarketplaceURL": "com.epicgames.launcher://ue/marketplace/product/e0a0a5b841b54fd7b0e7e35bbf50da25",
+	"SupportURL": "https://www.af-grill.com/contact/contact-us-form",
+	"EngineVersion": "5.8.0",
+	"IsBetaVersion": true,
+	"IsExperimentalVersion": false,
+	"CanContainContent": true,
+	"Installed": true,
+	"Modules": [
+		{
+			"Name": "SimBridgeRuntime",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"WhitelistPlatforms": [ "Win64" ]
+		},
+		{
+			"Name": "SimBridgeEditor",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit",
+			"WhitelistPlatforms": [ "Win64" ]
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "GeoReferencing",
+			"Enabled": true
+		}
+	]
+}

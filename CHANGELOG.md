@@ -1,5 +1,38 @@
 # Changelog
 
+## Beta 1.0.0 -- HLA Added
+
+- Added HLA Registry to store bare bones HLA FOM data for objects, interactions, and all data types.
+- Added HLA FOM Manager to parse FOM XMLs into the HLA Registry.
+- Added HLA Code Generator that reads through a given FOM XML and generates Unreal Engine supported C++ classes, structs, and enums for them.
+- Added HLA Components for sending and receiving HLA data for Unreal Engine actors.
+- Added HLA Federate ambassador and RTI ambassador for RTI communications.
+- Added HLA Federate and RTI subsystems for sending and receiving RTI communcations to Unreal Engine.
+- Added HLA data factories for objects, interactions, and structs for easy lookup between FOM name and C++ data type.
+- Added HLA type encoder and decoder for conversions to and from Variable Length Data.
+- Renamed plugin and associated module APIs to GRILL SimBridge. This reflects support for more than just the DIS standard.
+- Rename multiple generic classes and variables to "SimBridge..." rather than "DIS...".
+- Refactor common code into common function libraries rather than DIS specific libraries.
+
+## Beta 0.13.0
+
+- Add setting of timestamp in FormEntityStatePDU in DISSendComponent
+- Fix typo in new FTimestamp constructor
+- Change float to int for consistency when making FTimestamp in FormEntityStatePDU in DISSendComponent
+- Get and cast subsystems less on DISGameManager BeginPlay
+
+## Beta 0.12.1
+
+- Replace checking PDU length with try catch statements that catch out of range exceptions.
+- Set bEnableExceptions to true in DISRuntime.Build.cs to allow the Unreal Build Tool to build the plugin with the new try/catch statements
+
+## Beta 0.12.0
+
+- Update Linear Velocity/Acceleration calculations to be more accurate (acceleration still not perfect). Small dead reckoning and ECEF to LLA bug fixes.
+- Fix short type name warning messages for DIS Enum Mappings.
+- Remove EntityStateCalculationRate from DIS Send as linear vel, acc, and angular vel calculations are most accurate when performed every frame. When not done every frame they become erroneous.
+- Remove parameter from CheckEcefPositionThreshold function
+
 ## Beta 0.11.0
 
 - Fix issues with Quaternion dead reckoning threshold calculations in the DIS Send Component.
@@ -35,7 +68,7 @@
 - Add in additional enums and structs to better support DIS structure.
 - Handle Detonation PDUs that have NO_SPECIFIC_ENTITY as their Munition ID.
 - Update UPROPERTIES of various variables.
-	- Add in range clamps to limit input to that expected of the DIS protocol.
+  - Add in range clamps to limit input to that expected of the DIS protocol.
 - Update some variables to be uint8 rather than integers clamped to the range of 0-255.
 - Added in timestamp struct for user friendly storing of PDU timestamps.
 
@@ -75,11 +108,11 @@
 
 ## Beta 0.4.1
 
-- Updated Angular Velocity calculations to utilize quaternions rather than euler angles in the DIS Send Component. 
+- Updated Angular Velocity calculations to utilize quaternions rather than euler angles in the DIS Send Component.
 - Moved ESPDU variable calculations in DIS Send Component for linear velocity, linear acceleration, and angular velocity to a timer to give user more flexibility over frequency of them.
 - Fixed small math errors in DIS_BPFL where ACos functions were missing where needed.
 - Updated calculations for the body space linear acceleration in DISSendComponent.
-- Updated DeadReckoning_BPFL to take into account the Endianness of the machine when necessary. 
+- Updated DeadReckoning_BPFL to take into account the Endianness of the machine when necessary.
 - Added in enums for the Dead Reckoning algorithms.
 - Added in setting of Entity Appearance and Capabilities within the DIS Sending Component. PDUs get emitted when changed as needed.
 - Fixed issue with Dead Reckoning smoothing where it wouldn't take the shortest route when rotating.
@@ -88,9 +121,9 @@
 
 ## Beta 0.4.0
 
-- Separated DIS Component into two separate components (DIS Sender and DIS Receiver). 
-	- DIS Sender has built in default functionality for sending ESPDUs. 
-	- DIS Receiver has built in functionality for receiving DIS PDUs. Has associated event handlers for these events.	
+- Separated DIS Component into two separate components (DIS Sender and DIS Receiver).
+  - DIS Sender has built in default functionality for sending ESPDUs.
+  - DIS Receiver has built in functionality for receiving DIS PDUs. Has associated event handlers for these events.
 - Moved Dead Reckoning functions into a Dead Reckoning BPFL.
 - Fixed issue with Spawn from Network variable race case.
 - Network DIS Entities are now spawned at proper ECEF/rotation as specified by the given ESPDU.
@@ -179,7 +212,7 @@
 - Added in handling of Entity State Update PDUs.
 - Added in SpawnedFromNetwork flag into the OpenDISComponent to check if an entity is owned by the network or not.
 - Updated names of OpenDIS network settings in the project settings to better reflect how they are utilized.
-- Moved UDP and PDU processing into GameInstance subsystems. 
+- Moved UDP and PDU processing into GameInstance subsystems.
 - Moved DIS related structs and enums into their own class to separate them from the game state.
 - Added in check to make sure receive socket is set prior to binding.
 - Added in a base class to use for the DIS Entities.

@@ -22,19 +22,19 @@ struct FElectromagneticEmissionsPDU : public FDistributedEmissionsFamilyPDU
 
 	/** The site, application, and unique identifier for this entity. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|ElectromagneticEmissions")
-		FEntityID EmittingEntityID;
+	FEntityID EmittingEntityID;
 	/** This field shall contain and identification by the issuing simulation application to associate related events. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|ElectromagneticEmissions")
-		FEventID EventID;
+	FEventID EventID;
 	/** This field shall be used to indicate if the data in the PDU represents a state update or just data that has changed since issuance of the last Emitter PDU. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|ElectromagneticEmissions")
-		EStateUpdateIndicator StateUpdateIndicator;
+	EStateUpdateIndicator StateUpdateIndicator;
 	/** Padding */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|ElectromagneticEmissions")
-		int32 PaddingForEmissionsPDU;
+	int32 PaddingForEmissionsPDU;
 	/** Electromagnetic emissions systems */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|ElectromagneticEmissions")
-		TArray<FElectromagneticEmissionSystemData> Systems;
+	TArray<FElectromagneticEmissionSystemData> Systems;
 
 	FElectromagneticEmissionsPDU() : FDistributedEmissionsFamilyPDU()
 	{
@@ -49,17 +49,18 @@ struct FElectromagneticEmissionsPDU : public FDistributedEmissionsFamilyPDU
 	void SetupFromOpenDIS(const DIS::ElectromagneticEmissionsPdu& ElectromagneticEmissionsPDUIn)
 	{
 		FDistributedEmissionsFamilyPDU::SetupFromOpenDIS(ElectromagneticEmissionsPDUIn);
-		
+
 		EmittingEntityID = ElectromagneticEmissionsPDUIn.getEmittingEntityID();
 		EventID = ElectromagneticEmissionsPDUIn.getEventID();
 		StateUpdateIndicator = static_cast<EStateUpdateIndicator>(ElectromagneticEmissionsPDUIn.getStateUpdateIndicator());
 		PaddingForEmissionsPDU = ElectromagneticEmissionsPDUIn.getPaddingForEmissionsPdu();
 
 		Systems.Empty();
-		for (int i = 0; i < ElectromagneticEmissionsPDUIn.getNumberOfSystems(); i++)
+		const auto& systems = ElectromagneticEmissionsPDUIn.getSystems();
+		for (const auto& systemElement : systems)
 		{
 			FElectromagneticEmissionSystemData System;
-			System.SetupFromOpenDIS(ElectromagneticEmissionsPDUIn.getSystems()[i]);
+			System.SetupFromOpenDIS(systemElement);
 			Systems.Add(System);
 		}
 	}

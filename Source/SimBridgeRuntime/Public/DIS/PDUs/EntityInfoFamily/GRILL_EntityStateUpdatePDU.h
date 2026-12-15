@@ -22,25 +22,25 @@ struct FEntityStateUpdatePDU : public FEntityInformationFamilyPDU
 
 	/** The site, application, and unique identifier for this entity. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityStateUpdate")
-		FEntityID EntityID;
+	FEntityID EntityID;
 	/** The location of the entity in ECEF - double (64-bit) precision */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityStateUpdate")
-		FVector EcefLocation;
+	FVector EcefLocation;
 	/** The orientation of the entity in Psi (Yaw), Theta (Pitch), Phi (Roll) - in radians */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityStateUpdate")
-		FRotator EntityOrientation;
+	FRotator EntityOrientation;
 	/** The entity's linear velocity in meters per second. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityStateUpdate")
-		FVector EntityLinearVelocity;
+	FVector EntityLinearVelocity;
 	/** A series of enumerations used to describe the appearance of the entity according to SISO-REF-010-2015 UIDs 31-43. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityStateUpdate")
-		FEntityAppearance EntityAppearance;
+	FEntityAppearance EntityAppearance;
 	/** An 8 bit field of unused padding */
 	UPROPERTY()
-		int32 Padding1;
+	int32 Padding1;
 	/** A set of parameter values for each variable parameter record that is included. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityStateUpdate")
-		TArray<FArticulationParameters> ArticulationParameters;
+	TArray<FArticulationParameters> ArticulationParameters;
 
 	FEntityStateUpdatePDU() : FEntityInformationFamilyPDU()
 	{
@@ -84,9 +84,11 @@ struct FEntityStateUpdatePDU : public FEntityInformationFamilyPDU
 		EntityAppearance = EntityStateUpdatePDUIn.getEntityAppearance();
 
 		//Articulation Parameters
-		for (int i = 0; i < EntityStateUpdatePDUIn.getNumberOfArticulationParameters(); i++)
+		ArticulationParameters.Empty();
+		const auto& artParams = EntityStateUpdatePDUIn.getArticulationParameters();
+		for (const auto& artParamElement : artParams)
 		{
-			ArticulationParameters.Add(EntityStateUpdatePDUIn.getArticulationParameters()[i]);
+			ArticulationParameters.Add(artParamElement);
 		}
 	}
 

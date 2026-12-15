@@ -22,40 +22,40 @@ struct FEntityStatePDU : public FEntityInformationFamilyPDU
 
 	/** The site, application, and unique identifier for this entity. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityState")
-		FEntityID EntityID;
+	FEntityID EntityID;
 	/** Enumeration to distinguish different teams or sides in a scenario. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityState")
-		EForceID ForceID;
+	EForceID ForceID;
 	/** The location of the entity in ECEF - double (64-bit) precision */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityState")
-		FVector EcefLocation;
+	FVector EcefLocation;
 	/** The orientation of the entity in Psi (Yaw), Theta (Pitch), Phi (Roll) - in radians */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityState")
-		FRotator EntityOrientation;
+	FRotator EntityOrientation;
 	/** String representing the name of the entity (Maximum 11 characters). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityState")
-		FString Marking;
+	FString Marking;
 	/** The entity's linear velocity in meters per second. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityState")
-		FVector EntityLinearVelocity;
+	FVector EntityLinearVelocity;
 	/** The dead reckoning algorithm to use for the entity accompanied by the required additional parameters. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityState")
-		FDeadReckoningParameters DeadReckoningParameters;
+	FDeadReckoningParameters DeadReckoningParameters;
 	/** The type of the entity */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityState")
-		FEntityType EntityType;
+	FEntityType EntityType;
 	/** A series of enumerations used to describe the appearance of the entity according to SISO-REF-010-2015 UIDs 31-43. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityState")
-		FEntityAppearance EntityAppearance;
+	FEntityAppearance EntityAppearance;
 	/** A series of enumerations used to describe the capabilities of the entity according to SISO-REF-010-2015 UID 55. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityState")
-		EEntityCapabilities Capabilities;
+	EEntityCapabilities Capabilities;
 	/** The type of the entity as it should appear to entities of other forces. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityState")
-		FEntityType AlternativeEntityType;
+	FEntityType AlternativeEntityType;
 	/** A set of parameter values for each variable parameter record that is included. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GRILL SimBridge|DIS|Structs|PDUs|EntityState")
-		TArray<FArticulationParameters> ArticulationParameters;
+	TArray<FArticulationParameters> ArticulationParameters;
 
 	FEntityStatePDU() : FEntityInformationFamilyPDU()
 	{
@@ -114,9 +114,10 @@ struct FEntityStatePDU : public FEntityInformationFamilyPDU
 
 		//Articulation Parameters
 		ArticulationParameters.Empty();
-		for (int i = 0; i < EntityStatePDUIn.getNumberOfArticulationParameters(); i++)
+		const auto& artParams = EntityStatePDUIn.getArticulationParameters();
+		for (const auto& artParamElement : artParams)
 		{
-			ArticulationParameters.Add(EntityStatePDUIn.getArticulationParameters()[i]);
+			ArticulationParameters.Add(artParamElement);
 		}
 	}
 

@@ -102,7 +102,7 @@ public class SimBridgeRuntime : ModuleRules
         ConfigHierarchy Ini = ConfigCache.ReadHierarchy(ConfigHierarchyType.Game, ProjectDir, Target.Platform);
 
         List<string> Entries;
-        if (!Ini.GetArray("/Script/SimBridgeRuntime.SimBridgePluginSettings", "FOMFilePaths", out Entries)) { return; }
+        if (!Ini.GetArray("/Script/SimBridgeRuntime.SimBridgeSettings", "FOMFilePaths", out Entries)) { return; }
 
         int Index = 0;
         foreach (string Entry in Entries)

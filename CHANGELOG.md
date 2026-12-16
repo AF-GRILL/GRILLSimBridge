@@ -14,6 +14,14 @@
 - Rename multiple generic classes and variables to "SimBridge..." rather than "DIS...".
 - Refactor common code into common function libraries rather than DIS specific libraries.
 
+## Beta 0.14.0
+
+- Final DIS-only UE5 release
+
+- Fix data length in SignalPDU
+- Fix for loop copies in SetupFromOpenDIS functions for PDUs
+- Update FTimestamp to handle Microseconds. Increment timestamp in returned DeadReckonedEntityPDU in UDeadReckoning_BPFL::DeadReckoning based on DeltaTime
+
 ## Beta 0.13.0
 
 - Add setting of timestamp in FormEntityStatePDU in DISSendComponent
@@ -78,6 +86,10 @@
 - Add in sending capabilities for Electromagnetic Emissions PDU.
 - Finish implementing Electromagnetic Emissions PDU.
 - Update Open DIS libraries to most recent version (v1.0.1).
+
+## Beta 0.6.2
+
+- Mark the UE4 plugin version as deprecated
 
 ## Beta 0.6.1
 

@@ -27,7 +27,7 @@ class SIMBRIDGERUNTIME_API UDeadReckoning_BPFL : public UBlueprintFunctionLibrar
 
 public:
 	/**
-	 * Performs dead reckoning on the given Entity PDU.
+	 * Performs dead reckoning on the given information.
 	 * @param EcefLocation The current ECEF location.
 	 * @param PsiThetaPhiRadians The current Psi, Theta, Phi roation in radians.
 	 * @param LinearVelocity The current linear velocity.

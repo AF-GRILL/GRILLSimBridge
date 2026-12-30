@@ -1,5 +1,13 @@
 # Changelog
 
+## Beta 1.1.0
+
+- Rename GetHeadingPitchRollFromUnrealRotation to GetHeadingPitchRollDegreesFromUnrealRotation in Geospatial_BPFL.
+- Add function for GetHeadingPitchRollRadiansFromUnrealRotation in Geospatial_BPFL.
+- Rename PublishedDirectedInteractionsSet to PublishedDirectedInteractionsMap in HLARTISubsystem.
+- Remove old, no longer implemented ResolveDiscriminantToRtiTypeEncode function from HLACodeGenerator.
+- Various comment updates
+
 ## Beta 1.0.0 -- HLA Added
 
 - Added HLA Registry to store bare bones HLA FOM data for objects, interactions, and all data types.

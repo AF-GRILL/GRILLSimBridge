@@ -6,6 +6,10 @@
 #include <RTI/encoding/DataElement.h>
 #include <RTI/VariableLengthData.h>
 
+//Standard library headers
+#include <memory>
+#include <vector>
+
 /**
  * Owns a tree of rti1516_2025::DataElements and exposes its root for encoding or decoding.
  * The RTI container elements (HLAfixedRecord, HLAfixedArray, etc.) only hold non-owning pointers to their children,

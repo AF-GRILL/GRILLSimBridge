@@ -39,7 +39,7 @@ public:
 	/**
 	 * Adds the given Interaction class name and Interaction class into the registry.
 	 * @param FOMInteractionName The full name of the Interaction as listed in the FOM (Ex: "HLAinteractionRoot.ActionRequestToObject.ActionRequestToObjectR").
-	 * @param Class The Interaction class the should be associated with this given FOM Interaction name.
+	 * @param Class The Interaction class that should be associated with this given FOM Interaction name.
 	 */
 	void RegisterClass(const FString& FOMInteractionName, TSubclassOf<UHLAInteractionData> Class);
 	/**

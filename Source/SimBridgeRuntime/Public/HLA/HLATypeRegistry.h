@@ -14,7 +14,7 @@
  *   - Objects map keyed by FOM object full name (Ex: "HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human").
  *   - Interactions map keyed by FOM interaction full name (Ex: "HLAinteractionRoot.ActionRequestToObject.ActionRequestToObjectR").
  *   - Map for each data type keyed by data type name (Ex: "RecordSetStruct").
- *	    - Basic Types
+ *	   - Basic Types
  *     - Simple Types
  *     - Enum Types
  *     - Array Types
@@ -31,7 +31,7 @@ public:
 	 * Finds the HLABaseType associated with the provided data type name. Only scans through the maps for HLA data types. Does not look up objects or interactions.
 	 * @param DataTypeToFind The name of the data type as listed in the FOM (Ex: "RecordSetStruct").
 	 * @return The found HLABaseType.
-	 * @throw std::runtime_error Thrown if no matching type was found in the maps.</exception>
+	 * @throw std::runtime_error Thrown if no matching type was found in the maps.
 	 */
 	const HLABaseType& FindDataType(const FString& DataTypeToFind) const;
 	/**
@@ -43,7 +43,7 @@ public:
 	const HLAObjectAttribute* FindObjectAttribute(const FString& ObjectName, const FString& AttributeName) const;
 	/**
 	 * Finds the HLAInteractionParameter data of the requested parameter within the provided interaction.
-	 * @param InteractionName The full name of the Interaction that owns the interaction as listed in the FOM (Ex: "HLAinteractionRoot.ActionRequestToObject.ActionRequestToObjectR").
+	 * @param InteractionName The full name of the Interaction that owns the interaction parameter as listed in the FOM (Ex: "HLAinteractionRoot.ActionRequestToObject.ActionRequestToObjectR").
 	 * @param ParameterName The name of the parameter as listed in the FOM (Ex: "AcknowledgementProtocol").
 	 * @return The located interaction parameter data. Returns nullptr if no parameter was found.
 	 */

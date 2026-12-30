@@ -178,7 +178,7 @@ FEntityStatePDU UDISSendComponent::FormEntityStatePDU()
 		FHeadingPitchRoll headingPitchRollDegrees;
 		FPsiThetaPhi psiThetaPhiRadians;
 		UGeospatial_BPFL::GetLatLonAltitudeFromUnrealLocation(GetOwner()->GetActorLocation(), GeoReferencingSystem, latLonAltDegreesMeters);
-		UGeospatial_BPFL::GetHeadingPitchRollFromUnrealRotation(GetOwner()->GetActorRotation(), GetOwner()->GetActorLocation(), GeoReferencingSystem, headingPitchRollDegrees);
+		UGeospatial_BPFL::GetHeadingPitchRollDegreesFromUnrealRotation(GetOwner()->GetActorRotation(), GetOwner()->GetActorLocation(), GeoReferencingSystem, headingPitchRollDegrees);
 		UGeospatial_BPFL::CalculatePsiThetaPhiRadiansFromHeadingPitchRollDegreesAtLatLon(headingPitchRollDegrees, latLonAltDegreesMeters, psiThetaPhiRadians);
 
 		newEntityStatePDU.EntityOrientation = FRotator(psiThetaPhiRadians.Theta, psiThetaPhiRadians.Psi, psiThetaPhiRadians.Phi);
@@ -283,7 +283,7 @@ bool UDISSendComponent::CheckOrientationQuaternionThreshold()
 		FPsiThetaPhi psiThetaPhiRadians;
 
 		UGeospatial_BPFL::GetLatLonAltitudeFromUnrealLocation(GetOwner()->GetActorLocation(), GeoReferencingSystem, latLonAltDegreesMeters);
-		UGeospatial_BPFL::GetHeadingPitchRollFromUnrealRotation(GetOwner()->GetActorRotation(), GetOwner()->GetActorLocation(), GeoReferencingSystem, headingPitchRollDegrees);
+		UGeospatial_BPFL::GetHeadingPitchRollDegreesFromUnrealRotation(GetOwner()->GetActorRotation(), GetOwner()->GetActorLocation(), GeoReferencingSystem, headingPitchRollDegrees);
 		UGeospatial_BPFL::CalculatePsiThetaPhiRadiansFromHeadingPitchRollDegreesAtLatLon(headingPitchRollDegrees, latLonAltDegreesMeters, psiThetaPhiRadians);
 
 		// Get the entity's current orientation quaternion
@@ -329,7 +329,7 @@ bool UDISSendComponent::CheckOrientationMatrixThreshold()
 		FPsiThetaPhi psiThetaPhiRadians;
 
 		UGeospatial_BPFL::GetLatLonAltitudeFromUnrealLocation(GetOwner()->GetActorLocation(), GeoReferencingSystem, latLonAltDegreesMeters);
-		UGeospatial_BPFL::GetHeadingPitchRollFromUnrealRotation(GetOwner()->GetActorRotation(), GetOwner()->GetActorLocation(), GeoReferencingSystem, headingPitchRollDegrees);
+		UGeospatial_BPFL::GetHeadingPitchRollDegreesFromUnrealRotation(GetOwner()->GetActorRotation(), GetOwner()->GetActorLocation(), GeoReferencingSystem, headingPitchRollDegrees);
 		UGeospatial_BPFL::CalculatePsiThetaPhiRadiansFromHeadingPitchRollDegreesAtLatLon(headingPitchRollDegrees, latLonAltDegreesMeters, psiThetaPhiRadians);
 
 		// Get the entity's current orientation matrix

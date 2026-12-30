@@ -129,7 +129,7 @@ public:
 	void SetFromBool(bool InValue) { Value = InValue; }
 
 	/**
-	 * Sets the held held array elements to that of the given int64 array. Clears any pre-existing elements.
+	 * Sets the held array elements to that of the given int64 array. Clears any pre-existing elements.
 	 * @param InValue The int64 array to set the held array elements to.
 	 */
 	void SetFromInt64Array(const TArray<int64>& InValue)
@@ -144,7 +144,7 @@ public:
 	}
 
 	/**
-	 * Sets the held held array elements to that of the given double array. Clears any pre-existing elements.
+	 * Sets the held array elements to that of the given double array. Clears any pre-existing elements.
 	 * @param InValue The double array to set the held array elements to.
 	 */
 	void SetFromDoubleArray(const TArray<double>& InValue)
@@ -159,7 +159,7 @@ public:
 	}
 
 	/**
-	 * Sets the held held array elements to that of the given uint64 array. Clears any pre-existing elements.
+	 * Sets the held array elements to that of the given uint64 array. Clears any pre-existing elements.
 	 * @param InValue The uint64 array to set the held array elements to.
 	 */
 	void SetFromUInt64Array(const TArray<uint64>& InValue)
@@ -174,7 +174,7 @@ public:
 	}
 
 	/**
-	 * Sets the held held array elements to that of the given FString array. Clears any pre-existing elements.
+	 * Sets the held array elements to that of the given FString array. Clears any pre-existing elements.
 	 * @param InValue The FString array to set the held array elements to.
 	 */
 	void SetFromStringArray(const TArray<FString>& InValue)
@@ -189,7 +189,7 @@ public:
 	}
 
 	/**
-	 * Sets the held held array elements to that of the given bool array. Clears any pre-existing elements.
+	 * Sets the held array elements to that of the given bool array. Clears any pre-existing elements.
 	 * @param InValue The bool array to set the held array elements to.
 	 */
 	void SetFromBoolArray(const TArray<bool>& InValue)

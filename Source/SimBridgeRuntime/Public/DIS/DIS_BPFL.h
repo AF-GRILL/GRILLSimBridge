@@ -34,7 +34,7 @@ public:
 	 * @return Returns whether or not dead reckoning was successfully performed.
 	*/
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|DIS|DIS BPFL")
-	static bool DeadReckonEntityStatePDU(FEntityStatePDU EntityPDUToDeadReckon, float DeltaTime, FEntityStatePDU& DeadReckonedEntityPDU);
+	static bool DeadReckonEntityStatePDU(const FEntityStatePDU EntityPDUToDeadReckon, float DeltaTime, FEntityStatePDU& DeadReckonedEntityPDU);
 
 	/**
 	 * Get Unreal rotation from a DIS entity state PDU

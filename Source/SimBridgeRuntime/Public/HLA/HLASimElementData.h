@@ -80,5 +80,5 @@ private:
 	 * @param PropertyMemory The memory of the property to convert to an HLAValue.
 	 * @return The HLAValue representation of the given property.
 	 */
-	UHLAValue* AssignPropertToValue(FProperty* Property, void* PropertyMemory);
+	UHLAValue* AssignPropertyToValue(FProperty* Property, void* PropertyMemory);
 };

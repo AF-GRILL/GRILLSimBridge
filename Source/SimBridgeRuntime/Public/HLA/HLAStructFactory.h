@@ -4,7 +4,6 @@
 
 //Unreal Engine headers
 #include "CoreMinimal.h"
-#include "Templates/SubclassOf.h"
 
 //Generated header
 #include "HLAStructFactory.generated.h"

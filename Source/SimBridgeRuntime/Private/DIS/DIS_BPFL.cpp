@@ -10,7 +10,7 @@
 
 DEFINE_LOG_CATEGORY(LogDIS_BPFL);
 
-bool UDIS_BPFL::DeadReckonEntityStatePDU(FEntityStatePDU EntityPDUToDeadReckon, float DeltaTime, FEntityStatePDU& DeadReckonedEntityPDU)
+bool UDIS_BPFL::DeadReckonEntityStatePDU(const FEntityStatePDU EntityPDUToDeadReckon, float DeltaTime, FEntityStatePDU& DeadReckonedEntityPDU)
 {
 	DeadReckonedEntityPDU = EntityPDUToDeadReckon;
 	DeadReckonedEntityPDU.Timestamp.IncrementTimestamp(DeltaTime);

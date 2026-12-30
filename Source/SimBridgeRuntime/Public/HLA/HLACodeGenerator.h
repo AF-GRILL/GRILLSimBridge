@@ -59,7 +59,7 @@ public:
 
 	/**
 	 * Reads the current hash stored in the meta file.
-	 * @return A map keyed off file name with values of the associated file hash.
+	 * @return An array containing the stored hashes.
 	 */
 	static TArray<FString> ReadStoredHashes();
 
@@ -173,15 +173,6 @@ private:
 	 * @return An FString containing the generated code.
 	 */
 	FString ResolveStructFieldToRtiTypeEncode(const HLATypeRegistry& Registry, const HLABaseType& BaseType, const FString& VariableName, bool InitializeRtiType, FString& EncodedFieldName) const;
-	/**
-	 * Resolves the given HLAEnumType into rti1516_2025 data element classes. Specifically for Variant Record Discriminants
-	 * @param EnumType 
-	 * @param VariableName 
-	 * @param EnumValue 
-	 * @param EncodedDiscriminantName 
-	 * @return An FString containing the generated code.
-	 */
-	FString ResolveDiscriminantToRtiTypeEncode(const HLAEnumType& EnumType, const FString& VariableName, const FString& EnumValue, FString& EncodedDiscriminantName) const;
 	/**
 	 * Generates the code for auto registering the given struct name with the UHLAStructFactory.
 	 * @param StructName The name of the FOM data type represented by the struct.

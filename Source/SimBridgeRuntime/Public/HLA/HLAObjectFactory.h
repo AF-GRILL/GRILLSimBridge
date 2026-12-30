@@ -39,7 +39,7 @@ public:
 	/**
 	 * Adds the given Object class name and Object class into the registry.
 	 * @param FOMClassName The full name of the Object as listed in the FOM (Ex: "HLAobjectRoot.BaseEntity.PhysicalEntity.Lifeform.Human").
-	 * @param Class The Object class the should be associated with this given FOM Object name.
+	 * @param Class The Object class that should be associated with this given FOM Object name.
 	 */
 	void RegisterClass(const FString& FOMClassName, TSubclassOf<UHLAObjectData> Class);
 	/**

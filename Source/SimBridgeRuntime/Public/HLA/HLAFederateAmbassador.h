@@ -17,7 +17,7 @@ class UHLAFederateSubsystem;
 DECLARE_LOG_CATEGORY_EXTERN(LogFederateAmbassador, Log, All);
 
 /**
- * Implementation of the Federate Ambassador intertface to receive callbacks from the RTI.
+ * Implementation of the Federate Ambassador interface to receive callbacks from the RTI.
  */
 class SIMBRIDGERUNTIME_API HLAFederateAmbassador : public rti1516_2025::NullFederateAmbassador
 {

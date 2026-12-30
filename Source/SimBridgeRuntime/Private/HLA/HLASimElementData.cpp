@@ -86,7 +86,6 @@ void UHLASimElementData::GetPropertyAndPropertyMemory(const FString& PropertyNam
 
 void UHLASimElementData::PostDecode(const TArray<FHLAPropertyData>& DataToDecode)
 {
-
 	//Iterate over all of the data given
 	for (const auto& data : DataToDecode)
 	{
@@ -190,10 +189,10 @@ UHLAValue* UHLASimElementData::GetValueFromPropertyName(const FString& PropertyN
 		return nullptr;
 	}
 
-	return AssignPropertToValue(property, targetMemory);
+	return AssignPropertyToValue(property, targetMemory);
 }
 
-UHLAValue* UHLASimElementData::AssignPropertToValue(FProperty* Property, void* PropertyMemory)
+UHLAValue* UHLASimElementData::AssignPropertyToValue(FProperty* Property, void* PropertyMemory)
 {
 	if (!Property || !PropertyMemory)
 	{
@@ -254,7 +253,7 @@ UHLAValue* UHLASimElementData::AssignPropertToValue(FProperty* Property, void* P
 		for (int32 i = 0; i < arrayHelper.Num(); ++i)
 		{
 			uint8* ElementPtr = arrayHelper.GetElementPtr(i);
-			UHLAValue* arrayProperty = AssignPropertToValue(arrayProp->Inner, ElementPtr);
+			UHLAValue* arrayProperty = AssignPropertyToValue(arrayProp->Inner, ElementPtr);
 			newPropertyValue->ArrayElements.Add(arrayProperty);
 		}
 	}

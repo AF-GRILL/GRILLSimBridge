@@ -1814,7 +1814,8 @@ FString HLACodeGenerator::EmitClass(const HLATypeRegistry& Registry, const FStri
 			}
 			else
 			{
-				OutHeader += FString::Printf(TEXT("    UPROPERTY(BlueprintAssignable, Category = \"GRILL SimBridge|HLA|Object Data|Event\") FHLAAttributeChanged On%sChanged;\n\n"), *entryVariableName);
+				OutHeader += TEXT("    UPROPERTY(BlueprintAssignable, Category = \"GRILL SimBridge|HLA|Object Data|Event\")\n");
+				OutHeader += FString::Printf(TEXT("    FHLAAttributeChanged On%sChanged;\n\n"), *entryVariableName);
 			}
 		}
 		catch (const std::runtime_error&)

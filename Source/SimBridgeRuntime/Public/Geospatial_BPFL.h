@@ -21,7 +21,7 @@ class AGeoReferencingSystem;
 DECLARE_LOG_CATEGORY_EXTERN(LogGeospatial_BPFL, Log, All);
 
 /**
- * 
+ *
  */
 UCLASS()
 class SIMBRIDGERUNTIME_API UGeospatial_BPFL : public UBlueprintFunctionLibrary
@@ -88,7 +88,7 @@ public:
 	 * @return Returns whether or not the calculation was successful. Will only be unsuccessful if the given ECEF coordinates result in a NaN calculation.
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static bool CalculateLatLonAltitudeFromEcefXYZ(const FVector Ecef, FGeographicCoordinates& OutLatLonAltDegressMeters);
+	static bool CalculateLatLonAltitudeFromEcefXYZ(const FVector Ecef, FGeographicCoordinates& OutLatLonAltDegressMeters);
 
 	/**
 	 * Converts Latitude, Longitude, and Altitude (LLA) to DIS X, Y, Z coordinates (ECEF) all in double (64-bit) precision
@@ -96,7 +96,7 @@ public:
 	 * @param OutEcef The converted ECEF location
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void CalculateEcefXYZFromLatLonAltitude(FGeographicCoordinates LatLonAltDegressMeters, FVector& OutEcef);
+	static void CalculateEcefXYZFromLatLonAltitude(FGeographicCoordinates LatLonAltDegressMeters, FVector& OutEcef);
 
 	/**
 	 * Rotates the vector VectorToRotate around given axis AxisVector by Theta radians
@@ -115,7 +115,7 @@ public:
 	 * @param OutRotatedVector The resultant rotated vector
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void RotateVectorAroundAxisByRadians(FVector VectorToRotate, float ThetaRadians, FVector AxisVector, FVector& OutRotatedVector);
+	static void RotateVectorAroundAxisByRadians(FVector VectorToRotate, float ThetaRadians, FVector AxisVector, FVector& OutRotatedVector);
 
 	/**
 	 * Rotates the vector VectorToRotate around given axis AxisVector by Theta degrees
@@ -134,7 +134,7 @@ public:
 	 * @param OutRotatedVector The resultant rotated vector
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void RotateVectorAroundAxisByDegrees(FVector VectorToRotate, float ThetaDegrees, FVector AxisVector, FVector& OutRotatedVector);
+	static void RotateVectorAroundAxisByDegrees(FVector VectorToRotate, float ThetaDegrees, FVector AxisVector, FVector& OutRotatedVector);
 
 	/**
 	 * Applies the given heading, pitch, and roll in degrees to the local East North Down vectors
@@ -145,7 +145,7 @@ public:
 	 * @param OutZ the z axis (down) vector with the heading, pitch, and roll applied
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void ApplyHeadingPitchRollToNorthEastDownVector(const FHeadingPitchRoll HeadingPitchRollDegrees, const FNorthEastDown NorthEastDownVectors, FVector& OutX, FVector& OutY, FVector& OutZ);
+	static void ApplyHeadingPitchRollToNorthEastDownVector(const FHeadingPitchRoll HeadingPitchRollDegrees, const FNorthEastDown NorthEastDownVectors, FVector& OutX, FVector& OutY, FVector& OutZ);
 
 	/**
 	 * Calculates the East, North, and Up vectors at given latitude and longitude.
@@ -153,15 +153,15 @@ public:
 	 * @param OutNorthEastDownVectors The local vectors pointing North, pointing East, and toward the center of the Earth at the given latitude and longitude
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void CalculateNorthEastDownVectorsFromLatLon(FGeographicCoordinates LatLonAltDegreesMeters, FNorthEastDown& OutNorthEastDownVectors);
+	static void CalculateNorthEastDownVectorsFromLatLon(FGeographicCoordinates LatLonAltDegreesMeters, FNorthEastDown& OutNorthEastDownVectors);
 
 	/**
 	 * Calculates the latitude and longitude at the given East, North, and Up vectors.
 	 * @param NorthEastDownVectors The vectors pointing to the North, to the East, and toward the center of the Earth
-	 * @param LatLonAltDegreesMeters The target latitude given in degrees, longitude given in degrees, and altitude given in meters 
+	 * @param LatLonAltDegreesMeters The target latitude given in degrees, longitude given in degrees, and altitude given in meters
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void CalculateLatLonFromNorthEastDownVectors(FNorthEastDown NorthEastDownVectors, FGeographicCoordinates& LatLonAltDegreesMeters);
+	static void CalculateLatLonFromNorthEastDownVectors(FNorthEastDown NorthEastDownVectors, FGeographicCoordinates& LatLonAltDegreesMeters);
 
 	/**
 	* Gets the rotational offset between the two given NED vectors
@@ -172,7 +172,7 @@ public:
 	* @param YawOffset The Unreal Engine Yaw offset in degrees to go from the origin to the destination
 	*/
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetNEDVectorRotationOffset(const FNorthEastDown StartNEDVectors, const FNorthEastDown DestinationNEDVectors, double& RollOffset, double& PitchOffset, double& YawOffset);
+	static void GetNEDVectorRotationOffset(const FNorthEastDown StartNEDVectors, const FNorthEastDown DestinationNEDVectors, double& RollOffset, double& PitchOffset, double& YawOffset);
 
 	/**
 	 * Calculates the DIS orientation values Psi, Theta, and Phi in degrees with the given Heading, Pitch, and Roll in degrees at the given Latitude and Longitude.
@@ -181,7 +181,7 @@ public:
 	 * @param PsiThetaPhiDegrees The rotation about the Z axis in degrees (Psi),the rotation about the Y axis in degrees (Theta), the rotation about the X axis in degrees (Phi)
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void CalculatePsiThetaPhiDegreesFromHeadingPitchRollDegreesAtLatLon(const FHeadingPitchRoll HeadingPitchRollDegrees, FGeographicCoordinates LatLonAltDegreesMeters, FPsiThetaPhi& PsiThetaPhiDegrees);
+	static void CalculatePsiThetaPhiDegreesFromHeadingPitchRollDegreesAtLatLon(const FHeadingPitchRoll HeadingPitchRollDegrees, FGeographicCoordinates LatLonAltDegreesMeters, FPsiThetaPhi& PsiThetaPhiDegrees);
 
 	/**
 	 * Calculates the DIS orientation values Psi, Theta, and Phi in radians with the given Heading, Pitch, and Roll in radians at the given Latitude and Longitude.
@@ -190,7 +190,7 @@ public:
 	 * @param PsiThetaPhiRadians The rotation about the Z axis in radians (Psi),the rotation about the Y axis in radians (Theta), the rotation about the X axis in radians (Phi)
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void CalculatePsiThetaPhiRadiansFromHeadingPitchRollRadiansAtLatLon(const FHeadingPitchRoll HeadingPitchRollRadians, FGeographicCoordinates LatLonAltDegreesMeters, FPsiThetaPhi& PsiThetaPhiRadians);
+	static void CalculatePsiThetaPhiRadiansFromHeadingPitchRollRadiansAtLatLon(const FHeadingPitchRoll HeadingPitchRollRadians, FGeographicCoordinates LatLonAltDegreesMeters, FPsiThetaPhi& PsiThetaPhiRadians);
 
 	/**
 	 * Calculates the DIS orientation values Psi, Theta, and Phi in radians with the given Heading, Pitch, and Roll in degrees at the given Latitude and Longitude.
@@ -199,7 +199,7 @@ public:
 	 * @param PsiThetaPhiRadians The rotation about the Z axis in radians (Psi),the rotation about the Y axis in radians (Theta), the rotation about the X axis in radians (Phi)
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void CalculatePsiThetaPhiRadiansFromHeadingPitchRollDegreesAtLatLon(const FHeadingPitchRoll HeadingPitchRollDegrees, FGeographicCoordinates LatLonAltDegreesMeters, FPsiThetaPhi& PsiThetaPhiRadians);
+	static void CalculatePsiThetaPhiRadiansFromHeadingPitchRollDegreesAtLatLon(const FHeadingPitchRoll HeadingPitchRollDegrees, FGeographicCoordinates LatLonAltDegreesMeters, FPsiThetaPhi& PsiThetaPhiRadians);
 
 	/**
 	 * Calculates the DIS orientation values Psi, Theta, and Phi in degrees with the given Heading, Pitch, and Roll in radians at the given Latitude and Longitude.
@@ -208,7 +208,7 @@ public:
 	 * @param PsiThetaPhiDegrees The rotation about the Z axis in degrees (Psi),the rotation about the Y axis in degrees (Theta), the rotation about the X axis in degrees (Phi)
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void CalculatePsiThetaPhiDegreesFromHeadingPitchRollRadiansAtLatLon(const FHeadingPitchRoll HeadingPitchRollRadians, FGeographicCoordinates LatLonAltDegreesMeters, FPsiThetaPhi& PsiThetaPhiDegrees);
+	static void CalculatePsiThetaPhiDegreesFromHeadingPitchRollRadiansAtLatLon(const FHeadingPitchRoll HeadingPitchRollRadians, FGeographicCoordinates LatLonAltDegreesMeters, FPsiThetaPhi& PsiThetaPhiDegrees);
 
 	/**
 	 * Calculates the Heading, Pitch, and Roll in degrees from the given DIS orientation values Psi, Theta, and Phi in degrees at the given Latitude and Longitude.
@@ -217,7 +217,7 @@ public:
 	 * @param HeadingPitchRollDegrees The degrees from North of the facing direction (heading), the degrees rotated about the local Y axis (pitch), and the degrees rotated about the local X axis (roll)
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void CalculateHeadingPitchRollDegreesFromPsiThetaPhiDegreesAtLatLon(const FPsiThetaPhi PsiThetaPhiDegrees, FGeographicCoordinates LatLonAltDegreesMeters, FHeadingPitchRoll& HeadingPitchRollDegrees);
+	static void CalculateHeadingPitchRollDegreesFromPsiThetaPhiDegreesAtLatLon(const FPsiThetaPhi PsiThetaPhiDegrees, FGeographicCoordinates LatLonAltDegreesMeters, FHeadingPitchRoll& HeadingPitchRollDegrees);
 
 	/**
 	 * Calculates the Heading, Pitch, and Roll in radians from the given DIS orientation values Psi, Theta, and Phi in radians at the given Latitude and Longitude.
@@ -226,7 +226,7 @@ public:
 	 * @param HeadingPitchRollRadians The radians from North of the facing direction (heading), the radians rotated about the local Y axis (pitch), and the radians rotated about the local X axis (roll)
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void CalculateHeadingPitchRollRadiansFromPsiThetaPhiRadiansAtLatLon(const FPsiThetaPhi PsiThetaPhiRadians, FGeographicCoordinates LatLonAltDegreesMeters, FHeadingPitchRoll& HeadingPitchRollRadians);
+	static void CalculateHeadingPitchRollRadiansFromPsiThetaPhiRadiansAtLatLon(const FPsiThetaPhi PsiThetaPhiRadians, FGeographicCoordinates LatLonAltDegreesMeters, FHeadingPitchRoll& HeadingPitchRollRadians);
 
 	/**
 	 * Calculates the Heading, Pitch, and Roll in degrees from the given DIS orientation values Psi, Theta, and Phi in radians at the given Latitude and Longitude.
@@ -235,7 +235,7 @@ public:
 	 * @param HeadingPitchRollDegrees The degrees from North of the facing direction (heading), the degrees rotated about the local Y axis (pitch), and the degrees rotated about the local X axis (roll)
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void CalculateHeadingPitchRollDegreesFromPsiThetaPhiRadiansAtLatLon(const FPsiThetaPhi PsiThetaPhiRadians, FGeographicCoordinates LatLonAltDegreesMeters, FHeadingPitchRoll& HeadingPitchRollDegrees);
+	static void CalculateHeadingPitchRollDegreesFromPsiThetaPhiRadiansAtLatLon(const FPsiThetaPhi PsiThetaPhiRadians, FGeographicCoordinates LatLonAltDegreesMeters, FHeadingPitchRoll& HeadingPitchRollDegrees);
 
 	/**
 	 * Calculates the Heading, Pitch, and Roll in radians from the given DIS orientation values Psi, Theta, and Phi in degrees at the given Latitude and Longitude.
@@ -244,7 +244,7 @@ public:
 	 * @param HeadingPitchRollRadians The radians from North of the facing direction (heading), the radians rotated about the local Y axis (pitch), and the radians rotated about the local X axis (roll)
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void CalculateHeadingPitchRollRadiansFromPsiThetaPhiDegreesAtLatLon(const FPsiThetaPhi PsiThetaPhiDegrees, FGeographicCoordinates LatLonAltDegreesMeters, FHeadingPitchRoll& HeadingPitchRollRadians);
+	static void CalculateHeadingPitchRollRadiansFromPsiThetaPhiDegreesAtLatLon(const FPsiThetaPhi PsiThetaPhiDegrees, FGeographicCoordinates LatLonAltDegreesMeters, FHeadingPitchRoll& HeadingPitchRollRadians);
 
 	/**
 	 * Calculate the ECEF location of the given Unreal location
@@ -253,7 +253,7 @@ public:
 	 * @param ECEF The ECEF location of the given Unreal location.
 	*/
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetEcefXYZFromUnrealLocation(const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FVector& ECEF);
+	static void GetEcefXYZFromUnrealLocation(const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FVector& ECEF);
 
 	/**
 	 * Calculate the latitude in degrees, longitude in degrees, and altitude in meters of the given Unreal location
@@ -262,7 +262,7 @@ public:
 	 * @param LatLonAltDegressMeters The latitude in degrees, longitude in degrees, and altitude in meters of the given Unreal location.
 	*/
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetLatLonAltitudeFromUnrealLocation(const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FGeographicCoordinates& LatLonAltDegressMeters);
+	static void GetLatLonAltitudeFromUnrealLocation(const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FGeographicCoordinates& LatLonAltDegressMeters);
 
 	/**
 	 * Get the Unreal rotation from the given Heading, Pitch, Roll rotation in degrees.
@@ -272,7 +272,7 @@ public:
 	 * @param UnrealRotation The Unreal rotation of the given Heading, Pitch, Roll rotation
 	*/
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetUnrealRotationFromHeadingPitchRollDegreesAtLatLon(const FHeadingPitchRoll HeadingPitchRollDegrees, FGeographicCoordinates LatLonAltDegreesMeters, AGeoReferencingSystem* GeoReferencingSystem, FRotator& UnrealRotation);
+	static void GetUnrealRotationFromHeadingPitchRollDegreesAtLatLon(const FHeadingPitchRoll HeadingPitchRollDegrees, FGeographicCoordinates LatLonAltDegreesMeters, AGeoReferencingSystem* GeoReferencingSystem, FRotator& UnrealRotation);
 
 	/**
 	 * Get the Unreal rotation from the given Heading, Pitch, Roll rotation in radians.
@@ -282,7 +282,7 @@ public:
 	 * @param UnrealRotation The Unreal rotation of the given Heading, Pitch, Roll rotation
 	*/
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetUnrealRotationFromHeadingPitchRollRadiansAtLatLon(const FHeadingPitchRoll HeadingPitchRollRadians, FGeographicCoordinates LatLonAltDegreesMeters, AGeoReferencingSystem* GeoReferencingSystem, FRotator& UnrealRotation);
+	static void GetUnrealRotationFromHeadingPitchRollRadiansAtLatLon(const FHeadingPitchRoll HeadingPitchRollRadians, FGeographicCoordinates LatLonAltDegreesMeters, AGeoReferencingSystem* GeoReferencingSystem, FRotator& UnrealRotation);
 
 	/**
 	 * Get the Unreal rotation from the given Psi, Theta, Phi rotation in degrees.
@@ -292,7 +292,7 @@ public:
 	 * @param UnrealRotation The Unreal rotation of the given Psi, Theta, Phi rotation
 	*/
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetUnrealRotationFromPsiThetaPhiDegreesAtLatLon(const FPsiThetaPhi PsiThetaPhiDegrees, FGeographicCoordinates LatLonAltDegreesMeters, AGeoReferencingSystem* GeoReferencingSystem, FRotator& UnrealRotation);
+	static void GetUnrealRotationFromPsiThetaPhiDegreesAtLatLon(const FPsiThetaPhi PsiThetaPhiDegrees, FGeographicCoordinates LatLonAltDegreesMeters, AGeoReferencingSystem* GeoReferencingSystem, FRotator& UnrealRotation);
 
 	/**
 	 * Get the Unreal rotation from the given Psi, Theta, Phi rotation in radians.
@@ -302,7 +302,7 @@ public:
 	 * @param UnrealRotation The Unreal rotation of the given Psi, Theta, Phi rotation
 	*/
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetUnrealRotationFromPsiThetaPhiRadiansAtLatLon(const FPsiThetaPhi PsiThetaPhiRadians, FGeographicCoordinates LatLonAltDegreesMeters, AGeoReferencingSystem* GeoReferencingSystem, FRotator& UnrealRotation);
+	static void GetUnrealRotationFromPsiThetaPhiRadiansAtLatLon(const FPsiThetaPhi PsiThetaPhiRadians, FGeographicCoordinates LatLonAltDegreesMeters, AGeoReferencingSystem* GeoReferencingSystem, FRotator& UnrealRotation);
 
 	/**
 	 * Get the Unreal location from the given latitude in degrees, longitude in degrees, and altitude in meters location.
@@ -311,7 +311,7 @@ public:
 	 * @param UnrealLocation The Unreal location of the given LLA location
 	*/
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetUnrealLocationFromLatLonAltitude(const FVector LatLonAltDegressMeters, AGeoReferencingSystem* GeoReferencingSystem, FVector& UnrealLocation);
+	static void GetUnrealLocationFromLatLonAltitude(const FVector LatLonAltDegressMeters, AGeoReferencingSystem* GeoReferencingSystem, FVector& UnrealLocation);
 
 	/**
 	 * Get the Unreal location from the given ECEF XYZ location
@@ -320,7 +320,7 @@ public:
 	 * @param UnrealLocation The Unreal location of the given ECEF XYZ location
 	*/
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetUnrealLocationFromEcefXYZ(const FVector EcefXYZ, AGeoReferencingSystem* GeoReferencingSystem, FVector& UnrealLocation);
+	static void GetUnrealLocationFromEcefXYZ(const FVector EcefXYZ, AGeoReferencingSystem* GeoReferencingSystem, FVector& UnrealLocation);
 
 	/**
 	 * Gets the North, East, and Down vector representation of the given Unreal location
@@ -329,7 +329,7 @@ public:
 	 * @param NorthEastDownVectors The North, East, and Down vectors for the given Unreal location
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetNorthEastDownVectorsFromUnrealLocation(FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FNorthEastDown& NorthEastDownVectors);
+	static void GetNorthEastDownVectorsFromUnrealLocation(FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FNorthEastDown& NorthEastDownVectors);
 
 	/**
 	 * Gets the East, North, and Up vector representation of the given Unreal location
@@ -338,7 +338,7 @@ public:
 	 * @param EastNorthUpVectors The East, North, and Up vectors for the given Unreal location
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetEastNorthUpVectorsFromUnrealLocation(FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FEastNorthUp& EastNorthUpVectors);
+	static void GetEastNorthUpVectorsFromUnrealLocation(FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FEastNorthUp& EastNorthUpVectors);
 
 	/**
 	 * Gets the Heading, Pitch, and Roll in degrees of the given Unreal rotation at the given Unreal location
@@ -348,7 +348,17 @@ public:
 	 * @param HeadingPitchRollDegrees The heading from North, its pitch, and roll in degrees
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetHeadingPitchRollFromUnrealRotation(const FRotator UnrealRotation, const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FHeadingPitchRoll& HeadingPitchRollDegrees);
+	static void GetHeadingPitchRollDegreesFromUnrealRotation(const FRotator UnrealRotation, const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FHeadingPitchRoll& HeadingPitchRollDegrees);
+
+	/**
+	 * Gets the Heading, Pitch, and Roll in radians of the given Unreal rotation at the given Unreal location
+	 * @param UnrealRotation The Unreal rotation in world space
+	 * @param UnrealLocation The Unreal location in world space
+	 * @param GeoReferencingSystem The GeoReferencing Subsystem reference.
+	 * @param HeadingPitchRollRadians The heading from North, its pitch, and roll in radians
+	 */
+	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
+	static void GetHeadingPitchRollRadiansFromUnrealRotation(const FRotator UnrealRotation, const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FHeadingPitchRoll& HeadingPitchRollRadians);
 
 	/**
 	 * Gets the Psi (Yaw), Theta (Pitch), and Phi (Roll) in degrees of the given Unreal rotation at the given Unreal location
@@ -358,7 +368,7 @@ public:
 	 * @param PsiThetaPhiDegrees The Psi (Yaw), Theta (Pitch), and Phi (Roll) in degrees
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetPsiThetaPhiDegreesFromUnrealRotation(const FRotator UnrealRotation, const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FPsiThetaPhi& PsiThetaPhiDegrees);
+	static void GetPsiThetaPhiDegreesFromUnrealRotation(const FRotator UnrealRotation, const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FPsiThetaPhi& PsiThetaPhiDegrees);
 
 	/**
 	 * Gets the Psi (Yaw), Theta (Pitch), and Phi (Roll) in radians of the given Unreal rotation at the given Unreal location
@@ -368,7 +378,7 @@ public:
 	 * @param PsiThetaPhiDegrees The Psi (Yaw), Theta (Pitch), and Phi (Roll) in radians
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetPsiThetaPhiRadiansFromUnrealRotation(const FRotator UnrealRotation, const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FPsiThetaPhi& PsiThetaPhiRadians);
+	static void GetPsiThetaPhiRadiansFromUnrealRotation(const FRotator UnrealRotation, const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FPsiThetaPhi& PsiThetaPhiRadians);
 
 	/**
 	 * Gets the ECEF location and the Psi (Yaw), Theta (Pitch), and Phi (Roll) in degrees of the given Unreal rotation at the given Unreal location
@@ -379,7 +389,7 @@ public:
 	 * @param PsiThetaPhiDegrees The Psi (Yaw), Theta (Pitch), and Phi (Roll) in degrees
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetEcefXYZAndPsiThetaPhiDegreesFromUnreal(const FRotator UnrealRotation, const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FVector& EcefXYZ, FPsiThetaPhi& PsiThetaPhiDegrees);
+	static void GetEcefXYZAndPsiThetaPhiDegreesFromUnreal(const FRotator UnrealRotation, const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FVector& EcefXYZ, FPsiThetaPhi& PsiThetaPhiDegrees);
 
 	/**
 	 * Gets the ECEF location and the Psi (Yaw), Theta (Pitch), and Phi (Roll) in radians of the given Unreal rotation at the given Unreal location
@@ -390,7 +400,7 @@ public:
 	 * @param PsiThetaPhiRadians The Psi (Yaw), Theta (Pitch), and Phi (Roll) in radians
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetEcefXYZAndPsiThetaPhiRadiansFromUnreal(const FRotator UnrealRotation, const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FVector& EcefXYZ, FPsiThetaPhi& PsiThetaPhiRadians);
+	static void GetEcefXYZAndPsiThetaPhiRadiansFromUnreal(const FRotator UnrealRotation, const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FVector& EcefXYZ, FPsiThetaPhi& PsiThetaPhiRadians);
 
 	/**
 	 * Get the East, North, and Up vectors from the North, East, and Down vector struct
@@ -398,7 +408,7 @@ public:
 	 * @param EastNorthUpVectors The resulting East, North, and Up vectors representing the current orientation
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetEastNorthUpVectorsFromNorthEastDownVectors(FNorthEastDown NorthEastDownVectors, FEastNorthUp& EastNorthUpVectors);
+	static void GetEastNorthUpVectorsFromNorthEastDownVectors(FNorthEastDown NorthEastDownVectors, FEastNorthUp& EastNorthUpVectors);
 
 	/**
 	 * Get the North, East, and Down vectors from the East, North, and Up vector struct
@@ -406,7 +416,7 @@ public:
 	 * @param NorthEastDownVectors The resulting North, East, and Down vectors representing the current orientation
 	 */
 	UFUNCTION(BlueprintPure, Category = "GRILL SimBridge|Unit Conversions")
-		static void GetNorthEastDownVectorsFromEastNorthUpVectors(FEastNorthUp EastNorthUpVectors, FNorthEastDown& NorthEastDownVectors);
+	static void GetNorthEastDownVectorsFromEastNorthUpVectors(FEastNorthUp EastNorthUpVectors, FNorthEastDown& NorthEastDownVectors);
 
 	/**
 	 * Convert between North, East, Down and East, North, Up orientation representation using double values

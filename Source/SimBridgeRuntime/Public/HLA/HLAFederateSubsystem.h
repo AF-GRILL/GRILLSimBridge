@@ -197,7 +197,7 @@ public:
 	 */
 	void AddAndSubscribeToInteractionClass(FHLAInteractionSubscription InteractionToSubscribeTo);
 	/**
-	 * Handles the Federate Ambassador callback for reflecting attribute values (IEEE 1516.1-2025 Section 4.13).
+	 * Handles the Federate Ambassador callback for reflecting attribute values (IEEE 1516.1-2025 Section 6.11).
 	 * Decodes the provided attribute values and forwards them to the data class of the provided object.
 	 * @param ObjectToUpdate The object that the attributes belong to.
 	 * @param attributeValues The list of attributes that were updated.
@@ -254,7 +254,7 @@ public:
 	/**
 	 * Handles the Federate Ambassador callback for receiving an HLA Interaction (IEEE 1516.1-2025 Section 6.13).
 	 * Looks up the interaction data class assocated with the given interaction class, creates it, and forwards the parameter values to it.
-	 * Broadcasts OnReceivedInteraction with the created interaction data class.
+	 * Notifies all listeners that the interaction was received.
 	 * @param InteractionClass The interaction class that was received.
 	 * @param ParameterValues The parameters values of the interaction.
 	 */
@@ -263,7 +263,7 @@ public:
 	 * Handles the Federate Ambassador callback for receiving a directed HLA Interaction (IEEE 1516.1-2025 Section 6.15).
 	 * Looks up the object data class associated with the given object instance handle.
 	 * Looks up the interaction data class assocated with the given interaction class, creates it, and forwards the parameter values to it.
-	 * Broadcasts OnReceivedDirectedInteraction on the found object data class with the created interaction data class.
+	 * Notifies bound events on the object that the directed interaction was received.
 	 * @param InteractionClass The interaction class that was received.
 	 * @param ObjectInstance The object instance that the interaction is directed to.
 	 * @param ParameterValues The parameter values of the interaction.

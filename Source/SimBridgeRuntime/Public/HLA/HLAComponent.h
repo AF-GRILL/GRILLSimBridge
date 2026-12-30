@@ -16,7 +16,6 @@ DECLARE_LOG_CATEGORY_EXTERN(LogHLAComponent, Log, All);
 
 /**
  * The HLAComponent handles basic functionality needed in HLA send and receive components.
- * It should be attached to actors where receiving HLA is desired.
  */
 UCLASS(Abstract)
 class SIMBRIDGERUNTIME_API UHLAComponent : public UActorComponent

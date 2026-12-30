@@ -482,7 +482,7 @@ void UGeospatial_BPFL::GetEastNorthUpVectorsFromUnrealLocation(const FVector Unr
 	GetEastNorthUpVectorsFromNorthEastDownVectors(NorthEastDownVectors, EastNorthUpVectors);
 }
 
-void UGeospatial_BPFL::GetHeadingPitchRollFromUnrealRotation(const FRotator UnrealRotation, const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FHeadingPitchRoll& HeadingPitchRollDegrees)
+void UGeospatial_BPFL::GetHeadingPitchRollDegreesFromUnrealRotation(const FRotator UnrealRotation, const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FHeadingPitchRoll& HeadingPitchRollDegrees)
 {
 	if (!IsValid(GeoReferencingSystem))
 	{
@@ -515,11 +515,19 @@ void UGeospatial_BPFL::GetHeadingPitchRollFromUnrealRotation(const FRotator Unre
 	HeadingPitchRollDegrees.Heading = entityTransformWithHPR.GetRotation().Rotator().Yaw + 90;
 }
 
+void UGeospatial_BPFL::GetHeadingPitchRollRadiansFromUnrealRotation(const FRotator UnrealRotation, const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FHeadingPitchRoll& HeadingPitchRollRadians)
+{
+	GetHeadingPitchRollDegreesFromUnrealRotation(UnrealRotation, UnrealLocation, GeoReferencingSystem, HeadingPitchRollRadians);
+	HeadingPitchRollRadians.Roll = glm::radians(HeadingPitchRollRadians.Roll);
+	HeadingPitchRollRadians.Pitch = glm::radians(HeadingPitchRollRadians.Pitch);
+	HeadingPitchRollRadians.Heading = glm::radians(HeadingPitchRollRadians.Heading);
+}
+
 void UGeospatial_BPFL::GetPsiThetaPhiDegreesFromUnrealRotation(const FRotator UnrealRotation, const FVector UnrealLocation, AGeoReferencingSystem* GeoReferencingSystem, FPsiThetaPhi& PsiThetaPhiDegrees)
 {
 	FHeadingPitchRoll headingPitchRollDegrees;
 	FGeographicCoordinates latLonAltDegreesMeters;
-	GetHeadingPitchRollFromUnrealRotation(UnrealRotation, UnrealLocation, GeoReferencingSystem, headingPitchRollDegrees);
+	GetHeadingPitchRollDegreesFromUnrealRotation(UnrealRotation, UnrealLocation, GeoReferencingSystem, headingPitchRollDegrees);
 	GetLatLonAltitudeFromUnrealLocation(UnrealLocation, GeoReferencingSystem, latLonAltDegreesMeters);
 
 	CalculatePsiThetaPhiDegreesFromHeadingPitchRollDegreesAtLatLon(headingPitchRollDegrees, latLonAltDegreesMeters, PsiThetaPhiDegrees);
@@ -529,7 +537,7 @@ void UGeospatial_BPFL::GetPsiThetaPhiRadiansFromUnrealRotation(const FRotator Un
 {
 	FHeadingPitchRoll headingPitchRollDegrees;
 	FGeographicCoordinates latLonAltDegreesMeters;
-	GetHeadingPitchRollFromUnrealRotation(UnrealRotation, UnrealLocation, GeoReferencingSystem, headingPitchRollDegrees);
+	GetHeadingPitchRollDegreesFromUnrealRotation(UnrealRotation, UnrealLocation, GeoReferencingSystem, headingPitchRollDegrees);
 	GetLatLonAltitudeFromUnrealLocation(UnrealLocation, GeoReferencingSystem, latLonAltDegreesMeters);
 
 	CalculatePsiThetaPhiRadiansFromHeadingPitchRollDegreesAtLatLon(headingPitchRollDegrees, latLonAltDegreesMeters, PsiThetaPhiRadians);

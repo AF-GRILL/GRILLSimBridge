@@ -232,7 +232,7 @@ void UHLARTISubsystem::ClearAllMaps()
 	DimensionNamesMap.Empty();
 	PublishedObjectClassAttributesMap.Empty();
 	PublishedInteractionsSet.Empty();
-	PublishedDirectedInteractionsSet.Empty();
+	PublishedDirectedInteractionsMap.Empty();
 }
 
 bool UHLARTISubsystem::DisconnectRTI()
@@ -998,7 +998,7 @@ void UHLARTISubsystem::PublishObjectClassDirectedInteractions(const ObjectClassH
 	if (IsFederationExecutionValid())
 	{
 		InteractionClassHandleSet interactionsToPublish = InteractionClasses;
-		if (const auto* alreadyPublishedInteractions = PublishedDirectedInteractionsSet.Find(ObjectClass))
+		if (const auto* alreadyPublishedInteractions = PublishedDirectedInteractionsMap.Find(ObjectClass))
 		{
 			interactionsToPublish.insert(alreadyPublishedInteractions->begin(), alreadyPublishedInteractions->end());
 
@@ -1020,7 +1020,7 @@ void UHLARTISubsystem::PublishObjectClassDirectedInteractions(const ObjectClassH
 			return;
 		}
 
-		PublishedDirectedInteractionsSet.Add(ObjectClass, interactionsToPublish);
+		PublishedDirectedInteractionsMap.Add(ObjectClass, interactionsToPublish);
 	}
 	else
 	{
@@ -1043,7 +1043,7 @@ void UHLARTISubsystem::UnpublishObjectClassDirectedInteractions(const ObjectClas
 			return;
 		}
 
-		PublishedDirectedInteractionsSet.Remove(ObjectClass);
+		PublishedDirectedInteractionsMap.Remove(ObjectClass);
 	}
 	else
 	{
@@ -1066,7 +1066,7 @@ void UHLARTISubsystem::UnpublishObjectClassDirectedInteractions(const ObjectClas
 			return;
 		}
 
-		if (InteractionClassHandleSet* directedInteractions = PublishedDirectedInteractionsSet.Find(ObjectClass))
+		if (InteractionClassHandleSet* directedInteractions = PublishedDirectedInteractionsMap.Find(ObjectClass))
 		{
 			for (const auto interaction : InteractionClasses)
 			{
@@ -1075,7 +1075,7 @@ void UHLARTISubsystem::UnpublishObjectClassDirectedInteractions(const ObjectClas
 
 			if (directedInteractions->empty())
 			{
-				PublishedDirectedInteractionsSet.Remove(ObjectClass);
+				PublishedDirectedInteractionsMap.Remove(ObjectClass);
 			}
 		}
 	}

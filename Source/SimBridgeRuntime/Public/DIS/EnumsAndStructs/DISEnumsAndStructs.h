@@ -19,8 +19,8 @@
 #include <dis6/BurstDescriptor.h>
 #include <dis6/ClockTime.h>
 #include <dis6/DeadReckoningParameter.h>
-#include <dis6/ElectromagneticEmissionSystemData.h> 
 #include <dis6/ElectromagneticEmissionBeamData.h> 
+#include <dis6/ElectromagneticEmissionSystemData.h> 
 #include <dis6/EmitterSystem.h>
 #include <dis6/EntityType.h>
 #include <dis6/EventID.h>

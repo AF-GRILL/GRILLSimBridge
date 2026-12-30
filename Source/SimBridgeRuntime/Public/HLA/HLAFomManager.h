@@ -81,13 +81,13 @@ private:
 	bool ParseFomObjects(const pugi::xml_node& StartNode, const FString& RunningFullName);
 	/**
 	 * Iterates through the provided XML node to find and add all FOM data types.
-	 * The StartNode should always be an XML "dataTypes" tag.
+	 * The StartNode should always be an XML "dataType" tag.
 	 * @param StartNode The XML "dataType" node that is the root of all data types listed in the FOM.
 	 * @return Whether or not the provided XML node was successfully parsed.
 	 */
 	bool ParseFomDataTypes(const pugi::xml_node& StartNode);
 	/**
-	 * Iterates through the provided XML node to find and add all Interaction classes that are children of the node and their attributes.
+	 * Iterates through the provided XML node to find and add all Interaction classes that are children of the node and their parameters.
 	 * The StartNode should always be an XML "interactionClass" tag.
 	 * @param StartNode The Interaction class to add to the registry. Should always be an XML "interactionClass" tag
 	 * @param RunningFullName The current full name of the Interaction class. Should always be the full name of this interaction's parent. Ex: "HLAinteractionRoot.Fire.WeaponFire".

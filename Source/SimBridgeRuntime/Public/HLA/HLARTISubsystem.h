@@ -31,7 +31,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FRtiConnectionStateUpdated, bool, Is
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FFederationExecutionStateUpdated, bool, InFederationExecution, FString, FederateNameUsed);
 
 /**
- * A GameInstanceSubsystem that ports the RTI Ambassador callbacks into Unreal Engine.
+ * A GameInstanceSubsystem that wraps the RTI Ambassador so that its services can be called from Unreal Engine.
  */
 UCLASS(meta = (BlueprintSpawnableComponent))
 class SIMBRIDGERUNTIME_API UHLARTISubsystem : public UGameInstanceSubsystem
@@ -135,7 +135,7 @@ public:
 	void ListFederationExecutionMembers(FString FederationName);
 	/**
 	 * Attempts to join a federation execution with the given configuration info. Only one federation execution may be joined at a time.
-	 * @param FedExecution The configuration info for the federation execution to create and join.
+	 * @param FedExecution The configuration info for the federation execution to join.
 	 * @return Whether or not the Federation Execution was joined.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "GRILL SimBridge|HLA|RTI Subsystem")
@@ -443,7 +443,7 @@ private:
 
 	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::AttributeHandleSet> PublishedObjectClassAttributesMap;
 	TSet<rti1516_2025::InteractionClassHandle> PublishedInteractionsSet;
-	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::InteractionClassHandleSet> PublishedDirectedInteractionsSet;
+	TMap<rti1516_2025::ObjectClassHandle, rti1516_2025::InteractionClassHandleSet> PublishedDirectedInteractionsMap;
 
 	bool ConnectingToRTI = false;
 	bool RtiConnected = false;

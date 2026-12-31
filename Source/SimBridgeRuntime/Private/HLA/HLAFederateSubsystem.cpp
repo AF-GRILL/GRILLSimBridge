@@ -63,7 +63,17 @@ void UHLAFederateSubsystem::OnWorldEndPlay(UWorld& InWorld)
 
 void UHLAFederateSubsystem::Tick(float DeltaTime)
 {
-	WorkQueue->Drain(0.002);
+	Super::Tick(DeltaTime);
+
+	if (FederateReady)
+	{
+		WorkQueue->Drain(0.002);
+	}
+}
+
+TStatId UHLAFederateSubsystem::GetStatId() const
+{
+	RETURN_QUICK_DECLARE_CYCLE_STAT(UHLAFederateSubsystem, STATGROUP_Tickables);
 }
 
 void UHLAFederateSubsystem::RtiConnectionLost(FString ErrorMessage)

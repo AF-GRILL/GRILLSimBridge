@@ -48,7 +48,7 @@ struct FInitialDISConditions
 };
 
 UCLASS(meta = (BlueprintSpawnableComponent))
-class SIMBRIDGERUNTIME_API UDISEntityManager : public UWorldSubsystem
+class SIMBRIDGERUNTIME_API UDISEntityManager : public UTickableWorldSubsystem
 {
 	GENERATED_BODY()
 
@@ -58,9 +58,9 @@ public:
 	void Deinitialize() override;
 	void OnWorldBeginPlay(UWorld& InWorld) override;
 	void OnWorldEndPlay(UWorld& InWorld) override;
+	void Tick(float DeltaTime) override;
+	TStatId GetStatId() const override;
 	// End USubsystem
-
-	void Tick(float DeltaTime);
 
 	TMap<TWeakObjectPtr<AActor>, FInitialDISConditions> InitialEntityConditions;
 

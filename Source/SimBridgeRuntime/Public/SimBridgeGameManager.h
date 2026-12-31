@@ -154,8 +154,6 @@ private:
 	void SetupDIS();
 
 	UPROPERTY()
-	TObjectPtr<UDISEntityManager> DisEntityManager;
-	UPROPERTY()
 	TObjectPtr<UHLARTISubsystem> HlaRtiSubsystem;
 	UPROPERTY()
 	TObjectPtr<UHLAFederateSubsystem> HlaFederateSubsystem;

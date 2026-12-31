@@ -51,7 +51,6 @@ void ASimBridgeGameManager::BeginPlay()
 {
 	Super::BeginPlay();
 
-	DisEntityManager = GetWorld()->GetSubsystem<UDISEntityManager>();
 	HlaRtiSubsystem = GetGameInstance()->GetSubsystem<UHLARTISubsystem>();
 	HlaFederateSubsystem = GetWorld()->GetSubsystem<UHLAFederateSubsystem>();
 
@@ -67,16 +66,6 @@ void ASimBridgeGameManager::BeginPlay()
 void ASimBridgeGameManager::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-
-	if (DisEntityManager)
-	{
-		DisEntityManager->Tick(DeltaTime);
-	}
-
-	if (HlaRtiSubsystem && HlaRtiSubsystem->IsFederationExecutionValid())
-	{
-		HlaFederateSubsystem->Tick(DeltaTime);
-	}
 }
 
 void ASimBridgeGameManager::EndPlay(const EEndPlayReason::Type EndPlayReason)

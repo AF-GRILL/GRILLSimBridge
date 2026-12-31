@@ -29,7 +29,7 @@ public:
 	/**
 	 * Performs dead reckoning on the given information.
 	 * @param EcefLocation The current ECEF location.
-	 * @param PsiThetaPhiRadians The current Psi, Theta, Phi roation in radians.
+	 * @param PsiThetaPhiRadians The current Psi, Theta, Phi rotation in radians.
 	 * @param LinearVelocity The current linear velocity.
 	 * @param DeadReckoningParameters The dead reckoning parameters to use.
 	 * @param DeltaTime The time elapsed in seconds that dead reckoning should be calculated for.
@@ -108,7 +108,7 @@ private:
 	/**
 	 * Gets the local yaw, pitch, and roll from the other parameters structure. The yaw, pitch, and roll act on the entity's local North, East, Down vectors.
 	 * @param OtherDeadReckoningParameters The 120 bits sent as part of the dead reckoning parameters marked as other parameters sent as an array of bytes
-	 * @param LocalRotator The local yaw, pitch, and roll of the entity in radians. Yaw is the heading from true north, positive to the right. Pitch is the elevation angle above or below the local horizon, positive up. Roll is the bank angle from the local horizontal, positive tile to the right.
+	 * @param LocalRotator The local yaw, pitch, and roll of the entity in radians. Yaw is the heading from true north, positive to the right. Pitch is the elevation angle above or below the local horizon, positive up. Roll is the bank angle from the local horizontal, positive tilt to the right.
 	 * @return Whether or not the euler angles were successfully calculated
 	 */
 	static bool GetLocalEulerAngles(TArray<uint8> OtherDeadReckoningParameters, FRotator& LocalRotator);

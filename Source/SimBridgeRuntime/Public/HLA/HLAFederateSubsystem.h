@@ -143,7 +143,7 @@ private:
  * A WorldSubsystem that ports the Federate Ambassador callbacks into Unreal Engine.
  */
 UCLASS(meta = (BlueprintSpawnableComponent))
-class SIMBRIDGERUNTIME_API UHLAFederateSubsystem : public UWorldSubsystem
+class SIMBRIDGERUNTIME_API UHLAFederateSubsystem : public UTickableWorldSubsystem
 {
 	GENERATED_BODY()
 
@@ -153,9 +153,9 @@ public:
 	void Deinitialize() override;
 	void OnWorldBeginPlay(UWorld& InWorld) override;
 	void OnWorldEndPlay(UWorld& InWorld) override;
+	void Tick(float DeltaTime) override;
+	TStatId GetStatId() const override;
 	// End USubsystem/**
-
-	void Tick(float DeltaTime);
 
 	/**
 	 * Called after a new object is discovered and created by the Federate Subsystem.

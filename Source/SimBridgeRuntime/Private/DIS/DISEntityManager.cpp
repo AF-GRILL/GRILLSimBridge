@@ -152,6 +152,8 @@ void UDISEntityManager::UnbindAllPduProcessorEvents()
 
 void UDISEntityManager::Tick(float DeltaTime)
 {
+	Super::Tick(DeltaTime);
+
 	for (const TPair<FEntityID, AActor*>& Pair : DISActorMappings)
 	{
 		if (IsValid(Pair.Value))
@@ -172,6 +174,11 @@ void UDISEntityManager::Tick(float DeltaTime)
 			UE_LOG(LogDISEntityManager, Error, TEXT("Encountered null reference within DISActorMapping! Check C++ side usage of DISActorMapping to verify using properly!"));
 		}
 	}
+}
+
+TStatId UDISEntityManager::GetStatId() const
+{
+	RETURN_QUICK_DECLARE_CYCLE_STAT(UDISEntityManager, STATGROUP_Tickables);
 }
 
 void UDISEntityManager::HandleOnDISEntityDestroyed(AActor* DestroyedActor)

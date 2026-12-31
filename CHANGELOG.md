@@ -1,5 +1,10 @@
 # Changelog
 
+## Beta 1.1.1
+
+- Update DISEntityManager and HLAFederateSubsystem to be UTickableWorldSubsystems.
+- Remove custom ticking of DISEntityManager and HLAFederateSubsystem from SimBridgeGameManager.
+
 ## Beta 1.1.0
 
 - Rename GetHeadingPitchRollFromUnrealRotation to GetHeadingPitchRollDegreesFromUnrealRotation in Geospatial_BPFL.
